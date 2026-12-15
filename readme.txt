@@ -4,7 +4,7 @@ Tags: chatbot, voice, ai, agents, assistant
 Requires at least: 6.4
 Tested up to: 6.9
 Requires PHP: 8.1
-Stable tag: 0.3.12
+Stable tag: 0.3.13
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -63,6 +63,10 @@ Doorman.ai is the new name of Open Concierge. WordPress sees it as a new plugin,
 Personal agents find the new endpoint through /.well-known/poppy.json on their next visit. An OPEN_CONCIERGE_API_KEY constant in wp-config.php keeps working; DOORMAN_AI_API_KEY is the new name. Deepgram voice uses DOORMAN_AI_DEEPGRAM_API_KEY, which is separate from the chat key.
 
 == Changelog ==
+
+= 0.3.13 =
+* New "Booking calendar" setting under Requests & Agents. Paste the address of your booking page, such as a Google Calendar appointment schedule, Calendly, or Cal.com. When a visitor wants to book, the chat shows a "Pick a time" button that opens it, and they choose an open time there. You can change the button's words. Personal agents get the address in text, and voice mentions the calendar.
+* Take requests now uses a short form in the chat instead of asking for each detail one message at a time. The assistant fills in what the visitor already said, and the visitor checks it and taps Send request. Nothing is sent until they do.
 
 = 0.3.12 =
 * New "About your business" field under Settings → Doorman.ai → Assistant & Widget. Write your services, prices, where you work, whether you see people in person or online, how to book, and answers to common questions. The assistant reads it first and prefers it over the site's pages.

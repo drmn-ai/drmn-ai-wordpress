@@ -14,7 +14,9 @@ final class ChatBrain implements Brain {
 	/**
 	 * @param array<string,mixed> $settings `base_url`, `api_key`, `model`, `site_name`, `instructions`, `assistant_name`,
 	 *                                    `max_reply_tokens` (0 for no cap), `requests` (take visitor requests on the
-	 *                                    website chat), `requests_ask` (what to ask for them).
+	 *                                    website chat), `requests_ask` (what to ask for them),
+	 *                                    `booking_url` (the site owner's booking calendar, such as a Google Calendar
+	 *                                    appointment page).
 	 */
 	/** @var callable|null */
 	private $onUsage;
@@ -239,6 +241,11 @@ final class ChatBrain implements Brain {
 		return $fields;
 	}
 
+	/** The site owner's booking calendar address, or empty when none is set. */
+	private function bookingUrl(): string {
+		return VisitorRequest::bookingUrl( (string) ( $this->settings['booking_url'] ?? '' ) );
+	}
+
 	/**
 	 * The instructions for the model. Also used for the voice agent, so it lives in one place.
 	 *
@@ -268,14 +275,22 @@ final class ChatBrain implements Brain {
 					$later[] = 'The user has now joined and is talking with you directly.';
 				}
 				$later = array_merge( $later, self::accountLines( $context ) );
+				if ( '' !== $this->bookingUrl() ) {
+					$lines[] = 'To book an appointment, people pick an open time themselves on the site owner\'s booking calendar: ' . $this->bookingUrl() . ' Give that address when the user wants to book. You cannot book or hold a time yourself.';
+				}
 				break;
 			case 'voice':
 				$lines[] = 'You are speaking with a visitor by voice. Keep answers to one or two short sentences, in a natural spoken style. Don\'t read out URLs; name the page instead.';
+				if ( '' !== $this->bookingUrl() ) {
+					$lines[] = 'To book an appointment, visitors pick an open time on the site owner\'s booking calendar, which they can open from the chat. You cannot book or hold a time yourself.';
+				}
 				break;
 			default:
 				$lines[] = 'You are chatting with a visitor on the website. Keep answers short and friendly. Plain text only, no Markdown. Include a page URL when it helps.';
 				if ( ! empty( $this->settings['requests'] ) ) {
-					$lines = array_merge( $lines, VisitorRequest::instructions( (string) ( $this->settings['requests_ask'] ?? '' ) ) );
+					$lines = array_merge( $lines, VisitorRequest::instructions( (string) ( $this->settings['requests_ask'] ?? '' ), '' !== $this->bookingUrl() ) );
+				} elseif ( '' !== $this->bookingUrl() ) {
+					$lines[] = 'Visitors can book an appointment themselves on the site owner\'s booking calendar. When a visitor wants to book, say in one short sentence that they can pick a time there, and end that reply with this exact line: [[booking]]. Do not write the calendar\'s address and do not name or promise any time yourself.';
 				}
 		}
 		// Capability instructions are the same on every call for a channel, so they stay in the cached prefix.

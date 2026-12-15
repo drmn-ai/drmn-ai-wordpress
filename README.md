@@ -105,6 +105,18 @@ Theme demo pages with placeholder text (lorem ipsum) and empty pages are always 
 | Australia | `wss://api.au.deepgram.com/v1/agent/converse` |
 | India | `wss://api.in.deepgram.com/v1/agent/converse` |
 
+### Booking and requests
+
+On the Requests & Agents tab:
+
+| Setting | Default | What it does |
+|---|---|---|
+| Booking calendar | empty | The https address of a booking page, such as a Google Calendar appointment schedule, Calendly, or Cal.com. When a visitor wants to book, the chat shows a button that opens it in a new tab, and they pick an open time there. Personal agents get the address in text. Voice mentions the calendar without reading out the address. The assistant never books or holds a time. |
+| Booking button | Pick a time | The button's words. |
+| Take requests | off | The assistant can pass a visitor's request to you by email. It opens a short form in the chat, filled in with what the visitor already said: name, email or phone, what it's about, when suits them, and notes. The visitor checks it and taps Send request, which posts to `POST /wp-json/doorman-ai/v1/request`. Three requests per visitor and 30 per site a day. Requests are also listed below the settings form. |
+| Send requests to | admin email | Where request emails go. |
+| What to ask for | empty | What the assistant fills in from the chat, and the hint in the form's "What it's about" box. |
+
 A page can override the position with the `doorman_ai_widget_position` filter. Any link to `#doorman-chat`, or any element with the class `doorman-ai-open`, opens the chat.
 
 ### For personal AI agents

@@ -272,6 +272,18 @@ final class AdminSettingsTest extends TestCase {
 		}
 	}
 
+	public function testBookingCalendarKeepsOnlyHttpsAddresses(): void {
+		$out = $this->admin()->sanitize( array( 'booking_url' => ' https://calendar.app.google/abc123 ', 'booking_label' => 'Book a consultation' ) );
+		$this->assertSame( 'https://calendar.app.google/abc123', $out['booking_url'] );
+		$this->assertSame( 'Book a consultation', $out['booking_label'] );
+		foreach ( array( 'http://calendar.app.google/abc123', 'javascript:alert(1)', 'calendar.app.google/abc123' ) as $bad ) {
+			$this->assertSame( '', $this->admin()->sanitize( array( 'booking_url' => $bad ) )['booking_url'], $bad );
+		}
+		$html = $this->formHtml( array() );
+		$this->assertStringContainsString( 'name="doorman_ai_settings[booking_url]"', $html );
+		$this->assertStringContainsString( 'name="doorman_ai_settings[booking_label]"', $html );
+	}
+
 	public function testDefaultFormRendersEveryTabInsideOneForm(): void {
 		$html = $this->formHtml( array( 'api_key' => 'sk-live-1234' ) );
 

@@ -14,6 +14,7 @@ defined( 'ABSPATH' ) || exit;
 use DoormanAi\Core\Capability;
 use DoormanAi\Core\KnowledgeRules;
 use DoormanAi\Core\ProviderCatalog;
+use DoormanAi\Core\VisitorRequest;
 use DoormanAi\Core\Voice;
 
 final class Admin {
@@ -109,6 +110,8 @@ final class Admin {
 			$out['deepgram_think_endpoint'] = Voice::httpsUrl( is_string( $endpoint ) ? $endpoint : '' );
 		}
 		$out['requests_email'] = sanitize_email( (string) ( $input['requests_email'] ?? '' ) );
+		$out['booking_url']    = VisitorRequest::bookingUrl( esc_url_raw( trim( (string) ( $input['booking_url'] ?? '' ) ), array( 'https' ) ) );
+		$out['booking_label']  = mb_substr( sanitize_text_field( (string) ( $input['booking_label'] ?? '' ) ), 0, 40 );
 		$out['alerts_email']   = sanitize_email( (string) ( $input['alerts_email'] ?? '' ) );
 		foreach ( array( 'greeting', 'instructions', 'description', 'no_person', 'blocked_agents', 'requests_ask' ) as $field ) {
 			$out[ $field ] = isset( $input[ $field ] ) ? mb_substr( sanitize_textarea_field( (string) $input[ $field ] ), 0, 4000 ) : '';
@@ -455,10 +458,12 @@ final class Admin {
 		echo '<h2>' . esc_html__( 'Requests & Agents', 'doorman-ai' ) . '</h2>';
 		echo '<h3>' . esc_html__( 'Requests from visitors', 'doorman-ai' ) . '</h3>';
 		echo '<table class="form-table" role="presentation">';
-		$this->checkbox( 'requests_enabled', __( 'Take requests', 'doorman-ai' ), __( 'In the chat, the assistant can take a visitor\'s request, such as booking a consultation, and email it to you. It asks for their details, reads them back, and sends only once they confirm. It never books or promises anything.', 'doorman-ai' ) );
+		$this->text( 'booking_url', __( 'Booking calendar', 'doorman-ai' ), __( 'Optional. The https address of your booking page, such as a Google Calendar appointment schedule, Calendly, or Cal.com. When a visitor wants to book, the assistant shows a button that opens it, and they pick an open time there. The assistant never books or holds a time itself.', 'doorman-ai' ) );
+		$this->text( 'booking_label', __( 'Booking button', 'doorman-ai' ), __( 'Optional. The button\'s words. Leave empty for "Pick a time".', 'doorman-ai' ) );
+		$this->checkbox( 'requests_enabled', __( 'Take requests', 'doorman-ai' ), __( 'In the chat, the assistant can take a visitor\'s request, such as a question for you or a time your calendar doesn\'t show, and email it to you. It opens a short form in the chat, filled in with what the visitor already said, and the visitor checks it and taps Send. It never books or promises anything.', 'doorman-ai' ) );
 		/* translators: %s: the site's admin email address */
 		$this->text( 'requests_email', __( 'Send requests to', 'doorman-ai' ), sprintf( __( 'Optional. Leave empty to use the admin email, %s. Requests are also listed below this form, in case an email doesn\'t arrive.', 'doorman-ai' ), (string) get_option( 'admin_email' ) ) );
-		$this->textarea( 'requests_ask', __( 'What to ask for', 'doorman-ai' ), __( 'Optional. Besides a name and an email or phone, which the assistant always asks for. For example: what the consultation is for, in person or online, and preferred days and times.', 'doorman-ai' ), 2 );
+		$this->textarea( 'requests_ask', __( 'What to ask for', 'doorman-ai' ), __( 'Optional. Besides a name and an email or phone, which the form always asks for. For example: what the consultation is for, in person or online, and preferred days and times. The assistant fills these in from the chat, and the form\'s "What it\'s about" box shows this as a hint.', 'doorman-ai' ), 2 );
 		echo '</table>';
 		echo '<h3>' . esc_html__( 'For personal AI agents', 'doorman-ai' ) . '</h3>';
 		echo '<table class="form-table" role="presentation">';
