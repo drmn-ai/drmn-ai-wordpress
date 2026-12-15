@@ -4,7 +4,7 @@ Tags: chatbot, voice, ai, agents, assistant
 Requires at least: 6.4
 Tested up to: 6.9
 Requires PHP: 8.1
-Stable tag: 0.3.11
+Stable tag: 0.3.12
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -63,6 +63,12 @@ Doorman.ai is the new name of Open Concierge. WordPress sees it as a new plugin,
 Personal agents find the new endpoint through /.well-known/poppy.json on their next visit. An OPEN_CONCIERGE_API_KEY constant in wp-config.php keeps working; DOORMAN_AI_API_KEY is the new name. Deepgram voice uses DOORMAN_AI_DEEPGRAM_API_KEY, which is separate from the chat key.
 
 == Changelog ==
+
+= 0.3.12 =
+* New "About your business" field under Settings → Doorman.ai → Assistant & Widget. Write your services, prices, where you work, whether you see people in person or online, how to book, and answers to common questions. The assistant reads it first and prefers it over the site's pages.
+* The assistant skips theme demo pages full of placeholder text (lorem ipsum) and empty pages, so it no longer answers from them or links to them. A real page that still holds one demo section keeps its real text and drops the placeholder sentences.
+* New "Pages the assistant reads" setting: every published page, or only the pages in your menus. The home page, the blog page, posts and products are always read.
+* New "Pages to skip" list, one page id, address or path per line.
 
 = 0.3.11 =
 * Lead capture accepts a Contact Form 7 hash id, such as 4a448d5, as well as an older numeric id. Contact Form 7 5.8 and later use these hashes in their shortcodes. Forwarding passes the id through unchanged, so a hash that starts with 0 keeps its leading zero, and a hash that isn't found is not looked up as another post.

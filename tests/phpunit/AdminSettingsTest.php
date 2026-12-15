@@ -249,6 +249,29 @@ final class AdminSettingsTest extends TestCase {
 		$this->assertSame( 'https://example.com/other', $admin->preserveTab( 'https://example.com/other' ) );
 	}
 
+	public function testKnowledgeFieldsSaveAndKeepTheirValues(): void {
+		$this->save( array( 'business' => 'Old facts', 'pages_scope' => 'menus', 'skip_pages' => '12' ) );
+		$out = $this->admin()->sanitize(
+			array(
+				'business'    => "Consultation: \$150.\nOnline or in person. <script>x</script>",
+				'pages_scope' => 'everything',
+				'skip_pages'  => "1479\n/home-classic/",
+			)
+		);
+		$this->assertStringContainsString( "Consultation: \$150.\nOnline or in person.", $out['business'] );
+		$this->assertStringNotContainsString( '<script>', $out['business'] );
+		$this->assertSame( 'all', $out['pages_scope'] );
+		$this->assertSame( "1479\n/home-classic/", $out['skip_pages'] );
+
+		$kept = $this->admin()->sanitize( array() );
+		$this->assertSame( 'menus', $kept['pages_scope'] );
+
+		$html = $this->formHtml( array() );
+		foreach ( array( 'business', 'pages_scope', 'skip_pages' ) as $field ) {
+			$this->assertStringContainsString( 'name="doorman_ai_settings[' . $field . ']"', $html );
+		}
+	}
+
 	public function testDefaultFormRendersEveryTabInsideOneForm(): void {
 		$html = $this->formHtml( array( 'api_key' => 'sk-live-1234' ) );
 

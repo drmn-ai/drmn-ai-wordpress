@@ -12,6 +12,7 @@ namespace DoormanAi\WordPress;
 defined( 'ABSPATH' ) || exit;
 
 use DoormanAi\Core\Capability;
+use DoormanAi\Core\KnowledgeRules;
 use DoormanAi\Core\ProviderCatalog;
 use DoormanAi\Core\Voice;
 
@@ -112,6 +113,9 @@ final class Admin {
 		foreach ( array( 'greeting', 'instructions', 'description', 'no_person', 'blocked_agents', 'requests_ask' ) as $field ) {
 			$out[ $field ] = isset( $input[ $field ] ) ? mb_substr( sanitize_textarea_field( (string) $input[ $field ] ), 0, 4000 ) : '';
 		}
+		$out['business']    = isset( $input['business'] ) ? mb_substr( sanitize_textarea_field( (string) $input['business'] ), 0, KnowledgeRules::MAX_FACTS ) : '';
+		$out['skip_pages']  = isset( $input['skip_pages'] ) ? mb_substr( sanitize_textarea_field( (string) $input['skip_pages'] ), 0, 8000 ) : '';
+		$out['pages_scope'] = KnowledgeRules::scope( (string) ( $input['pages_scope'] ?? $old['pages_scope'] ?? 'all' ) );
 		foreach ( array( 'agents_enabled', 'signin_enabled', 'chat_enabled', 'voice_enabled', 'ask_link_text', 'requests_enabled', 'alerts_enabled', 'alerts_all_admins' ) as $field ) {
 			$out[ $field ] = empty( $input[ $field ] ) ? 0 : 1;
 		}
@@ -300,6 +304,17 @@ final class Admin {
 		$this->text( 'assistant_name', __( 'Assistant name', 'doorman-ai' ), __( 'Optional. Shown in the widget and to personal agents.', 'doorman-ai' ) );
 		$this->text( 'greeting', __( 'Greeting', 'doorman-ai' ), __( 'Optional first message in the widget. Deepgram also speaks it at the start of a voice call.', 'doorman-ai' ) );
 		$this->textarea( 'instructions', __( 'Instructions', 'doorman-ai' ), __( 'Optional. Tone, opening hours, what to recommend, what never to say. The assistant already answers from your pages, posts, and products.', 'doorman-ai' ) );
+		$this->textarea( 'business', __( 'About your business', 'doorman-ai' ), __( 'Optional. What the assistant should know that your pages don\'t say, in plain sentences: your services and what each costs, how long they take, where you work, in person or online, how to book, and common questions. The assistant reads this before your pages and answers from it.', 'doorman-ai' ), 8 );
+		$this->select(
+			'pages_scope',
+			__( 'Pages the assistant reads', 'doorman-ai' ),
+			array(
+				'all'   => __( 'All published pages', 'doorman-ai' ),
+				'menus' => __( 'Only pages in your menus', 'doorman-ai' ),
+			),
+			__( 'Choose "Only pages in your menus" when the site still has pages nobody visits, such as the demo pages a theme installed. The home page, the blog page, posts, and products are always read. Pages with placeholder text such as "lorem ipsum" and empty pages are always skipped.', 'doorman-ai' )
+		);
+		$this->textarea( 'skip_pages', __( 'Pages to skip', 'doorman-ai' ), __( 'Optional. One per line: a page or post address on this site, a path such as /pricing-page/, or an id. The assistant never reads or links to these.', 'doorman-ai' ), 3 );
 		echo '<tr><th scope="row"><label for="fd-color">' . esc_html__( 'Color', 'doorman-ai' ) . '</label></th><td><input id="fd-color" type="color" name="' . esc_attr( $name ) . '[color]" value="' . esc_attr( (string) $p->setting( 'color' ) ) . '"></td></tr>';
 		$this->select(
 			'widget_position',

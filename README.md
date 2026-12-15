@@ -65,6 +65,14 @@ These fields are on the **Chat & Voice** tab, under **Text Chat**. Turn off **En
 
 Assistant name, greeting, instructions, color, widget position, and `#doorman-chat` links are on this tab.
 
+The same tab holds what the assistant knows:
+
+- **About your business:** services, prices, where you work, in person or online, how to book, common questions. The assistant reads it first and prefers it over the pages.
+- **Pages the assistant reads:** every published page, or only the pages in your menus. The home page, the blog page, posts and products are always read.
+- **Pages to skip:** one page id, address or path per line.
+
+Theme demo pages with placeholder text (lorem ipsum) and empty pages are always skipped.
+
 ### On your website
 
 | Setting | Default | What it does |

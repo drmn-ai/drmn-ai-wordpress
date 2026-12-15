@@ -16,6 +16,7 @@ use DoormanAi\Core\Cache;
 use DoormanAi\Core\Db;
 use DoormanAi\Core\Http;
 use DoormanAi\Core\Knowledge;
+use DoormanAi\Core\KnowledgeRules;
 
 final class WpDb implements Db {
 
@@ -102,10 +103,28 @@ final class WpHttp implements Http {
 	}
 }
 
-/** The site's public content: posts, pages, and products. */
+/**
+ * The site's public content: posts, pages, and products, plus what the owner wrote about the business.
+ * Skips placeholder and empty pages, the pages the owner listed, and, when asked, pages outside the menus.
+ */
 final class WpKnowledge implements Knowledge {
 
 	private const STOPWORDS = array( 'the', 'and', 'for', 'are', 'with', 'you', 'your', 'that', 'this', 'what', 'when', 'where', 'which', 'how', 'can', 'does', 'have', 'has', 'from', 'about', 'user', 'users', 'wants', 'want', 'would', 'like', 'please', 'personal', 'agent', 'words', 'own', 'their', 'they', 'them', 'there', 'who', 'why', 'will', 'was', 'were', 'not', 'but', 'any', 'all', 'les', 'des', 'une', 'est', 'pour', 'que', 'qui', 'dans', 'avec', 'sur', 'vous', 'votre' );
+
+	/** Pages listed in the overview. */
+	private const LISTED_PAGES = 30;
+
+	/** @var array{ids:array<int,int>,paths:array<int,string>}|null */
+	private ?array $skip = null;
+
+	/** @var array<int,bool>|null Page ids in the site's menus. */
+	private ?array $menuPages = null;
+
+	/**
+	 * @param array<string,mixed> $settings `business` (the owner's facts), `pages_scope` (`all` or `menus`),
+	 *                                    `skip_pages` (one page per line).
+	 */
+	public function __construct( private array $settings = array() ) {}
 
 	public function overview(): string {
 		$cached = get_transient( 'dai_overview' );
@@ -118,6 +137,10 @@ final class WpKnowledge implements Knowledge {
 			'Address: ' . home_url( '/' ),
 			'Language: ' . get_bloginfo( 'language' ),
 		);
+		$facts = KnowledgeRules::factsBlock( (string) ( $this->settings['business'] ?? '' ) );
+		if ( '' !== $facts ) {
+			$lines[] = $facts;
+		}
 		$front = (int) get_option( 'page_on_front' );
 		if ( $front ) {
 			$lines[] = 'Home page: ' . self::excerpt( get_post( $front ), 1200 );
@@ -126,16 +149,23 @@ final class WpKnowledge implements Knowledge {
 			array(
 				'post_status' => 'publish',
 				'sort_column' => 'menu_order,post_title',
-				'number'      => 30,
+				'number'      => 300,
 			)
 		);
-		if ( $pages ) {
-			$lines[] = 'Pages:';
-			foreach ( $pages as $page ) {
-				if ( '' === $page->post_password ) {
-					$lines[] = '- ' . get_the_title( $page ) . ': ' . get_permalink( $page );
-				}
+		$listed = array();
+		foreach ( $pages ?: array() as $page ) {
+			if ( count( $listed ) >= self::LISTED_PAGES ) {
+				break;
 			}
+			// An empty page, such as a contact page whose form never got added, is no place to send anyone.
+			if ( '' !== $page->post_password || ! $this->readable( $page ) || ( (int) $page->ID !== $front && '' === trim( (string) $page->post_content ) ) ) {
+				continue;
+			}
+			$listed[] = '- ' . get_the_title( $page ) . ': ' . get_permalink( $page );
+		}
+		if ( $listed ) {
+			$lines[] = 'Pages:';
+			$lines   = array_merge( $lines, $listed );
 		}
 		$overview = implode( "\n", $lines );
 		set_transient( 'dai_overview', $overview, 10 * MINUTE_IN_SECONDS );
@@ -160,7 +190,8 @@ final class WpKnowledge implements Knowledge {
 					'post_type'        => $types,
 					'post_status'      => 'publish',
 					'has_password'     => false,
-					'posts_per_page'   => 5,
+					'posts_per_page'   => 10,
+					'post__not_in'     => $this->skip()['ids'],
 					'fields'           => 'ids',
 					'suppress_filters' => false,
 				)
@@ -171,9 +202,12 @@ final class WpKnowledge implements Knowledge {
 		}
 		arsort( $score );
 		$pages = array();
-		foreach ( array_slice( array_keys( $score ), 0, $limit ) as $post_id ) {
+		foreach ( array_keys( $score ) as $post_id ) {
+			if ( count( $pages ) >= $limit ) {
+				break;
+			}
 			$post = get_post( $post_id );
-			if ( ! $post ) {
+			if ( ! $post || ! $this->readable( $post ) ) {
 				continue;
 			}
 			$excerpt = self::excerpt( $post, 1500 );
@@ -182,6 +216,9 @@ final class WpKnowledge implements Knowledge {
 				if ( $product && '' !== (string) $product->get_price() ) {
 					$excerpt = 'Price: ' . $product->get_price() . ' ' . get_woocommerce_currency() . '. ' . ( $product->is_in_stock() ? 'In stock. ' : 'Out of stock. ' ) . $excerpt;
 				}
+			}
+			if ( '' === $excerpt ) {
+				continue;
 			}
 			$pages[] = array(
 				'title'   => wp_specialchars_decode( get_the_title( $post ), ENT_QUOTES ),
@@ -192,12 +229,88 @@ final class WpKnowledge implements Knowledge {
 		return $pages;
 	}
 
+	/** Whether the assistant may read and link to this post or page. */
+	private function readable( \WP_Post $post ): bool {
+		$id   = (int) $post->ID;
+		$skip = $this->skip();
+		if ( in_array( $id, $skip['ids'], true ) ) {
+			return false;
+		}
+		if ( $skip['paths'] && in_array( KnowledgeRules::path( (string) get_permalink( $post ) ), $skip['paths'], true ) ) {
+			return false;
+		}
+		if ( KnowledgeRules::placeholder( $post->post_title . "\n" . wp_strip_all_tags( strip_shortcodes( $post->post_content ) ) ) ) {
+			return false;
+		}
+		if ( 'page' !== $post->post_type || 'menus' !== KnowledgeRules::scope( (string) ( $this->settings['pages_scope'] ?? 'all' ) ) ) {
+			return true;
+		}
+		if ( $id === (int) get_option( 'page_on_front' ) || $id === (int) get_option( 'page_for_posts' ) ) {
+			return true;
+		}
+		$menu = $this->menuPages();
+		// A site with no menus would otherwise have no pages at all.
+		return ! $menu || isset( $menu[ $id ] );
+	}
+
+	/** @return array{ids:array<int,int>,paths:array<int,string>} */
+	private function skip(): array {
+		return $this->skip ??= KnowledgeRules::skipList( (string) ( $this->settings['skip_pages'] ?? '' ) );
+	}
+
+	/**
+	 * Page ids linked from the site's menus: classic menus, and the Navigation blocks of block themes.
+	 *
+	 * @return array<int,bool>
+	 */
+	private function menuPages(): array {
+		if ( null !== $this->menuPages ) {
+			return $this->menuPages;
+		}
+		$ids = array();
+		foreach ( wp_get_nav_menus() ?: array() as $menu ) {
+			foreach ( wp_get_nav_menu_items( $menu->term_id ) ?: array() as $item ) {
+				if ( 'page' === ( $item->object ?? '' ) && (int) $item->object_id > 0 ) {
+					$ids[ (int) $item->object_id ] = true;
+				}
+			}
+		}
+		$navigations = get_posts(
+			array(
+				'post_type'      => 'wp_navigation',
+				'post_status'    => 'publish',
+				'posts_per_page' => 20,
+			)
+		);
+		foreach ( $navigations as $navigation ) {
+			self::navigationPages( parse_blocks( (string) $navigation->post_content ), $ids );
+		}
+		return $this->menuPages = $ids;
+	}
+
+	/**
+	 * @param array<int,array<string,mixed>> $blocks
+	 * @param array<int,bool>                $ids
+	 */
+	private static function navigationPages( array $blocks, array &$ids ): void {
+		foreach ( $blocks as $block ) {
+			$attrs = is_array( $block['attrs'] ?? null ) ? $block['attrs'] : array();
+			if ( 'page' === ( $attrs['type'] ?? '' ) && (int) ( $attrs['id'] ?? 0 ) > 0 ) {
+				$ids[ (int) $attrs['id'] ] = true;
+			}
+			if ( is_array( $block['innerBlocks'] ?? null ) ) {
+				self::navigationPages( $block['innerBlocks'], $ids );
+			}
+		}
+	}
+
 	private static function excerpt( ?\WP_Post $post, int $length ): string {
 		if ( ! $post || '' !== $post->post_password ) {
 			return '';
 		}
-		$text = wp_strip_all_tags( strip_shortcodes( $post->post_excerpt . "\n" . $post->post_content ), true );
-		$text = trim( (string) preg_replace( '/\s+/u', ' ', $text ) );
+		$text = wp_strip_all_tags( strip_shortcodes( $post->post_excerpt . "\n" . $post->post_content ) );
+		// A real page can still carry a demo section; its placeholder sentences say nothing about the business.
+		$text = KnowledgeRules::withoutPlaceholder( $text );
 		return mb_strlen( $text ) > $length ? mb_substr( $text, 0, $length ) . '…' : $text;
 	}
 }

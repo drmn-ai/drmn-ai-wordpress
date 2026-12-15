@@ -99,7 +99,7 @@ The top of **Settings → Doorman.ai** is a checklist. A green check means that 
 
 ## 5. Set up the chat and voice widgets
 
-**Assistant & Widget** has the name, greeting, instructions, color, position, and `#doorman-chat` links. **Chat & Voice** has the provider settings below. **Enable chat** and **Enable voice** hide the rest of their sections until you turn them on again. The saved values stay.
+**Assistant & Widget** has the name, greeting, instructions, color, position, and `#doorman-chat` links, plus **About your business**, **Pages the assistant reads** and **Pages to skip**. Write your services, prices and how to book in About your business, since the assistant prefers it over the pages. If your theme installed demo pages, choose *Only pages in your menus* or list them in Pages to skip. Pages of placeholder text (lorem ipsum) and empty pages are skipped either way. **Chat & Voice** has the provider settings below. **Enable chat** and **Enable voice** hide the rest of their sections until you turn them on again. The saved values stay.
 
 | Setting | What it does |
 |---|---|

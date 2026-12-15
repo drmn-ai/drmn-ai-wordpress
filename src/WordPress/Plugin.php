@@ -139,6 +139,9 @@ final class Plugin {
 			'assistant_name' => '',
 			'greeting'       => '',
 			'instructions'   => '',
+			'business'       => '',
+			'pages_scope'    => 'all',
+			'skip_pages'     => '',
 			'description'    => '',
 			'no_person'      => '',
 			'color'          => '#1f2937',
@@ -241,7 +244,13 @@ final class Plugin {
 	}
 
 	public function knowledge(): WpKnowledge {
-		return $this->services['knowledge'] ??= new WpKnowledge();
+		return $this->services['knowledge'] ??= new WpKnowledge(
+			array(
+				'business'    => (string) $this->setting( 'business' ),
+				'pages_scope' => (string) $this->setting( 'pages_scope' ),
+				'skip_pages'  => (string) $this->setting( 'skip_pages' ),
+			)
+		);
 	}
 
 	public function chatBrain(): ChatBrain {
