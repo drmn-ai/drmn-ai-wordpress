@@ -4,7 +4,7 @@ Tags: chatbot, voice, ai, agents, assistant
 Requires at least: 6.4
 Tested up to: 6.9
 Requires PHP: 8.1
-Stable tag: 0.3.11
+Stable tag: 0.3.14
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -63,6 +63,22 @@ Doorman.ai is the new name of Open Concierge. WordPress sees it as a new plugin,
 Personal agents find the new endpoint through /.well-known/poppy.json on their next visit. An OPEN_CONCIERGE_API_KEY constant in wp-config.php keeps working; DOORMAN_AI_API_KEY is the new name. Deepgram voice uses DOORMAN_AI_DEEPGRAM_API_KEY, which is separate from the chat key.
 
 == Changelog ==
+
+= 0.3.14 =
+* New capability "Book appointments in the chat (Google Calendar)", under Requests & Agents. Connect your Google Calendar once, set your booking hours, and the assistant offers two or three open times, agrees one with the visitor (or their personal agent), and books it. The visitor gets Google's invitation by email. Only free times inside your hours are offered, the time is checked again just before booking, and each visitor can book at most two times a day.
+* When booking in the chat is on, the "Pick a time" button and the request form stay as fallbacks if a time can't be booked.
+* Voice calls point visitors to the text chat to book.
+* Bookings are made one at a time, so two visitors can't take the same time. A Google outage no longer pauses booking; only a connection Google has turned down does.
+
+= 0.3.13 =
+* New "Booking calendar" setting under Requests & Agents. Paste the address of your booking page, such as a Google Calendar appointment schedule, Calendly, or Cal.com. When a visitor wants to book, the chat shows a "Pick a time" button that opens it, and they choose an open time there. You can change the button's words. Personal agents get the address in text, and voice mentions the calendar.
+* Take requests now uses a short form in the chat instead of asking for each detail one message at a time. The assistant fills in what the visitor already said, and the visitor checks it and taps Send request. Nothing is sent until they do.
+
+= 0.3.12 =
+* New "About your business" field under Settings → Doorman.ai → Assistant & Widget. Write your services, prices, where you work, whether you see people in person or online, how to book, and answers to common questions. The assistant reads it first and prefers it over the site's pages.
+* The assistant skips theme demo pages full of placeholder text (lorem ipsum) and empty pages, so it no longer answers from them or links to them. A real page that still holds one demo section keeps its real text and drops the placeholder sentences.
+* New "Pages the assistant reads" setting: every published page, or only the pages in your menus. The home page, the blog page, posts and products are always read.
+* New "Pages to skip" list, one page id, address or path per line.
 
 = 0.3.11 =
 * Lead capture accepts a Contact Form 7 hash id, such as 4a448d5, as well as an older numeric id. Contact Form 7 5.8 and later use these hashes in their shortcodes. Forwarding passes the id through unchanged, so a hash that starts with 0 keeps its leading zero, and a hash that isn't found is not looked up as another post.

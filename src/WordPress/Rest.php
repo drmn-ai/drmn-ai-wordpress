@@ -104,6 +104,14 @@ final class Rest {
 		);
 		register_rest_route(
 			Plugin::NAMESPACE,
+			'/request',
+			$open + array(
+				'methods'  => 'POST',
+				'callback' => array( $this, 'visitorRequest' ),
+			)
+		);
+		register_rest_route(
+			Plugin::NAMESPACE,
 			'/voice/session',
 			$open + array(
 				'methods'  => 'POST',
@@ -297,6 +305,12 @@ final class Rest {
 		$sent       = false;
 		$split      = \DoormanAi\Core\VisitorRequest::extract( $reply );
 		$reply      = $split['text'];
+		$form_split = \DoormanAi\Core\VisitorRequest::extractForm( $reply );
+		$reply      = $form_split['text'];
+		$book_split = \DoormanAi\Core\VisitorRequest::extractBooking( $reply );
+		$reply      = $book_split['text'];
+		$form       = $this->plugin->setting( 'requests_enabled' ) ? $form_split['form'] : null;
+		$booking    = $book_split['booking'] && '' !== \DoormanAi\Core\VisitorRequest::bookingUrl( (string) $this->plugin->setting( 'booking_url' ) );
 		if ( null !== $split['request'] && $this->plugin->setting( 'requests_enabled' ) ) {
 			$sent = ( new VisitorRequests( $this->plugin ) )->submit( $split['request'] );
 			if ( ! $sent ) {
@@ -343,6 +357,11 @@ final class Rest {
 				}
 			}
 		}
+		if ( '' === $reply && null !== $form ) {
+			$reply = __( 'Here\'s a short form. Check your details and tap Send request.', 'doorman-ai' );
+		} elseif ( '' === $reply && $booking ) {
+			$reply = __( 'You can pick an open time on the booking calendar.', 'doorman-ai' );
+		}
 		if ( '' === $reply ) {
 			// The widget shows this but leaves it out of the conversation it sends back.
 			return $this->ok(
@@ -356,6 +375,12 @@ final class Rest {
 		if ( $sent ) {
 			$body['request'] = true;
 		}
+		if ( null !== $form ) {
+			$body['form'] = $form;
+		}
+		if ( $booking ) {
+			$body['booking'] = true;
+		}
 		if ( $lead_sent ) {
 			$body['lead'] = true;
 		}
@@ -363,6 +388,39 @@ final class Rest {
 			$body['actions'] = $actions->all();
 		}
 		return $this->ok( $body );
+	}
+
+	/**
+	 * A request the visitor typed into the chat's form and sent themselves. Emailed to the site owner
+	 * and kept in the settings page, under the same daily limits as requests taken in the chat.
+	 */
+	public function visitorRequest( \WP_REST_Request $request ): \WP_REST_Response {
+		if ( ! $this->plugin->setting( 'chat_enabled' ) || ! $this->plugin->setting( 'requests_enabled' ) ) {
+			return $this->fail( 404, 'Requests are turned off.' );
+		}
+		if ( ! $this->sameSite( $request ) ) {
+			return $this->fail( 403, 'This endpoint is for this website\'s own widget.' );
+		}
+		if ( ! $this->plugin->limits()->allow( 'chat_' . Limits::visitor(), 20, 5 * MINUTE_IN_SECONDS ) ) {
+			return $this->fail( 429, __( 'You\'re sending messages quickly. Please wait a few minutes.', 'doorman-ai' ) );
+		}
+		$fields = array();
+		foreach ( array( 'name', 'contact', 'topic', 'when', 'notes' ) as $field ) {
+			$fields[ $field ] = $request->get_param( $field );
+		}
+		$clean = \DoormanAi\Core\VisitorRequest::clean( $fields );
+		if ( null === $clean ) {
+			return $this->fail( 400, __( 'Please add your name and an email address or phone number.', 'doorman-ai' ) );
+		}
+		if ( ! ( new VisitorRequests( $this->plugin ) )->submit( $clean ) ) {
+			return $this->fail( 429, __( 'Sorry, I couldn\'t pass that on just now. Please try again tomorrow, or use the site\'s contact page.', 'doorman-ai' ) );
+		}
+		return $this->ok(
+			array(
+				'ok'      => true,
+				'message' => __( 'Thanks, I\'ve passed your request on. You\'ll hear back directly.', 'doorman-ai' ),
+			)
+		);
 	}
 
 	/** Gives the widget a short-lived token so the browser can open its own connection to the voice API. */
@@ -458,6 +516,8 @@ final class Rest {
 		$context = array(
 			'channel' => $channel,
 			'page'    => Lead::page( is_string( $request->get_param( 'page' ) ) ? (string) $request->get_param( 'page' ) : '' ),
+			// Called by the widget, not from a conversation: there is no visitor text to check a tool against.
+			'direct'  => true,
 		);
 		$actions = new ActionList();
 		$result  = ToolRunner::call( $this->plugin->capabilities()->tools( $context ), $name, is_array( $args ) ? $args : array(), $context, $actions );

@@ -189,6 +189,43 @@ final class AdminSettingsTest extends TestCase {
 		$this->assertSame( 0, $out['capabilities']['woocommerce']['enabled'] );
 	}
 
+	public function testCalendarBookingKeepsTheMaskedSecretAndClampsNumbers(): void {
+		$this->save(
+			array(
+				'capabilities' => array(
+					'calendar-booking' => array( 'enabled' => 1, 'client_id' => 'id.apps', 'client_secret' => 'GOCSPX-secret-abcd' ),
+				),
+			)
+		);
+		$out = $this->admin()->sanitize(
+			array(
+				'capabilities' => array(
+					'calendar-booking' => array(
+						'enabled'       => '1',
+						'client_id'     => ' id.apps ',
+						'client_secret' => str_repeat( '•', 12 ) . 'abcd',
+						'calendar'      => 'primary',
+						'notice'        => '',
+						'days'          => '400',
+						'length'        => '-5',
+					),
+				),
+			)
+		);
+		$row = $out['capabilities']['calendar-booking'];
+		$this->assertSame( 1, $row['enabled'] );
+		$this->assertSame( 'id.apps', $row['client_id'] );
+		$this->assertSame( 'GOCSPX-secret-abcd', $row['client_secret'] );
+		$this->assertSame( '', $row['calendar'] );
+		$this->assertSame( '', $row['notice'] );
+		$this->assertSame( 60, $row['days'] );
+		$this->assertSame( 0, $row['length'] );
+
+		$html = $this->formHtml( array( 'capabilities' => array( 'calendar-booking' => array( 'client_secret' => 'GOCSPX-secret-abcd' ) ) ) );
+		$this->assertStringNotContainsString( 'GOCSPX-secret-abcd', $html );
+		$this->assertStringContainsString( 'abcd', $html );
+	}
+
 	public function testMissingCapabilityPostKeepsTheSavedRows(): void {
 		$saved = array( 'lead-capture' => array( 'enabled' => 1, 'recipient' => 'owner@example.com' ) );
 		$this->save( array( 'capabilities' => $saved ) );
@@ -247,6 +284,41 @@ final class AdminSettingsTest extends TestCase {
 
 		$_POST['doorman_ai_tab'] = 'alerts';
 		$this->assertSame( 'https://example.com/other', $admin->preserveTab( 'https://example.com/other' ) );
+	}
+
+	public function testKnowledgeFieldsSaveAndKeepTheirValues(): void {
+		$this->save( array( 'business' => 'Old facts', 'pages_scope' => 'menus', 'skip_pages' => '12' ) );
+		$out = $this->admin()->sanitize(
+			array(
+				'business'    => "Consultation: \$150.\nOnline or in person. <script>x</script>",
+				'pages_scope' => 'everything',
+				'skip_pages'  => "1479\n/home-classic/",
+			)
+		);
+		$this->assertStringContainsString( "Consultation: \$150.\nOnline or in person.", $out['business'] );
+		$this->assertStringNotContainsString( '<script>', $out['business'] );
+		$this->assertSame( 'all', $out['pages_scope'] );
+		$this->assertSame( "1479\n/home-classic/", $out['skip_pages'] );
+
+		$kept = $this->admin()->sanitize( array() );
+		$this->assertSame( 'menus', $kept['pages_scope'] );
+
+		$html = $this->formHtml( array() );
+		foreach ( array( 'business', 'pages_scope', 'skip_pages' ) as $field ) {
+			$this->assertStringContainsString( 'name="doorman_ai_settings[' . $field . ']"', $html );
+		}
+	}
+
+	public function testBookingCalendarKeepsOnlyHttpsAddresses(): void {
+		$out = $this->admin()->sanitize( array( 'booking_url' => ' https://calendar.app.google/abc123 ', 'booking_label' => 'Book a consultation' ) );
+		$this->assertSame( 'https://calendar.app.google/abc123', $out['booking_url'] );
+		$this->assertSame( 'Book a consultation', $out['booking_label'] );
+		foreach ( array( 'http://calendar.app.google/abc123', 'javascript:alert(1)', 'calendar.app.google/abc123' ) as $bad ) {
+			$this->assertSame( '', $this->admin()->sanitize( array( 'booking_url' => $bad ) )['booking_url'], $bad );
+		}
+		$html = $this->formHtml( array() );
+		$this->assertStringContainsString( 'name="doorman_ai_settings[booking_url]"', $html );
+		$this->assertStringContainsString( 'name="doorman_ai_settings[booking_label]"', $html );
 	}
 
 	public function testDefaultFormRendersEveryTabInsideOneForm(): void {

@@ -63,6 +63,17 @@ header button { background: transparent; color: #fff; font-size: 22px; line-heig
 .card small { color: var(--fd); font-size: 12.5px; overflow-wrap: anywhere; }
 .card:hover b, .card:focus-visible b { text-decoration: underline; }
 .card:focus-visible { outline: 2px solid var(--fd); outline-offset: 2px; }
+.actions { align-self: flex-start; }
+.actions a.book { display: inline-block; background: var(--fd); color: #fff; border-radius: 999px; padding: 8px 14px; font-weight: 600; text-decoration: none; }
+.reqform { align-self: stretch; background: #fff; border: 1px solid #e5e7eb; border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+.reqform label { display: flex; flex-direction: column; gap: 3px; font-size: 13px; color: #374151; }
+.reqform input, .reqform textarea { border: 1px solid #d1d5db; border-radius: 10px; padding: 8px 10px; font: inherit; color: inherit; background: #fff; min-height: 0; max-height: none; }
+.reqform input:focus-visible, .reqform textarea:focus-visible { outline: 2px solid var(--fd); outline-offset: 1px; }
+.reqform .row { display: flex; gap: 8px; justify-content: flex-end; }
+.reqform button { border-radius: 10px; padding: 8px 14px; font-weight: 600; background: var(--fd); color: #fff; }
+.reqform button.ghost { background: #f3f4f6; color: #111827; }
+.reqform button:disabled { opacity: .55; cursor: default; }
+.reqform .err { color: #b91c1c; font-size: 13px; }
 form { display: flex; gap: 8px; padding: 10px; border-top: 1px solid #e5e7eb; background: #fff; align-items: flex-end; }
 textarea { flex: 1; resize: none; border: 1px solid #d1d5db; border-radius: 12px; padding: 9px 12px;
 	font: inherit; color: inherit; background: #fff; max-height: 110px; min-height: 40px; }
@@ -299,6 +310,15 @@ form svg { width: 18px; height: 18px; }
 					} );
 				}
 				this.noteLead( data );
+				if ( data.request && t.sent ) {
+					this.add( 'note', t.sent );
+				}
+				if ( data.booking && cfg.booking ) {
+					this.bookingButton();
+				}
+				if ( data.form && typeof data.form === 'object' ) {
+					this.requestForm( data.form );
+				}
 			} catch ( err ) {
 				typing.className = 'note';
 				typing.textContent = t.error;
@@ -786,6 +806,122 @@ form svg { width: 18px; height: 18px; }
 			call.playing.forEach( ( n ) => { try { n.stop(); } catch ( err ) {} } );
 			call.playing = [];
 			call.playAt = 0;
+		}
+
+		/** A button that opens the site owner's booking calendar, where the visitor picks a time. */
+		bookingButton() {
+			const url = safeHttps( cfg.booking );
+			if ( ! url ) {
+				return;
+			}
+			const row = document.createElement( 'div' );
+			row.className = 'actions';
+			const a = document.createElement( 'a' );
+			a.className = 'book';
+			a.href = url;
+			a.target = '_blank';
+			a.rel = 'noopener';
+			a.textContent = t.book || 'Pick a time';
+			row.appendChild( a );
+			this.log.appendChild( row );
+			this.log.scrollTop = this.log.scrollHeight;
+		}
+
+		/**
+		 * A short form in the chat, filled in with what the visitor already said. They check it and
+		 * send it themselves; nothing goes to the site owner until they tap Send request.
+		 */
+		requestForm( prefill ) {
+			if ( this.openForm ) {
+				this.openForm.remove();
+			}
+			const box = ( this.openForm = document.createElement( 'div' ) );
+			box.className = 'reqform';
+			box.setAttribute( 'role', 'group' );
+			box.setAttribute( 'aria-label', t.formSend || 'Send request' );
+			const fields = [
+				[ 'name', t.formName || 'Your name', 'input', 100, 'name' ],
+				[ 'contact', t.formContact || 'Email or phone', 'input', 200, 'email' ],
+				[ 'topic', t.formTopic || 'What it\'s about', 'textarea', 500, '' ],
+				[ 'when', t.formWhen || 'When suits you', 'input', 300, '' ],
+				[ 'notes', t.formNotes || 'Anything else (optional)', 'textarea', 1000, '' ],
+			];
+			const inputs = {};
+			fields.forEach( ( [ key, label, tag, max, auto ] ) => {
+				const wrap = document.createElement( 'label' );
+				wrap.appendChild( document.createTextNode( label ) );
+				const el = document.createElement( tag );
+				el.maxLength = max;
+				if ( tag === 'textarea' ) {
+					el.rows = 2;
+				}
+				if ( auto ) {
+					el.autocomplete = auto;
+				}
+				if ( key === 'topic' && cfg.requestHint ) {
+					el.placeholder = cfg.requestHint;
+				}
+				el.value = typeof prefill[ key ] === 'string' ? prefill[ key ].slice( 0, max ) : '';
+				wrap.appendChild( el );
+				box.appendChild( wrap );
+				inputs[ key ] = el;
+			} );
+			const err = document.createElement( 'div' );
+			err.className = 'err';
+			err.setAttribute( 'aria-live', 'polite' );
+			const row = document.createElement( 'div' );
+			row.className = 'row';
+			const cancel = document.createElement( 'button' );
+			cancel.type = 'button';
+			cancel.className = 'ghost';
+			cancel.textContent = t.formCancel || 'Not now';
+			const send = document.createElement( 'button' );
+			send.type = 'button';
+			send.textContent = t.formSend || 'Send request';
+			row.append( cancel, send );
+			box.append( err, row );
+			cancel.addEventListener( 'click', () => { box.remove(); this.openForm = null; } );
+			send.addEventListener( 'click', () => this.sendRequest( box, inputs, send, err ) );
+			this.log.appendChild( box );
+			this.log.scrollTop = this.log.scrollHeight;
+			( inputs.name.value ? ( inputs.contact.value ? inputs.topic : inputs.contact ) : inputs.name ).focus();
+		}
+
+		async sendRequest( box, inputs, button, err ) {
+			const body = {};
+			Object.keys( inputs ).forEach( ( key ) => { body[ key ] = inputs[ key ].value.trim(); } );
+			if ( ! body.name || ! body.contact ) {
+				err.textContent = t.formMissing || t.error;
+				( body.name ? inputs.contact : inputs.name ).focus();
+				return;
+			}
+			button.disabled = true;
+			err.textContent = '';
+			try {
+				const res = await fetch( cfg.rest + 'request', {
+					method: 'POST',
+					headers: { 'Content-Type': 'application/json' },
+					body: JSON.stringify( body ),
+				} );
+				const data = await res.json();
+				if ( ! res.ok || ! data.ok ) {
+					err.textContent = data.message || t.error;
+					button.disabled = false;
+					return;
+				}
+				box.remove();
+				this.openForm = null;
+				const done = data.message || t.formDone || t.sent;
+				this.add( 'bot', done );
+				// The assistant learns the request went, so it doesn't offer the form again.
+				this.history.push( { role: 'assistant', content: done } );
+				if ( t.sent ) {
+					this.add( 'note', t.sent );
+				}
+			} catch ( e ) {
+				err.textContent = t.error;
+				button.disabled = false;
+			}
 		}
 
 		async searchSite( call, ev ) {
@@ -1296,6 +1432,16 @@ form svg { width: 18px; height: 18px; }
 			return url;
 		}
 	}
+	/** The address when it is https, otherwise an empty string. */
+	function safeHttps( url ) {
+		try {
+			const u = new URL( String( url || '' ) );
+			return u.protocol === 'https:' && ! u.username && ! u.password ? u.href : '';
+		} catch ( e ) {
+			return '';
+		}
+	}
+
 	// Turns web addresses in text into links. With origin, only addresses on that site become links.
 	function linkify( el, text, origin ) {
 		const re = /https?:\/\/[^\s<>"']+/g;

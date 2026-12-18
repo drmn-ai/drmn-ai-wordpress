@@ -139,11 +139,45 @@ expect "held-widget: a failed lookup is an error, not \"nothing held\"" 1 "no an
 # Signing releases held pull requests that are now fully signed.
 answer "repos/$repo/pulls/20/files" '[{"filename": "assets/widget.js"}]'
 commits 22 "[$(by_login dave 888)]"
-expect "sign: carol signs, and her held pull request is released" 0 "#20: everyone has signed now" \
+expect "sign: carol signs, and her held pull request is released" 0 "#20: everyone has signed or is exempt now" \
 	env COMMENT_BODY="I have read the Contributor License Agreement and I hereby sign it" COMMENTER=carol COMMENTER_ID=777 \
 	COMMENT_URL=https://example.test/c/4 "$cla" sign 12
 [[ "$(writes)" == *"DELETE repos/$repo/issues/20/labels/cla-hold"* ]] && ok "sign: the cla-hold label comes off #20" || bad "release" "$(writes)"
 expect_no_write "sign: dave's #22 stays held" "issues/22/labels"
+
+# Cursor's agent is exempt on the owner's pull requests too, and a passing guard takes off a hold that an
+# exemption has since cleared, so it doesn't keep the widget sync waiting.
+pr 25 closed arnaudbud 9001 merged
+commits 25 "[$(by_login cursoragent 199161495), $(by_email "Cursor Agent" cursoragent@cursor.com)]"
+expect "guard: the owner's merged pull request with Cursor's agent commits passes" 0 "" "$cla" guard 25
+expect_no_write "guard: and isn't labeled" "issues/25/labels"
+pr 26 closed alice 501 merged
+commits 26 "[$(by_login alice 501), $(by_email "Cursor Agent" cursoragent@cursor.com)]"
+expect "guard: Cursor's agent commits on someone else's pull request still need a signature" 3 "Cursor Agent" "$cla" guard 26
+answer "repos/$repo/pulls?state=closed&per_page=100" \
+	'[{"number": 22, "merged_at": "x", "labels": [{"name": "cla-hold"}]},
+	  {"number": 25, "merged_at": "x", "labels": [{"name": "cla-hold"}]}]'
+expect "guard: a passing pull request releases an older hold that's now exempt" 0 "#25: everyone has signed or is exempt now" \
+	"$cla" guard 21
+[[ "$(writes)" == *"DELETE repos/$repo/issues/25/labels/cla-hold"* ]] && ok "guard: the cla-hold label comes off #25" ||
+	bad "guard: release #25" "$(writes)"
+expect_no_write "guard: dave's #22 stays held" "issues/22/labels"
+answer "repos/$repo/pulls?state=closed&per_page=100" \
+	'[{"number": 22, "merged_at": "x", "labels": [{"name": "cla-hold"}]},
+	  {"number": 27, "merged_at": "x", "labels": [{"name": "cla-hold"}]},
+	  {"number": 25, "merged_at": "x", "labels": [{"name": "cla-hold"}]}]'
+expect "guard: a held pull request that can't be read is skipped, and the guard still passes" 0 \
+	"#27: couldn't read it" "$cla" guard 21
+expect_no_write "guard: (#27 keeps its hold)" "issues/27"
+[[ "$(writes)" == *"DELETE repos/$repo/issues/25/labels/cla-hold"* ]] && ok "guard: and the others are still checked" ||
+	bad "guard: release after a failed read" "$(writes)"
+rm "$FAKE_GH/repos_drmn-ai_drmn-ai-wordpress_pulls_state_closed_per_page_100.json"
+expect "guard: if the held list can't be read, the guard still passes" 0 "Couldn't check the other held" "$cla" guard 21
+answer "repos/$repo/pulls?state=closed&per_page=100" \
+	'[{"number": 22, "merged_at": "x", "labels": [{"name": "cla-hold"}]},
+	  {"number": 25, "merged_at": "x", "labels": [{"name": "cla-hold"}]}]'
+expect "guard: dry run only says what it would release" 0 "DRY RUN: would take cla-hold off #25" env DRY_RUN=1 "$cla" guard 21
+expect_no_write "guard: (no release written)" "issues/25"
 
 echo "$pass passed, $fail failed"
 rm -rf "$t"

@@ -2,13 +2,14 @@
 
 A capability is one self-contained module: a title, an on/off switch, its own settings, the lines it adds to the assistant's instructions, the tools it offers, any REST routes, anything it adds to the chat widget, and an entry in `/.well-known/poppy.json`.
 
-Doorman.ai ships three:
+Doorman.ai ships four:
 
 | Id | What it does |
 |---|---|
 | `woocommerce-orders` | Signed-in order lookup. On by default when WooCommerce is active. This is the lookup that was already there: a personal agent connected to a customer account can read that customer's orders. Turning it off removes `orders:read` and leaves account sign-in on. |
 | `lead-capture` | Lead capture and human handoff. On by default. The assistant offers to take a name, an email, and a short summary when it cannot answer, or when the visitor asks for a person, a quote, or a follow-up. It sends the lead only after the visitor confirms. |
 | `woocommerce` | Deeper WooCommerce. On by default when WooCommerce is active. Guest order lookup (order number and billing email, both required), live price, sale price, stock, and variations, and a one-click add-to-cart button in the chat. |
+| `calendar-booking` | Book appointments in the chat with Google Calendar. Off by default. The assistant offers open times from your calendar, agrees one with the visitor or their personal agent, and books it. See [Booking in the chat](#booking-in-the-chat). |
 
 Settings for every capability are stored in the `doorman_ai_settings` option, under `capabilities[<id>]`. A missing row means the capability's default. Saving the settings page writes the toggle and the fields.
 
@@ -180,6 +181,35 @@ Three tools:
 Guest order lookup allows 8 checks per visitor every 10 minutes. The chat can also end a reply with `[[add-to-cart: {"product_id":10,"variation_id":11,"quantity":1}]]`. The ids are checked against the live product before a button is shown.
 
 Signed-in agents still cannot see guest orders. That lookup is only the order whose number and billing email the visitor just gave.
+
+## Booking in the chat
+
+The `calendar-booking` capability books a time on the site owner's Google Calendar during the conversation. Setup is in [Installing Doorman.ai](install.md#9-book-appointments-in-the-chat-optional).
+
+Two tools, for the website chat and personal agents:
+
+| Tool | What it does |
+|---|---|
+| `find_times` | Returns up to three open start times, spread across different days first. Takes an optional `from_date` (`YYYY-MM-DD`) and `part_of_day` (`morning`, `afternoon`, `evening`). |
+| `book_time` | Books one start time from `find_times`, with the visitor's name and email and an optional topic. |
+
+How a time counts as open:
+
+- It falls inside the **Hours you can be booked**, in the site's time zone (Settings → General). One rule a line, such as `Mon-Fri 10:00-18:00` or `Tue, Thu 9:00-12:00, 14:00-18:00`. Empty means Mon-Fri 10:00-18:00.
+- It starts on a 30-minute step from the start of the hours, after the **Minimum notice** and within **How far ahead**.
+- The appointment and the **Free time around each appointment** don't overlap anything busy on the calendar. Google's free/busy answer is read for every search, and again just before booking.
+
+`book_time` refuses a time that is no longer open and says so, so the assistant offers others. In the website chat, the email must appear in what the visitor typed; the assistant can't make one up. Neither tool is offered on the widget's direct tool route, so a booking always comes from a conversation. Limits: 2 bookings per visitor and 20 for the site, each UTC day.
+
+Bookings are made one at a time. Two visitors who confirm the same time a moment apart can't both get it: the second booking reads the calendar again after the first event is in, and is refused.
+
+The event is titled with the **Appointment name** and the visitor's name, such as "Consultation with Ada". The visitor is the only guest. Google emails them the invitation (`sendUpdates=all`), and the event description says it was booked through the chat, with the topic and the **Details in the invitation**. After a booking, Doorman.ai fires `doorman_ai_booking_created` with one array: `start` (a Unix time), `name`, `email`, `topic`, `event` (Google's event id), and `channel`.
+
+When Google turns the connection down for good, for example because the owner revoked access in their Google account or the Google Cloud app is still in Testing, the capability stops offering times, the assistant falls back to the **Booking calendar** button or the request form, and the admin email gets one message saying to connect again. A timeout or a Google outage only fails that one search or booking; the next one tries again.
+
+Voice calls don't book. When the capability is on, the voice assistant suggests the text chat for booking.
+
+What is stored: the refresh token and the connected account's email in the `doorman_ai_google` option (not autoloaded), and a short-lived access token in a transient. Disconnecting revokes the token with Google and deletes both.
 
 ## Personal Agent Protocol
 
