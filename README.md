@@ -70,7 +70,7 @@ Assistant name, greeting, instructions, color, widget position, and `#doorman-ch
 | Setting | Default | What it does |
 |---|---|---|
 | Chat | on | Shows the chat assistant to visitors. |
-| Voice | on | Lets visitors talk to the assistant. Shown only over HTTPS, when the selected voice provider is ready. |
+| Voice | on | Lets visitors talk to the assistant. Shown only over HTTPS, when the selected voice provider is ready. When the visitor says goodbye, the assistant says goodbye too and the call ends by itself 3 seconds after it finishes speaking. If the visitor speaks or types again before then, the call stays open. |
 | Assistant name | empty | Shown in the widget and to personal agents. Without it, the widget is titled "*site name* assistant". |
 | Greeting | empty | First message in the widget. Without it: "Hi! Ask me anything about *site name*." Deepgram also speaks it at the start of a call, or "Hi! How can I help you with *site name*?" when it is empty. Capped at 500 characters. |
 | Instructions | empty | Tone, hours, what to recommend, what never to say. The assistant already answers from public pages, posts, and products. |
@@ -154,6 +154,7 @@ node tests/widget-links.test.mjs  # how the chat widget cuts links out of replie
 node tests/widget-cart.test.mjs   # the add-to-cart payload the widget posts
 node tests/widget-window.test.mjs # how the widget trims a long chat
 node tests/widget-voice.test.mjs  # xAI and Deepgram voice protocol helpers
+node tests/widget-hangup.test.mjs # ending a voice call after the goodbye
 node tests/widget-composer.test.mjs # composer layout while a voice call is up
 ```
 
