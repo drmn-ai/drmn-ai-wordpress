@@ -63,3 +63,16 @@ check( '' === VisitorRequest::bookingUrl( 'https://user:pw@example.org/' ) && ''
 check( VisitorRequest::extract( 'Done. [[request: {broken json]]' )['marker'] && ! VisitorRequest::extract( 'No request here.' )['marker'], 'a request line that could not be read is still noticed' );
 $cut = VisitorRequest::extract( "I've passed it on. [[request: {\"name\":\"Ana\"" );
 check( $cut['marker'] && null === $cut['request'] && "I've passed it on." === $cut['text'], 'a request line cut off by the length cap is removed and noticed' );
+
+// ---- the rest of the prompt follows live booking
+
+$cal  = 'https://calendar.app.google/eHBpwTPmRMFdsjBw5';
+$live = new ChatBrain( new FakeProvider( array() ), new NoKnowledge(), array( 'requests' => true, 'booking_url' => $cal, 'live_booking' => true ) );
+$sys  = $live->system( array( 'channel' => 'web' ) );
+check( ! str_contains( $sys, 'You cannot book or hold a time yourself' ) && str_contains( $sys, 'book an appointment with the booking tools' ), 'with live booking, the chat is not told it cannot book' );
+check( str_contains( $sys, 'For appointments, use the booking tools' ) && str_contains( $sys, '[[booking]]' ) && str_contains( $sys, '[[form:' ), 'the form and the calendar button stay as fallbacks' );
+$agent = $live->system( array( 'channel' => 'agent' ) );
+check( str_contains( $agent, 'If the booking tools cannot book a time' ) && ! str_contains( $agent, 'You cannot book or hold a time yourself' ), 'personal agents get the calendar address only as a fallback' );
+check( ! str_contains( $live->system( array( 'channel' => 'voice' ) ), 'booking tools described below' ), 'voice is not told it can book' );
+$plain = implode( "\n", VisitorRequest::instructions( '', false, true ) );
+check( str_contains( $plain, 'For appointments, use the booking tools' ) && ! str_contains( $plain, '[[booking]]' ), 'live booking without a calendar page offers no button' );

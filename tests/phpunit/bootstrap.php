@@ -223,4 +223,16 @@ if ( ! function_exists( 'do_action' ) ) {
 	function do_action( ...$args ): void {}
 }
 
+if ( ! function_exists( 'wp_timezone_string' ) ) {
+	function wp_timezone_string(): string {
+		return 'America/Los_Angeles';
+	}
+}
+
+if ( ! function_exists( 'wp_timezone' ) ) {
+	function wp_timezone(): DateTimeZone {
+		return new DateTimeZone( wp_timezone_string() );
+	}
+}
+
 require dirname( __DIR__, 2 ) . '/src/autoload.php';

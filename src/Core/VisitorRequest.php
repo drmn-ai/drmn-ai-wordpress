@@ -185,15 +185,22 @@ final class VisitorRequest {
 	 *
 	 * @param string $ask     What the site owner wants asked; empty for the default.
 	 * @param bool   $booking Whether a booking calendar is set, so visitors pick a time themselves.
+	 * @param bool   $live    Whether the assistant books appointments itself with a connected calendar.
 	 * @return array<int,string>
 	 */
-	public static function instructions( string $ask, bool $booking = false ): array {
+	public static function instructions( string $ask, bool $booking = false, bool $live = false ): array {
 		$ask   = '' !== trim( $ask ) ? trim( $ask ) : 'what it is about, whether they prefer to meet in person or online, and when suits them';
 		$lines = array();
-		if ( $booking ) {
+		if ( $live ) {
+			$lines[] = 'For appointments, use the booking tools described below. Use the form below only for other requests, or when the booking tools cannot book a time.'
+				. ( $booking ? ' In that case you may instead offer the booking calendar: say so in one short sentence and end that reply with this exact line: [[booking]].' : '' );
+			$lines[] = 'You can also pass a request from the visitor to the site owner, such as a question or asking to be contacted. Apart from booking with the tools, you cannot book, confirm, or promise anything: the site owner replies to them directly.';
+		} elseif ( $booking ) {
 			$lines[] = 'Visitors can book an appointment themselves on the site owner\'s booking calendar, which shows the open times. When a visitor wants to book or asks about availability, say in one short sentence that they can pick a time there, and end that reply with this exact line: [[booking]]. Do not write the calendar\'s address and do not name or promise any time yourself.';
 		}
-		$lines[] = 'You can also pass a request from the visitor to the site owner, such as ' . ( $booking ? 'a question before booking or a time the calendar doesn\'t show' : 'booking a consultation' ) . ' or asking to be contacted. You cannot book, confirm, or promise anything: the site owner replies to them directly.';
+		if ( ! $live ) {
+			$lines[] = 'You can also pass a request from the visitor to the site owner, such as ' . ( $booking ? 'a question before booking or a time the calendar doesn\'t show' : 'booking a consultation' ) . ' or asking to be contacted. You cannot book, confirm, or promise anything: the site owner replies to them directly.';
+		}
 		$lines[] = "When a visitor wants that, do not ask for their details one by one. In one short sentence, say you'll open a short form for them, and end that reply with this exact line: [[form: {\"name\":\"\",\"contact\":\"\",\"topic\":\"\",\"when\":\"\",\"notes\":\"\"}]]";
 		$lines[] = "Fill in that line only with what the visitor already told you in this chat: their name, an email address or phone number, {$ask}. Leave anything they didn't say as an empty string, and never guess.";
 		$lines[] = 'The visitor checks the form and sends it themselves. Never say it was sent, and never write that line more than once in a row or for anyone but this visitor.';

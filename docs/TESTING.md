@@ -57,6 +57,10 @@ add_filter( 'http_allowed_safe_ports', fn( $ports ) => array_merge( $ports, arra
 
 Then pass `--allow-private-addresses` to the validator. Never ship those filters.
 
+## Booking in the chat
+
+`tests/BookingSlotsTest.php` covers the booking hours, open times, the three choices, the Google client with a fake transport, and the event that is sent. To try it for real, use a test Google account and a staging site: connect the calendar, ask the chat for an appointment, pick a time, and check that the event and Google's invitation arrive. Then add a busy event at one of the offered times and check that the assistant no longer offers it.
+
 ## Sign-in and orders, end to end
 
 The validator checks the sign-in metadata, client assertions, and token errors, but doesn't sign

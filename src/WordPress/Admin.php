@@ -1064,7 +1064,7 @@ JS;
 	private function capabilityField( string $id, array $field, array $row ): void {
 		$key  = isset( $field['key'] ) ? (string) $field['key'] : '';
 		$type = isset( $field['type'] ) ? (string) $field['type'] : 'text';
-		if ( 1 !== preg_match( '/^[a-z0-9_]{1,40}$/', $key ) || ! in_array( $type, array( 'text', 'email', 'url', 'number', 'textarea' ), true ) ) {
+		if ( 1 !== preg_match( '/^[a-z0-9_]{1,40}$/', $key ) || ! in_array( $type, array( 'text', 'email', 'url', 'number', 'textarea', 'secret' ), true ) ) {
 			return;
 		}
 		$label       = isset( $field['label'] ) ? (string) $field['label'] : $key;
@@ -1078,7 +1078,12 @@ JS;
 		}
 		echo '<tr><th scope="row"><label for="fd-cap-' . esc_attr( $id . '-' . $key ) . '">' . esc_html( $label ) . '</label></th><td>';
 		if ( 'textarea' === $type ) {
-			echo '<textarea id="fd-cap-' . esc_attr( $id . '-' . $key ) . '" class="large-text" rows="3" name="' . esc_attr( $name ) . '">' . esc_textarea( $value ) . '</textarea>';
+			$extra = '' !== $placeholder ? ' placeholder="' . esc_attr( $placeholder ) . '"' : '';
+			echo '<textarea id="fd-cap-' . esc_attr( $id . '-' . $key ) . '" class="large-text" rows="3" name="' . esc_attr( $name ) . '"' . $extra . '>' . esc_textarea( $value ) . '</textarea>';
+		} elseif ( 'secret' === $type ) {
+			// Shown masked, like the API keys. The capability keeps the stored value when the mask comes back.
+			$shown = '' !== $value ? str_repeat( '•', 12 ) . mb_substr( $value, -4 ) : '';
+			echo '<input id="fd-cap-' . esc_attr( $id . '-' . $key ) . '" type="password" class="regular-text" autocomplete="off" name="' . esc_attr( $name ) . '" value="' . esc_attr( $shown ) . '">';
 		} elseif ( 'number' === $type ) {
 			$shown = (int) $value > 0 ? (string) (int) $value : '';
 			echo '<input id="fd-cap-' . esc_attr( $id . '-' . $key ) . '" type="number" min="0" class="small-text" name="' . esc_attr( $name ) . '" value="' . esc_attr( $shown ) . '">';

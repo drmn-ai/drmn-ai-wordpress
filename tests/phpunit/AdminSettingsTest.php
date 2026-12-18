@@ -189,6 +189,43 @@ final class AdminSettingsTest extends TestCase {
 		$this->assertSame( 0, $out['capabilities']['woocommerce']['enabled'] );
 	}
 
+	public function testCalendarBookingKeepsTheMaskedSecretAndClampsNumbers(): void {
+		$this->save(
+			array(
+				'capabilities' => array(
+					'calendar-booking' => array( 'enabled' => 1, 'client_id' => 'id.apps', 'client_secret' => 'GOCSPX-secret-abcd' ),
+				),
+			)
+		);
+		$out = $this->admin()->sanitize(
+			array(
+				'capabilities' => array(
+					'calendar-booking' => array(
+						'enabled'       => '1',
+						'client_id'     => ' id.apps ',
+						'client_secret' => str_repeat( '•', 12 ) . 'abcd',
+						'calendar'      => 'primary',
+						'notice'        => '',
+						'days'          => '400',
+						'length'        => '-5',
+					),
+				),
+			)
+		);
+		$row = $out['capabilities']['calendar-booking'];
+		$this->assertSame( 1, $row['enabled'] );
+		$this->assertSame( 'id.apps', $row['client_id'] );
+		$this->assertSame( 'GOCSPX-secret-abcd', $row['client_secret'] );
+		$this->assertSame( '', $row['calendar'] );
+		$this->assertSame( 0, $row['notice'] );
+		$this->assertSame( 60, $row['days'] );
+		$this->assertSame( 0, $row['length'] );
+
+		$html = $this->formHtml( array( 'capabilities' => array( 'calendar-booking' => array( 'client_secret' => 'GOCSPX-secret-abcd' ) ) ) );
+		$this->assertStringNotContainsString( 'GOCSPX-secret-abcd', $html );
+		$this->assertStringContainsString( 'abcd', $html );
+	}
+
 	public function testMissingCapabilityPostKeepsTheSavedRows(): void {
 		$saved = array( 'lead-capture' => array( 'enabled' => 1, 'recipient' => 'owner@example.com' ) );
 		$this->save( array( 'capabilities' => $saved ) );
