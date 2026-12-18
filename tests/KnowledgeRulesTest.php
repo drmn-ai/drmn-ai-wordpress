@@ -5,9 +5,9 @@ use DoormanAi\Core\KnowledgeRules;
 
 check( KnowledgeRules::placeholder( 'Lorem ipsum dolor sit amet, consectetur' ), 'lorem ipsum is placeholder text' );
 check( KnowledgeRules::placeholder( "Some intro.\nDolor  sit amet here" ), 'dolor sit amet alone is placeholder text' );
-check( ! KnowledgeRules::placeholder( 'Elena offers style consultations in San Diego.' ), 'real copy is not placeholder text' );
+check( ! KnowledgeRules::placeholder( 'Ada offers bike repairs in Portland.' ), 'real copy is not placeholder text' );
 check( ! KnowledgeRules::placeholder( 'Ipsum lorem' ), 'reversed words are not placeholder text' );
-$real = str_repeat( 'Elena helps you find a style that fits your life and your budget. ', 4 );
+$real = str_repeat( 'Ada fixes your bike the same day and tells you the price first. ', 4 );
 check( ! KnowledgeRules::placeholder( $real . "\nLorem ipsum dolor sit amet." ), 'a real page with one demo section is not a placeholder page' );
 check( trim( $real ) === KnowledgeRules::withoutPlaceholder( $real . "\nLorem ipsum dolor sit amet." ), 'placeholder sentences are taken out' );
 check( ! str_contains( KnowledgeRules::withoutPlaceholder( "Book a session. Lorem ipsum dolor. Call us!" ), 'ipsum' ) && str_contains( KnowledgeRules::withoutPlaceholder( "Book a session. Lorem ipsum dolor. Call us!" ), 'Call us!' ), 'the real sentences around placeholder ones stay' );

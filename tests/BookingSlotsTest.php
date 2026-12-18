@@ -92,10 +92,10 @@ check( str_starts_with( $auth, 'https://accounts.google.com/o/oauth2/v2/auth?' )
 check( str_contains( $q['scope'], 'calendar.freebusy' ) && str_contains( $q['scope'], 'calendar.events' ) && ! str_contains( $q['scope'], 'auth/calendar ' ) && ! str_ends_with( $q['scope'], 'auth/calendar' ), 'it asks for free/busy and events only, not the whole calendar' );
 check( 'https://example.org/wp-admin/admin-post.php?action=doorman_ai_google_callback' === $q['redirect_uri'], 'the redirect address goes through unchanged' );
 
-$payload = rtrim( strtr( base64_encode( '{"email":"elena@example.com"}' ), '+/', '-_' ), '=' );
+$payload = rtrim( strtr( base64_encode( '{"email":"owner@example.com"}' ), '+/', '-_' ), '=' );
 $reply   = array( array( 'status' => 200, 'body' => json_encode( array( 'refresh_token' => 'r1', 'access_token' => 'a1', 'expires_in' => 3599, 'id_token' => "x.{$payload}.y", 'scope' => GoogleCalendar::SCOPES ) ) ) );
 $tokens  = $google->exchange( 'c0de' );
-check( null !== $tokens && 'r1' === $tokens['refresh'] && 'elena@example.com' === $tokens['email'], 'the code becomes a refresh token, and the account email is read' );
+check( null !== $tokens && 'r1' === $tokens['refresh'] && 'owner@example.com' === $tokens['email'], 'the code becomes a refresh token, and the account email is read' );
 check( 'https://oauth2.googleapis.com/token' === $sent[0][1] && str_contains( (string) $sent[0][3], 'grant_type=authorization_code' ) && str_contains( (string) $sent[0][3], 'client_secret=s3cret' ), 'the code is traded at Google\'s token endpoint' );
 $reply = array( array( 'status' => 200, 'body' => '{"access_token":"a1"}' ) );
 check( null === $google->exchange( 'c0de' ), 'no refresh token, no connection' );

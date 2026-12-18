@@ -66,7 +66,7 @@ check( $cut['marker'] && null === $cut['request'] && "I've passed it on." === $c
 
 // ---- the rest of the prompt follows live booking
 
-$cal  = 'https://calendar.app.google/eHBpwTPmRMFdsjBw5';
+$cal  = 'https://calendar.app.google/exampleSchedule1';
 $live = new ChatBrain( new FakeProvider( array() ), new NoKnowledge(), array( 'requests' => true, 'booking_url' => $cal, 'live_booking' => true ) );
 $sys  = $live->system( array( 'channel' => 'web' ) );
 check( ! str_contains( $sys, 'You cannot book or hold a time yourself' ) && str_contains( $sys, 'book an appointment with the booking tools' ), 'with live booking, the chat is not told it cannot book' );
