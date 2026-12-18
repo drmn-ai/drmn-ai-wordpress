@@ -99,6 +99,8 @@ Assistant name, greeting, instructions, color, widget position, and `#doorman-ch
 
 A page can override the position with the `doorman_ai_widget_position` filter. Any link to `#doorman-chat`, or any element with the class `doorman-ai-open`, opens the chat.
 
+**Showing things on the page.** During a call, the assistant can show the visitor what it is talking about: scroll to a section, switch a tab, or put a link to another page of the site in the chat panel for them to tap, while the call goes on. Ask "how do I install on Wix?" and the link to that guide appears. It never reads a web address aloud. The widget finds what it can show on the page it is on: sections and headings with an `id`, tabs and toggle buttons in a labelled group, and links to the site's other pages, up to 40. It never leaves the site, never presses a form's buttons, and scrolls without animation when the visitor has asked for reduced motion. See [docs/show-on-page.md](docs/show-on-page.md) to name your own targets or turn it off.
+
 ### For personal AI agents
 
 | Setting | Default | What it does |
@@ -156,6 +158,7 @@ node tests/widget-window.test.mjs # how the widget trims a long chat
 node tests/widget-voice.test.mjs  # xAI and Deepgram voice protocol helpers
 node tests/widget-hangup.test.mjs # ending a voice call after the goodbye
 node tests/widget-composer.test.mjs # composer layout while a voice call is up
+node tests/widget-page-actions.test.mjs # what the assistant can show on the page (page checks need jsdom)
 ```
 
 `php tests/wordpress/run.php /path/to/wordpress` runs the database tests against a throwaway WordPress with Doorman.ai active. `tests/e2e/` and `tests/woocommerce/orders.php` need that kind of site too. See [docs/TESTING.md](docs/TESTING.md).
