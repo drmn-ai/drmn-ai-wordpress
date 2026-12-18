@@ -5,9 +5,6 @@
 arnaudbud
 arnaudbud@users.noreply.github.com
 
-# Commits Claude Code makes. The pull request's author still has to sign (or be exempt) for those commits.
-noreply@anthropic.com
-
 # Commits the Doorman sync app makes when it ports doorman-server changes here.
 doorman-sync@users.noreply.github.com
 

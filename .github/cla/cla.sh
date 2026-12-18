@@ -15,6 +15,7 @@
 #
 # Signatures live in signatures.json on the cla-signatures branch of this repository, so nothing outside
 # GitHub is involved. Who is exempt: logins ending in [bot], and the logins and commit emails in allowlist.txt.
+# The coding agents in agents.txt are exempt only as commits on a pull request opened by someone in allowlist.txt.
 set -euo pipefail
 cla_here="$(cd "$(dirname "$0")" && pwd)"
 # shellcheck source=../sync/common.sh
@@ -29,6 +30,7 @@ HOLD_LABEL=cla-hold
 CHECK_MARKER="<!-- doorman-cla -->"
 HOLD_MARKER="<!-- doorman-cla-hold -->"
 ALLOWLIST="${CLA_ALLOWLIST:-$cla_here/allowlist.txt}"
+AGENTS="${CLA_AGENTS:-$cla_here/agents.txt}"
 SERVER_URL="${GITHUB_SERVER_URL:-https://github.com}"
 CLA_URL="$SERVER_URL/$REPO/blob/main/CLA.md"
 CONTRIBUTING_URL="$SERVER_URL/$REPO/blob/main/CONTRIBUTING.md"
@@ -58,21 +60,28 @@ sig_checkout() {
 # email isn't linked to a GitHub account, {name, email}.
 unsigned() {
 	jq -n --slurpfile pr "$1" --slurpfile commits "$2" --slurpfile sig "$3" \
-		--rawfile allow "$ALLOWLIST" --arg v "$CLA_VERSION" '
-		($allow | split("\n") | map(sub("#.*$"; "") | gsub("^\\s+|\\s+$"; "") | ascii_downcase)
-			| map(select(. != ""))) as $allow
+		--rawfile allow "$ALLOWLIST" --rawfile agents "$AGENTS" --arg v "$CLA_VERSION" '
+		def lines: split("\n") | map(sub("#.*$"; "") | gsub("^\\s+|\\s+$"; "") | ascii_downcase)
+			| map(select(. != ""));
+		($allow | lines) as $allow | ($agents | lines) as $agents
 		| ($sig[0].signatures // [] | map(select((.cla_version | tostring) == $v))) as $signed
 		| def allowed($x): ($x | ascii_downcase) as $y | any($allow[]; . == $y);
-		  def exempt: if .login then (.login | endswith("[bot]")) or allowed(.login)
-		              else allowed(.email // "") end;
+		  def agent($x): ($x // "" | ascii_downcase) as $y | $y != "" and any($agents[]; . == $y);
+		  ($pr[0].user.login // "" | . != "" and allowed(.)) as $owners_pr
+		  # A coding agent'"'"'s commits are exempt only on a pull request that someone on the allowlist opened.
+		| def exempt: (.agent_commit and $owners_pr)
+		              or (if .login then (.login | endswith("[bot]")) or allowed(.login)
+		                  else allowed(.email // "") end);
 		  def signed: . as $p | .login and any($signed[];
 		              (.id != null and .id == $p.id) or ((.login | ascii_downcase) == ($p.login | ascii_downcase)));
-		[ ($pr[0].user // empty | {login, id}),
+		[ ($pr[0].user // empty | {login, id, agent_commit: false}),
 		  (($commits | add // []) | .[] |
-		   if .author.login then {login: .author.login, id: .author.id}
-		   else {name: .commit.author.name, email: .commit.author.email} end) ]
-		| unique_by(if .login then "l:" + (.login | ascii_downcase) else "e:" + (.email // "" | ascii_downcase) end)
-		| map(select((exempt or signed) | not))'
+		   (agent(.author.login) or agent(.commit.author.email)) as $a
+		   | if .author.login then {login: .author.login, id: .author.id, agent_commit: $a}
+		     else {name: .commit.author.name, email: .commit.author.email, agent_commit: $a} end) ]
+		| group_by(if .login then "l:" + (.login | ascii_downcase) else "e:" + (.email // "" | ascii_downcase) end)
+		| map(.[0] + {agent_commit: all(.[]; .agent_commit)})
+		| map(select((exempt or signed) | not) | del(.agent_commit))'
 }
 
 # Fetches the pull request and its commits into $work, unless test files are given.

@@ -1,0 +1,7 @@
+# Coding agents whose commits are exempt only on a pull request opened by someone in allowlist.txt.
+# On anyone else's pull request their commits need a signature like any other, so an outside contributor
+# can't use one to skip the agreement. One GitHub login or commit email per line; case doesn't matter.
+
+# Claude Code: its commit email, and the GitHub account that email links to.
+noreply@anthropic.com
+claude
