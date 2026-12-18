@@ -9,7 +9,7 @@ Doorman.ai puts a concierge desk on a WordPress site. Once installed, it gives y
 
 This guide covers the basic installation. If your site runs WooCommerce, read [WooCommerce order lookup](woocommerce.md) next.
 
-This guide describes version 0.3.11.
+This guide describes version 0.3.14.
 
 ## Before you start
 
@@ -99,7 +99,7 @@ The top of **Settings → Doorman.ai** is a checklist. A green check means that 
 
 ## 5. Set up the chat and voice widgets
 
-**Assistant & Widget** has the name, greeting, instructions, color, position, and `#doorman-chat` links. **Chat & Voice** has the provider settings below. **Enable chat** and **Enable voice** hide the rest of their sections until you turn them on again. The saved values stay.
+**Assistant & Widget** has the name, greeting, instructions, color, position, and `#doorman-chat` links, plus **About your business**, **Pages the assistant reads** and **Pages to skip**. Write your services, prices and how to book in About your business, since the assistant prefers it over the pages. If your theme installed demo pages, choose *Only pages in your menus* or list them in Pages to skip. Pages of placeholder text (lorem ipsum) and empty pages are skipped either way. **Chat & Voice** has the provider settings below. **Enable chat** and **Enable voice** hide the rest of their sections until you turn them on again. The saved values stay.
 
 | Setting | What it does |
 |---|---|
@@ -218,10 +218,43 @@ The plugin also slows down any single visitor who sends many messages in a short
 
    The validator starts real conversations with the text "Validator test message. Please ignore." and closes them at the end. Doorman.ai answers those messages with a fixed line and doesn't call the AI, so a run costs no AI credit and doesn't count toward the daily replies. See [TESTING.md](TESTING.md) for local test setups.
 
+## 9. Book appointments in the chat (optional)
+
+With this on, the assistant offers two or three open times from your Google Calendar, agrees one with the visitor, and books it. The visitor gets Google's invitation by email. You need a Google Cloud project for the sign-in. This takes about ten minutes, once.
+
+**In Google Cloud** (console.cloud.google.com, signed in as the calendar's owner):
+
+1. Create a project, or pick one.
+2. Under **APIs & Services → Library**, enable the **Google Calendar API**.
+3. Under **APIs & Services → OAuth consent screen** (Google Auth Platform), choose **External**, and give the app a name and your email.
+4. Under **Data access**, add the scopes `.../auth/calendar.freebusy` and `.../auth/calendar.events`.
+5. Under **Audience**, press **Publish app** so the status reads **In production**. While it says **Testing**, Google ends the connection after 7 days. You don't need Google's verification for your own calendar: Google shows "Google hasn't verified this app" when you connect, and you go on with **Advanced → Go to (your app)**.
+6. Under **Clients**, create an **OAuth client ID** of type **Web application**. Under **Authorized redirect URIs**, paste the address shown on the Doorman.ai settings page (step below). It looks like `https://your-domain/wp-admin/admin-post.php?action=doorman_ai_google_callback`.
+7. Copy the client ID and client secret.
+
+**In WordPress**, under **Settings → Doorman.ai → Requests & Agents**, find **Book appointments in the chat (Google Calendar)**:
+
+| Setting | Default | What it does |
+|---|---|---|
+| Google client ID and secret | empty | From step 7. The secret shows as dots after saving. |
+| Calendar | your main calendar | A calendar id, to book on another calendar you own. Busy times are read from this calendar. |
+| Hours you can be booked | Mon-Fri 10:00-18:00 | When you take appointments, in the site's time zone. One rule a line. |
+| Appointment length (minutes) | 60 | How long each appointment is. |
+| Free time around each appointment | none | Minutes kept clear before and after. |
+| Minimum notice (hours) | 24 | How soon the earliest time can be. Empty means 24. 0 allows any later time today. |
+| How far ahead (days) | 21 | At most 60. |
+| Appointment name | Consultation | Used in the event title. |
+| Details in the invitation | empty | Where you meet or how to join. Added to every invitation and told to the visitor. |
+
+Tick the capability, save, then press **Connect Google Calendar** below the settings form and allow access. The box then shows the connected account. Check the site's time zone under **Settings → General** first: the hours use it.
+
+Keep **Booking calendar** filled in. When a time can't be booked, the chat shows that button instead. Bookings appear on your calendar like any other event; cancel or move them there.
+
 ## What leaves your site
 
 - **To your AI provider (xAI by default):** each visitor or agent question, the conversation so far, and matching text from your public pages, so the provider can write a reply. For an xAI voice call, the visitor's browser sends microphone audio straight to xAI.
 - **To Deepgram, when Voice provider is Deepgram:** your server sends the Deepgram API key only to `https://api.deepgram.com/v1/auth/grant` to mint a short-lived token. The visitor's browser then sends microphone audio, and the voice instructions, to Deepgram's Voice Agent. The chat API key stays on the server. A custom model address, if set, is sent as a URL only.
+- **To Google, when booking in the chat is on:** your calendar's busy times are read for the days the assistant searches, and each booking's time, the visitor's name and email, and the topic are sent to create the event.
 - **To personal agents:** the replies, and the public discovery file.
 - **From personal agents:** to check each request, the plugin fetches the agent's public identity document and keys from the address the agent gives.
 - **For a customer who connected an agent to their account:** see [WooCommerce order lookup](woocommerce.md#what-leaves-your-site).

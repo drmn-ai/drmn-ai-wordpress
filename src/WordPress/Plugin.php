@@ -19,6 +19,7 @@ use DoormanAi\Core\Conversations;
 use DoormanAi\Core\Schema;
 use DoormanAi\Core\SessionVerifier;
 use DoormanAi\Core\Voice;
+use DoormanAi\WordPress\Capabilities\CalendarBooking;
 use DoormanAi\WordPress\Capabilities\LeadCapture;
 use DoormanAi\WordPress\Capabilities\OrdersLookup;
 use DoormanAi\WordPress\Capabilities\WooShop;
@@ -136,9 +137,14 @@ final class Plugin {
 			'requests_enabled' => 0,
 			'requests_email' => '',
 			'requests_ask'   => '',
+			'booking_url'    => '',
+			'booking_label'  => '',
 			'assistant_name' => '',
 			'greeting'       => '',
 			'instructions'   => '',
+			'business'       => '',
+			'pages_scope'    => 'all',
+			'skip_pages'     => '',
 			'description'    => '',
 			'no_person'      => '',
 			'color'          => '#1f2937',
@@ -241,7 +247,13 @@ final class Plugin {
 	}
 
 	public function knowledge(): WpKnowledge {
-		return $this->services['knowledge'] ??= new WpKnowledge();
+		return $this->services['knowledge'] ??= new WpKnowledge(
+			array(
+				'business'    => (string) $this->setting( 'business' ),
+				'pages_scope' => (string) $this->setting( 'pages_scope' ),
+				'skip_pages'  => (string) $this->setting( 'skip_pages' ),
+			)
+		);
 	}
 
 	public function chatBrain(): ChatBrain {
@@ -258,6 +270,8 @@ final class Plugin {
 				'max_reply_tokens' => (int) $this->setting( 'max_reply_tokens' ),
 				'requests'       => (bool) $this->setting( 'requests_enabled' ),
 				'requests_ask'   => (string) $this->setting( 'requests_ask' ),
+				'booking_url'    => (string) $this->setting( 'booking_url' ),
+				'live_booking'   => $this->liveBooking(),
 				'capability_prompt' => fn( array $context ): array => $this->capabilities()->prompts( $context ),
 				'capability_tools'  => fn( array $context ): array => $this->capabilities()->tools( $context ),
 			),
@@ -291,6 +305,12 @@ final class Plugin {
 	 * Bundled capabilities, plus any an add-on registered on `doorman_ai_register_capabilities`.
 	 * Built once, on plugins_loaded priority 20, or the first time something asks.
 	 */
+	/** Whether the assistant books appointments itself: chat booking is on and Google Calendar is connected. */
+	public function liveBooking(): bool {
+		$booking = $this->capabilities()->get( 'calendar-booking' );
+		return $booking instanceof CalendarBooking && $booking->enabled() && $booking->connected();
+	}
+
 	public function capabilities(): CapabilityRegistry {
 		if ( ! isset( $this->services['capabilities'] ) ) {
 			$this->buildCapabilities();
@@ -309,6 +329,7 @@ final class Plugin {
 		$registry->register( new OrdersLookup( $this ) );
 		$registry->register( new LeadCapture( $this ) );
 		$registry->register( new WooShop( $this ) );
+		$registry->register( new CalendarBooking( $this ) );
 		do_action( 'doorman_ai_register_capabilities', $registry );
 		$registry->boot();
 	}

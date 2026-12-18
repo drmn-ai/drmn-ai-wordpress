@@ -21,6 +21,9 @@ function doorman_ai_uninstall_site(): void {
 	delete_option( 'doorman_ai_provider_health' );
 	delete_option( 'doorman_ai_provider_alerts' );
 	delete_option( 'doorman_ai_usage' );
+	delete_option( 'doorman_ai_google' );
+	delete_option( 'doorman_ai_booking_lock' );
+	delete_transient( 'doorman_ai_google_access' );
 	wp_clear_scheduled_hook( 'doorman_ai_provider_probe' );
 	$wpdb->query( "DELETE FROM {$wpdb->options} WHERE option_name LIKE 'doorman\\_ai\\_alert\\_mail\\_%'" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 	$wpdb->query( "DELETE FROM {$wpdb->options} WHERE option_name LIKE '\\_transient\\_%dai\\_signin\\_%' OR option_name LIKE '\\_transient\\_timeout\\_dai\\_signin\\_%'" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery

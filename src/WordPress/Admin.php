@@ -12,7 +12,9 @@ namespace DoormanAi\WordPress;
 defined( 'ABSPATH' ) || exit;
 
 use DoormanAi\Core\Capability;
+use DoormanAi\Core\KnowledgeRules;
 use DoormanAi\Core\ProviderCatalog;
+use DoormanAi\Core\VisitorRequest;
 use DoormanAi\Core\Voice;
 
 final class Admin {
@@ -108,10 +110,15 @@ final class Admin {
 			$out['deepgram_think_endpoint'] = Voice::httpsUrl( is_string( $endpoint ) ? $endpoint : '' );
 		}
 		$out['requests_email'] = sanitize_email( (string) ( $input['requests_email'] ?? '' ) );
+		$out['booking_url']    = VisitorRequest::bookingUrl( esc_url_raw( trim( (string) ( $input['booking_url'] ?? '' ) ), array( 'https' ) ) );
+		$out['booking_label']  = mb_substr( sanitize_text_field( (string) ( $input['booking_label'] ?? '' ) ), 0, 40 );
 		$out['alerts_email']   = sanitize_email( (string) ( $input['alerts_email'] ?? '' ) );
 		foreach ( array( 'greeting', 'instructions', 'description', 'no_person', 'blocked_agents', 'requests_ask' ) as $field ) {
 			$out[ $field ] = isset( $input[ $field ] ) ? mb_substr( sanitize_textarea_field( (string) $input[ $field ] ), 0, 4000 ) : '';
 		}
+		$out['business']    = isset( $input['business'] ) ? mb_substr( sanitize_textarea_field( (string) $input['business'] ), 0, KnowledgeRules::MAX_FACTS ) : '';
+		$out['skip_pages']  = isset( $input['skip_pages'] ) ? mb_substr( sanitize_textarea_field( (string) $input['skip_pages'] ), 0, 8000 ) : '';
+		$out['pages_scope'] = KnowledgeRules::scope( (string) ( $input['pages_scope'] ?? $old['pages_scope'] ?? 'all' ) );
 		foreach ( array( 'agents_enabled', 'signin_enabled', 'chat_enabled', 'voice_enabled', 'ask_link_text', 'requests_enabled', 'alerts_enabled', 'alerts_all_admins' ) as $field ) {
 			$out[ $field ] = empty( $input[ $field ] ) ? 0 : 1;
 		}
@@ -300,6 +307,17 @@ final class Admin {
 		$this->text( 'assistant_name', __( 'Assistant name', 'doorman-ai' ), __( 'Optional. Shown in the widget and to personal agents.', 'doorman-ai' ) );
 		$this->text( 'greeting', __( 'Greeting', 'doorman-ai' ), __( 'Optional first message in the widget. Deepgram also speaks it at the start of a voice call.', 'doorman-ai' ) );
 		$this->textarea( 'instructions', __( 'Instructions', 'doorman-ai' ), __( 'Optional. Tone, opening hours, what to recommend, what never to say. The assistant already answers from your pages, posts, and products.', 'doorman-ai' ) );
+		$this->textarea( 'business', __( 'About your business', 'doorman-ai' ), __( 'Optional. What the assistant should know that your pages don\'t say, in plain sentences: your services and what each costs, how long they take, where you work, in person or online, how to book, and common questions. The assistant reads this before your pages and answers from it.', 'doorman-ai' ), 8 );
+		$this->select(
+			'pages_scope',
+			__( 'Pages the assistant reads', 'doorman-ai' ),
+			array(
+				'all'   => __( 'All published pages', 'doorman-ai' ),
+				'menus' => __( 'Only pages in your menus', 'doorman-ai' ),
+			),
+			__( 'Choose "Only pages in your menus" when the site still has pages nobody visits, such as the demo pages a theme installed. The home page, the blog page, posts, and products are always read. Pages with placeholder text such as "lorem ipsum" and empty pages are always skipped.', 'doorman-ai' )
+		);
+		$this->textarea( 'skip_pages', __( 'Pages to skip', 'doorman-ai' ), __( 'Optional. One per line: a page or post address on this site, a path such as /pricing-page/, or an id. The assistant never reads or links to these.', 'doorman-ai' ), 3 );
 		echo '<tr><th scope="row"><label for="fd-color">' . esc_html__( 'Color', 'doorman-ai' ) . '</label></th><td><input id="fd-color" type="color" name="' . esc_attr( $name ) . '[color]" value="' . esc_attr( (string) $p->setting( 'color' ) ) . '"></td></tr>';
 		$this->select(
 			'widget_position',
@@ -440,10 +458,12 @@ final class Admin {
 		echo '<h2>' . esc_html__( 'Requests & Agents', 'doorman-ai' ) . '</h2>';
 		echo '<h3>' . esc_html__( 'Requests from visitors', 'doorman-ai' ) . '</h3>';
 		echo '<table class="form-table" role="presentation">';
-		$this->checkbox( 'requests_enabled', __( 'Take requests', 'doorman-ai' ), __( 'In the chat, the assistant can take a visitor\'s request, such as booking a consultation, and email it to you. It asks for their details, reads them back, and sends only once they confirm. It never books or promises anything.', 'doorman-ai' ) );
+		$this->text( 'booking_url', __( 'Booking calendar', 'doorman-ai' ), __( 'Optional. The https address of your booking page, such as a Google Calendar appointment schedule, Calendly, or Cal.com. When a visitor wants to book, the assistant shows a button that opens it, and they pick an open time there. The assistant never books or holds a time itself.', 'doorman-ai' ) );
+		$this->text( 'booking_label', __( 'Booking button', 'doorman-ai' ), __( 'Optional. The button\'s words. Leave empty for "Pick a time".', 'doorman-ai' ) );
+		$this->checkbox( 'requests_enabled', __( 'Take requests', 'doorman-ai' ), __( 'In the chat, the assistant can take a visitor\'s request, such as a question for you or a time your calendar doesn\'t show, and email it to you. It opens a short form in the chat, filled in with what the visitor already said, and the visitor checks it and taps Send. It never books or promises anything.', 'doorman-ai' ) );
 		/* translators: %s: the site's admin email address */
 		$this->text( 'requests_email', __( 'Send requests to', 'doorman-ai' ), sprintf( __( 'Optional. Leave empty to use the admin email, %s. Requests are also listed below this form, in case an email doesn\'t arrive.', 'doorman-ai' ), (string) get_option( 'admin_email' ) ) );
-		$this->textarea( 'requests_ask', __( 'What to ask for', 'doorman-ai' ), __( 'Optional. Besides a name and an email or phone, which the assistant always asks for. For example: what the consultation is for, in person or online, and preferred days and times.', 'doorman-ai' ), 2 );
+		$this->textarea( 'requests_ask', __( 'What to ask for', 'doorman-ai' ), __( 'Optional. Besides a name and an email or phone, which the form always asks for. For example: what the consultation is for, in person or online, and preferred days and times. The assistant fills these in from the chat, and the form\'s "What it\'s about" box shows this as a hint.', 'doorman-ai' ), 2 );
 		echo '</table>';
 		echo '<h3>' . esc_html__( 'For personal AI agents', 'doorman-ai' ) . '</h3>';
 		echo '<table class="form-table" role="presentation">';
@@ -1044,7 +1064,7 @@ JS;
 	private function capabilityField( string $id, array $field, array $row ): void {
 		$key  = isset( $field['key'] ) ? (string) $field['key'] : '';
 		$type = isset( $field['type'] ) ? (string) $field['type'] : 'text';
-		if ( 1 !== preg_match( '/^[a-z0-9_]{1,40}$/', $key ) || ! in_array( $type, array( 'text', 'email', 'url', 'number', 'textarea' ), true ) ) {
+		if ( 1 !== preg_match( '/^[a-z0-9_]{1,40}$/', $key ) || ! in_array( $type, array( 'text', 'email', 'url', 'number', 'textarea', 'secret' ), true ) ) {
 			return;
 		}
 		$label       = isset( $field['label'] ) ? (string) $field['label'] : $key;
@@ -1058,7 +1078,12 @@ JS;
 		}
 		echo '<tr><th scope="row"><label for="fd-cap-' . esc_attr( $id . '-' . $key ) . '">' . esc_html( $label ) . '</label></th><td>';
 		if ( 'textarea' === $type ) {
-			echo '<textarea id="fd-cap-' . esc_attr( $id . '-' . $key ) . '" class="large-text" rows="3" name="' . esc_attr( $name ) . '">' . esc_textarea( $value ) . '</textarea>';
+			$extra = '' !== $placeholder ? ' placeholder="' . esc_attr( $placeholder ) . '"' : '';
+			echo '<textarea id="fd-cap-' . esc_attr( $id . '-' . $key ) . '" class="large-text" rows="3" name="' . esc_attr( $name ) . '"' . $extra . '>' . esc_textarea( $value ) . '</textarea>';
+		} elseif ( 'secret' === $type ) {
+			// Shown masked, like the API keys. The capability keeps the stored value when the mask comes back.
+			$shown = '' !== $value ? str_repeat( '•', 12 ) . mb_substr( $value, -4 ) : '';
+			echo '<input id="fd-cap-' . esc_attr( $id . '-' . $key ) . '" type="password" class="regular-text" autocomplete="off" name="' . esc_attr( $name ) . '" value="' . esc_attr( $shown ) . '">';
 		} elseif ( 'number' === $type ) {
 			$shown = (int) $value > 0 ? (string) (int) $value : '';
 			echo '<input id="fd-cap-' . esc_attr( $id . '-' . $key ) . '" type="number" min="0" class="small-text" name="' . esc_attr( $name ) . '" value="' . esc_attr( $shown ) . '">';
