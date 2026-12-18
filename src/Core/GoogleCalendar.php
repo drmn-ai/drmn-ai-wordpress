@@ -30,6 +30,8 @@ final class GoogleCalendar {
 	 * @param \Closure(string,string,array<string,string>,?string):(array{status:int,body:string}|null) $send
 	 *        Makes one HTTPS request: method, address, headers, body.
 	 */
+	private bool $refused = false;
+
 	public function __construct( private string $clientId, private string $clientSecret, private string $redirect, private \Closure $send ) {}
 
 	public function ready(): bool {
@@ -85,10 +87,12 @@ final class GoogleCalendar {
 	/**
 	 * A fresh access token from the stored refresh token.
 	 *
-	 * @return array{access:string,expires:int}|null Null when Google refused, for example after the owner removed access.
+	 * @return array{access:string,expires:int}|null Null when no token came back. refused() then says whether
+	 *                                             Google turned the refresh token down for good, or the call only failed.
 	 */
 	public function refresh( string $refresh ): ?array {
-		$data = $this->token(
+		$this->refused = false;
+		$data          = $this->token(
 			array(
 				'refresh_token' => $refresh,
 				'client_id'     => $this->clientId,
@@ -130,7 +134,13 @@ final class GoogleCalendar {
 			return null;
 		}
 		$data = json_decode( $res['body'], true );
-		$cal  = is_array( $data['calendars'][ $calendar ] ?? null ) ? $data['calendars'][ $calendar ] : null;
+		$all  = is_array( $data['calendars'] ?? null ) ? $data['calendars'] : array();
+		$cal  = is_array( $all[ $calendar ] ?? null ) ? $all[ $calendar ] : null;
+		if ( null === $cal && 1 === count( $all ) && is_array( reset( $all ) ) ) {
+			// Asked for one calendar, so a single answer is that calendar, whatever id Google filed it under
+			// (for example the account's address in place of "primary").
+			$cal = reset( $all );
+		}
 		if ( null === $cal || ! empty( $cal['errors'] ) ) {
 			return null;
 		}
@@ -211,10 +221,32 @@ final class GoogleCalendar {
 			array( 'Content-Type' => 'application/x-www-form-urlencoded' ),
 			http_build_query( $fields )
 		);
-		if ( null === $res || 200 !== $res['status'] ) {
+		if ( null === $res ) {
+			return null;
+		}
+		if ( 200 !== $res['status'] ) {
+			$this->refused = self::isRefusal( $res['status'], $res['body'] );
 			return null;
 		}
 		$data = json_decode( $res['body'], true );
 		return is_array( $data ) ? $data : null;
+	}
+
+	/**
+	 * True when the last refresh() was turned down for good: the refresh token was revoked or ran out, or the
+	 * client was deleted. A timeout, a 5xx, or a rate limit is not a refusal; the next try may work.
+	 */
+	public function refused(): bool {
+		return $this->refused;
+	}
+
+	/** Google's token endpoint answers a dead grant or client with 400 or 401 and an OAuth error code. */
+	public static function isRefusal( int $status, string $body ): bool {
+		if ( 400 !== $status && 401 !== $status ) {
+			return false;
+		}
+		$data  = json_decode( $body, true );
+		$error = is_array( $data ) && is_string( $data['error'] ?? null ) ? $data['error'] : '';
+		return in_array( $error, array( 'invalid_grant', 'invalid_client', 'unauthorized_client' ), true );
 	}
 }

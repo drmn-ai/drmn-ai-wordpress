@@ -199,11 +199,13 @@ How a time counts as open:
 - It starts on a 30-minute step from the start of the hours, after the **Minimum notice** and within **How far ahead**.
 - The appointment and the **Free time around each appointment** don't overlap anything busy on the calendar. Google's free/busy answer is read for every search, and again just before booking.
 
-`book_time` refuses a time that is no longer open and says so, so the assistant offers others. In the website chat, the email must appear in what the visitor typed; the assistant can't make one up. Limits: 2 bookings per visitor and 20 for the site, each UTC day.
+`book_time` refuses a time that is no longer open and says so, so the assistant offers others. In the website chat, the email must appear in what the visitor typed; the assistant can't make one up. Neither tool is offered on the widget's direct tool route, so a booking always comes from a conversation. Limits: 2 bookings per visitor and 20 for the site, each UTC day.
+
+Bookings are made one at a time. Two visitors who confirm the same time a moment apart can't both get it: the second booking reads the calendar again after the first event is in, and is refused.
 
 The event is titled with the **Appointment name** and the visitor's name, such as "Consultation with Ada". The visitor is the only guest. Google emails them the invitation (`sendUpdates=all`), and the event description says it was booked through the chat, with the topic and the **Details in the invitation**. After a booking, Doorman.ai fires `doorman_ai_booking_created` with one array: `start` (a Unix time), `name`, `email`, `topic`, `event` (Google's event id), and `channel`.
 
-When the connection stops working, for example because the owner revoked access in their Google account, the capability stops offering times, the assistant falls back to the **Booking calendar** button or the request form, and the admin email gets one message saying to connect again.
+When Google turns the connection down for good, for example because the owner revoked access in their Google account or the Google Cloud app is still in Testing, the capability stops offering times, the assistant falls back to the **Booking calendar** button or the request form, and the admin email gets one message saying to connect again. A timeout or a Google outage only fails that one search or booking; the next one tries again.
 
 Voice calls don't book. When the capability is on, the voice assistant suggests the text chat for booking.
 

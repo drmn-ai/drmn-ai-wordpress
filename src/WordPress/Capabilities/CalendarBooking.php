@@ -36,6 +36,11 @@ final class CalendarBooking extends PluginCapability {
 	/** @var array<string,array<string,string>> Bookings made during this request, by start and email. */
 	private array $booked = array();
 
+	/** @param \Closure|null $transport How Google is called. Tests pass a fake; the site uses send(). */
+	public function __construct( Plugin $plugin, private ?\Closure $transport = null ) {
+		parent::__construct( $plugin );
+	}
+
 	public function id(): string {
 		return 'calendar-booking';
 	}
@@ -104,7 +109,7 @@ final class CalendarBooking extends PluginCapability {
 				'key'   => 'notice',
 				'type'  => 'number',
 				'label' => __( 'Minimum notice (hours)', 'doorman-ai' ),
-				'help'  => __( 'How soon the earliest time can be. Empty means 24.', 'doorman-ai' ),
+				'help'  => __( 'How soon the earliest time can be. Empty means 24. 0 allows any later time today.', 'doorman-ai' ),
 			),
 			array(
 				'key'   => 'days',
@@ -142,7 +147,7 @@ final class CalendarBooking extends PluginCapability {
 			'hours'         => mb_substr( sanitize_textarea_field( (string) ( $input['hours'] ?? '' ) ), 0, 1000 ),
 			'length'        => max( 0, min( 480, (int) ( $input['length'] ?? 0 ) ) ),
 			'buffer'        => max( 0, min( 240, (int) ( $input['buffer'] ?? 0 ) ) ),
-			'notice'        => max( 0, min( 720, (int) ( $input['notice'] ?? 0 ) ) ),
+			'notice'        => '' === trim( (string) ( $input['notice'] ?? '' ) ) ? '' : max( 0, min( 720, (int) $input['notice'] ) ),
 			'days'          => max( 0, min( 60, (int) ( $input['days'] ?? 0 ) ) ),
 			'title'         => mb_substr( sanitize_text_field( (string) ( $input['title'] ?? '' ) ), 0, 80 ),
 			'details'       => mb_substr( sanitize_textarea_field( (string) ( $input['details'] ?? '' ) ), 0, 1000 ),
@@ -172,7 +177,7 @@ final class CalendarBooking extends PluginCapability {
 			$this->stored( 'client_id' ),
 			$this->stored( 'client_secret' ),
 			self::redirectUri(),
-			\Closure::fromCallable( array( self::class, 'send' ) )
+			$this->transport ?? \Closure::fromCallable( array( self::class, 'send' ) )
 		);
 	}
 
@@ -207,9 +212,14 @@ final class CalendarBooking extends PluginCapability {
 			return $cached;
 		}
 		$tokens = $this->tokens();
-		$fresh  = $this->google()->refresh( (string) ( $tokens['refresh'] ?? '' ) );
+		$google = $this->google();
+		$fresh  = $google->refresh( (string) ( $tokens['refresh'] ?? '' ) );
 		if ( null === $fresh ) {
-			$this->broke();
+			// Pause booking only when Google turned the connection down for good. A timeout or a Google outage
+			// fails this one call, and the next visitor's request tries again.
+			if ( $google->refused() ) {
+				$this->broke();
+			}
 			return '';
 		}
 		set_transient( self::ACCESS, $fresh['access'], max( 60, $fresh['expires'] - 120 ) );
@@ -237,12 +247,12 @@ final class CalendarBooking extends PluginCapability {
 	/** @return array{length:int,buffer:int,notice:int,days:int} */
 	public function rules(): array {
 		$length = (int) $this->stored( 'length', '0' );
-		$notice = (int) $this->stored( 'notice', '0' );
+		$notice = $this->stored( 'notice' );
 		$days   = (int) $this->stored( 'days', '0' );
 		return array(
 			'length' => $length > 0 ? $length : 60,
 			'buffer' => (int) $this->stored( 'buffer', '0' ),
-			'notice' => ( $notice > 0 ? $notice : 24 ) * 60,
+			'notice' => ( '' === $notice ? 24 : max( 0, (int) $notice ) ) * 60,
 			'days'   => $days > 0 ? $days : 21,
 		);
 	}
@@ -290,7 +300,9 @@ final class CalendarBooking extends PluginCapability {
 	}
 
 	public function tools( array $context ): array {
-		if ( ! $this->connected() ) {
+		// The widget's direct tool route runs a tool without a conversation, so nothing shows that a visitor
+		// asked for or confirmed a time. Booking happens only inside a chat or an agent conversation.
+		if ( ! empty( $context['direct'] ) || ! $this->connected() ) {
 			return array();
 		}
 		return self::toolDefinitions( array( $this, 'findTimes' ), array( $this, 'bookTime' ) );
@@ -409,6 +421,10 @@ final class CalendarBooking extends PluginCapability {
 		if ( '' === $name || ! Lead::email( $email ) ) {
 			return array( 'error' => 'Nothing was booked. A name and a valid email address are needed. Ask for whatever is missing.' );
 		}
+		$channel = (string) ( $context['channel'] ?? 'web' );
+		if ( ! empty( $context['direct'] ) || ( 'agent' !== $channel && ( ! is_string( $context['user_text'] ?? null ) || '' === trim( $context['user_text'] ) ) ) ) {
+			return array( 'error' => 'Nothing was booked: a time is booked only in a conversation with the visitor.' );
+		}
 		if ( isset( $context['user_text'] ) && is_string( $context['user_text'] ) && ! Lead::emailWasGiven( $email, $context['user_text'] ) ) {
 			return array( 'error' => 'Nothing was booked: that email does not appear in the visitor\'s own words. Ask them to type it, and wait.' );
 		}
@@ -417,19 +433,42 @@ final class CalendarBooking extends PluginCapability {
 		if ( isset( $this->booked[ $key ] ) ) {
 			return $this->booked[ $key ];
 		}
-		$rules = $this->rules();
-		$busy  = $this->busy( $start - DAY_IN_SECONDS, $start + DAY_IN_SECONDS );
-		if ( null === $busy ) {
-			return array( 'error' => 'Nothing was booked: the calendar could not be read just now. Say so, and offer another way to ask for an appointment.' );
-		}
-		if ( ! BookingSlots::bookable( $start, $this->hours(), $busy, time(), $zone, $rules ) ) {
-			return array( 'error' => 'Nothing was booked: that time is no longer open. Call find_times again and offer what it returns.' );
-		}
 		$visitor = Limits::visitor();
 		$day     = gmdate( 'Ymd' );
 		$limits  = $this->plugin->limits();
 		if ( $limits->used( 'book_' . $visitor . '_' . $day ) >= self::VISITOR_LIMIT || ! $limits->allow( 'book_site_' . $day, self::SITE_LIMIT, DAY_IN_SECONDS ) ) {
 			return array( 'error' => 'Nothing was booked: too many bookings were made today. Offer another way to ask for an appointment.' );
+		}
+		// One booking at a time, so two visitors who confirm the same time a moment apart can't both get it:
+		// the second one re-reads the calendar after the first event is in.
+		if ( ! self::lock() ) {
+			$limits->giveBack( 'book_site_' . $day, DAY_IN_SECONDS );
+			return array( 'error' => 'Nothing was booked: another booking was being made at the same moment. Call find_times again and offer what it returns.' );
+		}
+		try {
+			return $this->insertBooking( $start, $name, $email, $topic, $zone, $context, $visitor, $day );
+		} finally {
+			self::unlock();
+		}
+	}
+
+	/**
+	 * The part of book_time that runs while holding the lock: check the time once more, then add the event.
+	 *
+	 * @param array<string,mixed> $context
+	 * @return array<string,mixed>
+	 */
+	private function insertBooking( int $start, string $name, string $email, string $topic, \DateTimeZone $zone, array $context, string $visitor, string $day ): array {
+		$limits = $this->plugin->limits();
+		$rules  = $this->rules();
+		$busy   = $this->busy( $start - DAY_IN_SECONDS, $start + DAY_IN_SECONDS );
+		if ( null === $busy ) {
+			$limits->giveBack( 'book_site_' . $day, DAY_IN_SECONDS );
+			return array( 'error' => 'Nothing was booked: the calendar could not be read just now. Say so, and offer another way to ask for an appointment.' );
+		}
+		if ( ! BookingSlots::bookable( $start, $this->hours(), $busy, time(), $zone, $rules ) ) {
+			$limits->giveBack( 'book_site_' . $day, DAY_IN_SECONDS );
+			return array( 'error' => 'Nothing was booked: that time is no longer open. Call find_times again and offer what it returns.' );
 		}
 		$event = self::event(
 			$start,
@@ -473,8 +512,37 @@ final class CalendarBooking extends PluginCapability {
 			'when'    => BookingSlots::label( $start, $zone ),
 			'message' => 'Booked. Tell them it is confirmed for that time and that the invitation is on its way to ' . $email . '. Do not book it again.',
 		);
-		$this->booked[ $key ] = $result;
+		$this->booked[ $start . "\0" . strtolower( $email ) ] = $result;
 		return $result;
+	}
+
+	/** Option row used as a booking lock. INSERT IGNORE is atomic, unlike add_option(). */
+	private const LOCK = 'doorman_ai_booking_lock';
+
+	/** A lock older than this was left by a request that died; it is taken over. */
+	private const LOCK_STALE = 60;
+
+	private static function lock(): bool {
+		global $wpdb;
+		$now = time();
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		if ( 1 === (int) $wpdb->query( $wpdb->prepare( "INSERT IGNORE INTO {$wpdb->options} (option_name, option_value, autoload) VALUES (%s, %s, 'no')", self::LOCK, (string) $now ) ) ) {
+			return true;
+		}
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		$held = (string) $wpdb->get_var( $wpdb->prepare( "SELECT option_value FROM {$wpdb->options} WHERE option_name = %s", self::LOCK ) );
+		if ( '' === $held || (int) $held > $now - self::LOCK_STALE ) {
+			return false;
+		}
+		// Take over a stale lock only if nobody else did first.
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		return 1 === (int) $wpdb->query( $wpdb->prepare( "UPDATE {$wpdb->options} SET option_value = %s WHERE option_name = %s AND option_value = %s", (string) $now, self::LOCK, $held ) );
+	}
+
+	private static function unlock(): void {
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		$wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->options} WHERE option_name = %s", self::LOCK ) );
 	}
 
 	/**

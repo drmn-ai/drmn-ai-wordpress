@@ -1,4 +1,12 @@
 <?php
+/**
+ * Which pages the assistant reads, and the site owner's own facts.
+ *
+ * Copyright (C) 2026 Arnaud Budkiewicz
+ *
+ * @package DoormanAi
+ */
+
 declare(strict_types=1);
 
 namespace DoormanAi\Core;

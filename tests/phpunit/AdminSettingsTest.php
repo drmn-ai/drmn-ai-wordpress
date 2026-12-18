@@ -217,7 +217,7 @@ final class AdminSettingsTest extends TestCase {
 		$this->assertSame( 'id.apps', $row['client_id'] );
 		$this->assertSame( 'GOCSPX-secret-abcd', $row['client_secret'] );
 		$this->assertSame( '', $row['calendar'] );
-		$this->assertSame( 0, $row['notice'] );
+		$this->assertSame( '', $row['notice'] );
 		$this->assertSame( 60, $row['days'] );
 		$this->assertSame( 0, $row['length'] );
 

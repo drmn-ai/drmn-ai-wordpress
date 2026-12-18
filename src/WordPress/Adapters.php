@@ -142,8 +142,13 @@ final class WpKnowledge implements Knowledge {
 			$lines[] = $facts;
 		}
 		$front = (int) get_option( 'page_on_front' );
-		if ( $front ) {
-			$lines[] = 'Home page: ' . self::excerpt( get_post( $front ), 1200 );
+		$home  = $front ? get_post( $front ) : null;
+		// The skip list and the demo-page check apply to the home page too.
+		if ( $home && $this->readable( $home ) ) {
+			$excerpt = self::excerpt( $home, 1200 );
+			if ( '' !== $excerpt ) {
+				$lines[] = 'Home page: ' . $excerpt;
+			}
 		}
 		$pages = get_pages(
 			array(
@@ -282,8 +287,10 @@ final class WpKnowledge implements Knowledge {
 				'posts_per_page' => 20,
 			)
 		);
+		$seen = array();
 		foreach ( $navigations as $navigation ) {
-			self::navigationPages( parse_blocks( (string) $navigation->post_content ), $ids );
+			$seen[ (int) $navigation->ID ] = true;
+			self::navigationPages( parse_blocks( (string) $navigation->post_content ), $ids, $seen );
 		}
 		return $this->menuPages = $ids;
 	}
@@ -291,15 +298,25 @@ final class WpKnowledge implements Knowledge {
 	/**
 	 * @param array<int,array<string,mixed>> $blocks
 	 * @param array<int,bool>                $ids
+	 * @param array<int,bool>                $seen Navigation posts already read, so a menu that points back to itself stops.
 	 */
-	private static function navigationPages( array $blocks, array &$ids ): void {
+	private static function navigationPages( array $blocks, array &$ids, array &$seen ): void {
 		foreach ( $blocks as $block ) {
 			$attrs = is_array( $block['attrs'] ?? null ) ? $block['attrs'] : array();
 			if ( 'page' === ( $attrs['type'] ?? '' ) && (int) ( $attrs['id'] ?? 0 ) > 0 ) {
 				$ids[ (int) $attrs['id'] ] = true;
 			}
+			// A Navigation block can point to another menu by id instead of holding the links itself.
+			$ref = (int) ( $attrs['ref'] ?? 0 );
+			if ( $ref > 0 && ! isset( $seen[ $ref ] ) && count( $seen ) < 40 ) {
+				$seen[ $ref ] = true;
+				$menu         = get_post( $ref );
+				if ( $menu && 'wp_navigation' === $menu->post_type && 'publish' === $menu->post_status ) {
+					self::navigationPages( parse_blocks( (string) $menu->post_content ), $ids, $seen );
+				}
+			}
 			if ( is_array( $block['innerBlocks'] ?? null ) ) {
-				self::navigationPages( $block['innerBlocks'], $ids );
+				self::navigationPages( $block['innerBlocks'], $ids, $seen );
 			}
 		}
 	}

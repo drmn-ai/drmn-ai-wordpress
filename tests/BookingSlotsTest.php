@@ -101,6 +101,13 @@ $reply = array( array( 'status' => 200, 'body' => '{"access_token":"a1"}' ) );
 check( null === $google->exchange( 'c0de' ), 'no refresh token, no connection' );
 $reply = array( array( 'status' => 400, 'body' => '{"error":"invalid_grant"}' ) );
 check( null === $google->refresh( 'r1' ), 'a refused refresh says so' );
+check( $google->refused(), 'a revoked grant counts as refused' );
+$reply = array( array( 'status' => 503, 'body' => '{"error":"backend_error"}' ) );
+check( null === $google->refresh( 'r1' ) && ! $google->refused(), 'a Google outage fails the call but is not a refusal' );
+$reply = array( null );
+check( null === $google->refresh( 'r1' ) && ! $google->refused(), 'a timeout is not a refusal' );
+check( GoogleCalendar::isRefusal( 401, '{"error":"invalid_client"}' ) && GoogleCalendar::isRefusal( 400, '{"error":"unauthorized_client"}' ), 'a removed client counts as refused' );
+check( ! GoogleCalendar::isRefusal( 400, '{"error":"invalid_request"}' ) && ! GoogleCalendar::isRefusal( 500, '{"error":"invalid_grant"}' ) && ! GoogleCalendar::isRefusal( 400, 'not json' ), 'other errors are not' );
 
 $sent  = array();
 $reply = array( array( 'status' => 200, 'body' => '{"calendars":{"primary":{"busy":[{"start":"2026-12-22T18:30:00Z","end":"2026-12-22T19:00:00Z"}]}}}' ) );
@@ -109,6 +116,10 @@ check( array( array( strtotime( '2026-12-22T18:30:00Z' ), strtotime( '2026-12-22
 check( 'Bearer a1' === $sent[0][2]['Authorization'] && str_ends_with( $sent[0][1], '/freeBusy' ), 'free/busy is asked with the access token' );
 $reply = array( array( 'status' => 200, 'body' => '{"calendars":{"primary":{"errors":[{"reason":"notFound"}]}}}' ) );
 check( null === $google->busy( 'a1', 'primary', $now, $now + 3600 ), 'a calendar error is not read as a free day' );
+$reply = array( array( 'status' => 200, 'body' => '{"calendars":{"owner@example.com":{"busy":[{"start":"2026-12-22T18:30:00Z","end":"2026-12-22T19:00:00Z"}]}}}' ) );
+check( array( array( strtotime( '2026-12-22T18:30:00Z' ), strtotime( '2026-12-22T19:00:00Z' ) ) ) === $google->busy( 'a1', 'primary', $now, $now + 3600 ), 'an answer keyed by the address instead of primary is still read' );
+$reply = array( array( 'status' => 200, 'body' => '{"calendars":{"a@example.com":{"busy":[]},"b@example.com":{"busy":[]}}}' ) );
+check( null === $google->busy( 'a1', 'primary', $now, $now + 3600 ), 'an answer for other calendars is not read as a free day' );
 
 $sent  = array();
 $reply = array( array( 'status' => 200, 'body' => '{"id":"ev1","htmlLink":"https://calendar.google.com/event?eid=1"}' ) );
@@ -133,11 +144,11 @@ check( array( 'find_times', 'book_time' ) === array_column( $tools, 'name' ), 't
 check( array( 'web', 'agent' ) === $tools[0]['channels'] && array( 'web', 'agent' ) === $tools[1]['channels'], 'the tools are for the web chat and personal agents, not voice' );
 check( array( 'start', 'name', 'email' ) === $tools[1]['parameters']['required'], 'booking needs the start, a name and an email' );
 
-$event = CalendarBooking::event( $monTen, 45, $la, array( 'name' => 'Ada', 'email' => 'ada@example.com', 'topic' => 'Wedding outfit', 'title' => 'Style consultation', 'details' => 'Studio at 12 Main St.', 'site' => "Lena's Secrets", 'channel' => 'web' ) );
+$event = CalendarBooking::event( $monTen, 45, $la, array( 'name' => 'Ada', 'email' => 'ada@example.com', 'topic' => 'Wedding outfit', 'title' => 'Style consultation', 'details' => 'Studio at 12 Main St.', 'site' => "Ada's Bikes", 'channel' => 'web' ) );
 check( 'Style consultation with Ada' === $event['summary'], 'the event is named for the appointment and the visitor' );
 check( '2026-12-22T10:00:00-08:00' === $event['start']['dateTime'] && '2026-12-22T10:45:00-08:00' === $event['end']['dateTime'] && 'America/Los_Angeles' === $event['start']['timeZone'], 'it runs for the appointment length in the site time zone' );
 check( array( array( 'email' => 'ada@example.com', 'displayName' => 'Ada' ) ) === $event['attendees'], 'the visitor is the guest' );
-check( str_contains( $event['description'], 'Wedding outfit' ) && str_contains( $event['description'], 'Studio at 12 Main St.' ) && str_contains( $event['description'], "the chat on Lena's Secrets" ), 'the invitation says what it is about, where, and how it was booked' );
+check( str_contains( $event['description'], 'Wedding outfit' ) && str_contains( $event['description'], 'Studio at 12 Main St.' ) && str_contains( $event['description'], "the chat on Ada's Bikes" ), 'the invitation says what it is about, where, and how it was booked' );
 check( false === $event['guestsCanSeeOtherGuests'] && false === $event['guestsCanInviteOthers'], 'guests cannot see or invite others' );
 check( 'Consultation with Ada' === CalendarBooking::event( $monTen, 60, $la, array( 'name' => 'Ada', 'email' => 'a@b.co', 'topic' => '', 'title' => '', 'details' => '', 'site' => 'X', 'channel' => 'agent' ) )['summary'], 'the default appointment name' );
 

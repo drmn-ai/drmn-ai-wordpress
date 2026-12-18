@@ -241,7 +241,7 @@ With this on, the assistant offers two or three open times from your Google Cale
 | Hours you can be booked | Mon-Fri 10:00-18:00 | When you take appointments, in the site's time zone. One rule a line. |
 | Appointment length (minutes) | 60 | How long each appointment is. |
 | Free time around each appointment | none | Minutes kept clear before and after. |
-| Minimum notice (hours) | 24 | How soon the earliest time can be. |
+| Minimum notice (hours) | 24 | How soon the earliest time can be. Empty means 24. 0 allows any later time today. |
 | How far ahead (days) | 21 | At most 60. |
 | Appointment name | Consultation | Used in the event title. |
 | Details in the invitation | empty | Where you meet or how to join. Added to every invitation and told to the visitor. |

@@ -68,6 +68,7 @@ Personal agents find the new endpoint through /.well-known/poppy.json on their n
 * New capability "Book appointments in the chat (Google Calendar)", under Requests & Agents. Connect your Google Calendar once, set your booking hours, and the assistant offers two or three open times, agrees one with the visitor (or their personal agent), and books it. The visitor gets Google's invitation by email. Only free times inside your hours are offered, the time is checked again just before booking, and each visitor can book at most two times a day.
 * When booking in the chat is on, the "Pick a time" button and the request form stay as fallbacks if a time can't be booked.
 * Voice calls point visitors to the text chat to book.
+* Bookings are made one at a time, so two visitors can't take the same time. A Google outage no longer pauses booking; only a connection Google has turned down does.
 
 = 0.3.13 =
 * New "Booking calendar" setting under Requests & Agents. Paste the address of your booking page, such as a Google Calendar appointment schedule, Calendly, or Cal.com. When a visitor wants to book, the chat shows a "Pick a time" button that opens it, and they choose an open time there. You can change the button's words. Personal agents get the address in text, and voice mentions the calendar.

@@ -516,6 +516,8 @@ final class Rest {
 		$context = array(
 			'channel' => $channel,
 			'page'    => Lead::page( is_string( $request->get_param( 'page' ) ) ? (string) $request->get_param( 'page' ) : '' ),
+			// Called by the widget, not from a conversation: there is no visitor text to check a tool against.
+			'direct'  => true,
 		);
 		$actions = new ActionList();
 		$result  = ToolRunner::call( $this->plugin->capabilities()->tools( $context ), $name, is_array( $args ) ? $args : array(), $context, $actions );
