@@ -143,6 +143,25 @@ check "port: a server change becomes a plugin pull request" 0 "ported, pull requ
 	"$here/port.sh" to-plugin 7 "$t/plugin" "$t/server"
 branch_exists drmn-ai-wordpress port/server-pr-7 && echo "     pushed port/server-pr-7"
 
+# Which pushes changed the widget: read from GitHub's compare, a page at a time.
+cmp="$FAKE_GH/repos_drmn-ai_drmn-ai-wordpress_compare_aaa...bbb_per_page_100_page_"
+echo '{"files": [{"filename": "README.md"}, {"filename": "assets/widget.js"}]}' >"${cmp}1.json"
+check "widget detection: a merge that changed widget.js is seen" 0 "true" \
+	"$here/push-changed-widget.sh" drmn-ai/drmn-ai-wordpress aaa bbb
+jq -n '{files: [range(100) | {filename: "src/f\(.).php"}]}' >"${cmp}1.json"
+echo '{"files": [{"filename": "assets/mic-worklet.js"}]}' >"${cmp}2.json"
+check "widget detection: a change on the second page of files is seen" 0 "true" \
+	"$here/push-changed-widget.sh" drmn-ai/drmn-ai-wordpress aaa bbb
+echo '{"files": []}' >"${cmp}2.json"
+check "widget detection: a push that didn't touch the widget isn't synced" 0 "false" \
+	"$here/push-changed-widget.sh" drmn-ai/drmn-ai-wordpress aaa bbb
+echo '{"files": [{"filename": "assets/widget.js"}]}' >"$FAKE_GH/repos_drmn-ai_drmn-ai-wordpress_commits_bbb.json"
+check "widget detection: a new branch is read from its last commit" 0 "true" \
+	"$here/push-changed-widget.sh" drmn-ai/drmn-ai-wordpress 0000000000 bbb
+rm -f "${cmp}"*.json
+check "widget detection: a failed read is reported, not taken as no change" 1 "no answer" \
+	"$here/push-changed-widget.sh" drmn-ai/drmn-ai-wordpress aaa bbb
+
 echo "$pass passed, $fail failed"
 rm -rf "$t"
 [[ "$fail" == 0 ]]
