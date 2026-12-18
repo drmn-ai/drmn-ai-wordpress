@@ -38,7 +38,16 @@ final class ActionList {
 				$clean[ $key ] = (int) $action[ $key ];
 			}
 		}
+		if ( isset( $action['target'] ) && is_string( $action['target'] ) ) {
+			$clean['target'] = mb_substr( $action['target'], 0, 200 );
+		}
 		foreach ( $this->items as $have ) {
+			if ( 'show' === $clean['type'] ) {
+				if ( 'show' === $have['type'] && ( $have['target'] ?? '' ) === ( $clean['target'] ?? '' ) ) {
+					return;
+				}
+				continue;
+			}
 			if ( $have['type'] === $clean['type']
 				&& (int) ( $have['product_id'] ?? 0 ) === (int) ( $clean['product_id'] ?? 0 )
 				&& (int) ( $have['variation_id'] ?? 0 ) === (int) ( $clean['variation_id'] ?? 0 ) ) {

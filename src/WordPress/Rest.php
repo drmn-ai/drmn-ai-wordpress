@@ -287,6 +287,8 @@ final class Rest {
 			'channel' => 'web',
 			'actions' => $actions,
 			'page'    => Lead::page( is_string( $request->get_param( 'page' ) ) ? (string) $request->get_param( 'page' ) : '' ),
+			// The sections, tabs and links the widget found on the visitor's page, for show_on_page.
+			'page_actions' => \DoormanAi\Core\PageActions::read( $request->get_param( 'page_actions' ) ),
 		);
 		$chat_id = $request->get_param( 'conversation' );
 		if ( is_string( $chat_id ) && 1 === preg_match( '/^[A-Za-z0-9-]{16,64}$/', $chat_id ) ) {
@@ -298,6 +300,7 @@ final class Rest {
 		} catch ( \Throwable $e ) {
 			$reply = '';
 		}
+		$answered   = '' !== $reply;
 		$lead_split = Lead::extract( $reply );
 		$reply      = $lead_split['text'];
 		$cart_split = ShopCatalog::extractCart( $reply );
@@ -384,8 +387,13 @@ final class Rest {
 		if ( $lead_sent ) {
 			$body['lead'] = true;
 		}
-		if ( $actions->all() ) {
-			$body['actions'] = $actions->all();
+		// Only the model's own reply carries what it showed. When its last turn failed after a saved
+		// lead, the reply is the saved-lead note, and the targets it picked earlier stay off.
+		$shown = array_values(
+			array_filter( $actions->all(), static fn( array $a ): bool => $answered || 'show' !== $a['type'] )
+		);
+		if ( $shown ) {
+			$body['actions'] = $shown;
 		}
 		return $this->ok( $body );
 	}
