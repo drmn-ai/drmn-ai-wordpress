@@ -387,8 +387,10 @@ final class Rest {
 		if ( $lead_sent ) {
 			$body['lead'] = true;
 		}
-		// Only the model's own reply carries what it showed. When its last turn failed after a saved
-		// lead, the reply is the saved-lead note, and the targets it picked earlier stay off.
+		// Only the model's own reply carries what it showed. A failed or empty brain turn has already
+		// ended in the unavailable response above, which carries no actions, so today every reply that
+		// gets here is the model's. This check keeps show targets off if a fallback note is ever written
+		// in place of an empty reply.
 		$shown = array_values(
 			array_filter( $actions->all(), static fn( array $a ): bool => $answered || 'show' !== $a['type'] )
 		);

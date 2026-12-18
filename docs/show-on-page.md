@@ -1,6 +1,6 @@
 # Showing things on the page
 
-While a visitor talks to the assistant, or chats with it on the hosted server, the assistant can show them what it is talking about:
+While a visitor talks to the assistant or chats with it, on WordPress or on the hosted server, the assistant can show them what it is talking about:
 
 - scroll the page to a section,
 - switch a tab or a toggle (for example, a set of sample businesses),
@@ -56,5 +56,5 @@ window.addEventListener( 'doorman:action', ( event ) => {
 ## Limits
 
 - Voice works with both xAI and Deepgram, on WordPress and on the hosted server.
-- In text chat, the hosted server can show a target with its reply. The WordPress plugin's own text chat doesn't yet.
+- In text chat, the assistant can show up to three targets with a reply, on WordPress and on the hosted server.
 - The usual voice limits still apply.
