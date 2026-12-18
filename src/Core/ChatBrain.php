@@ -73,9 +73,13 @@ final class ChatBrain implements Brain {
 		$working  = $this->messages( $messages, $context, $this->knowledge->search( $last, 4 ) );
 		$base     = array( 'model' => (string) $this->settings['model'] );
 		$limits   = $this->limits();
-		$tools    = $this->capabilityTools( $context );
-		$apiTools = CapabilityRegistry::chatSchema( $tools );
 		$actions  = ( $context['actions'] ?? null ) instanceof ActionList ? $context['actions'] : new ActionList();
+		$tools    = $this->capabilityTools( $context );
+		$page     = 'web' === ( $context['channel'] ?? '' ) && is_array( $context['page_actions'] ?? null ) ? $context['page_actions'] : array();
+		if ( $page ) {
+			$tools[] = PageActions::tool( $page, $actions );
+		}
+		$apiTools = CapabilityRegistry::chatSchema( $tools );
 		$url      = rtrim( (string) $this->settings['base_url'], '/' ) . '/chat/completions';
 		$headers  = array( 'Authorization' => 'Bearer ' . $this->settings['api_key'] ) + $this->cacheHeaders( $context );
 		$rounds   = 0;
@@ -295,7 +299,7 @@ final class ChatBrain implements Brain {
 				}
 				break;
 			default:
-				$lines[] = 'You are chatting with a visitor on the website. Keep answers short and friendly. Plain text only, no Markdown. Include a page URL when it helps.';
+				$lines[] = 'You are chatting with a visitor on the website. Keep answers short and friendly. Plain text only, no Markdown. When you point to a page, use the show_on_page tool if you have it; otherwise include the page URL when it helps.';
 				if ( ! empty( $this->settings['requests'] ) ) {
 					$lines = array_merge( $lines, VisitorRequest::instructions( (string) ( $this->settings['requests_ask'] ?? '' ), '' !== $this->bookingUrl(), $this->liveBooking() ) );
 				} elseif ( '' !== $this->bookingUrl() ) {
