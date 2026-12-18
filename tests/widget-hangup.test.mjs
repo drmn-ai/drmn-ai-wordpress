@@ -47,8 +47,9 @@ check( names( fns ) === 'search_site,end_call', 'Deepgram: end_call is added to 
 check( ! ( 'type' in fns[ 1 ] ) && fns[ 1 ].parameters.type === 'object', 'Deepgram: the function has no top-level type, like the server\'s' );
 check( withEndCall( 'deepgram', { settings: {} } ).settings.agent === undefined, 'Deepgram: settings with no think are left alone' );
 
-check( endCallOutput( true ).ok && /goodbye now/.test( endCallOutput( true ).message ), 'with no goodbye yet, the doorman is asked for one' );
-check( /say nothing more/.test( endCallOutput( false ).message ), 'after a goodbye, the doorman is asked to say nothing more' );
+check( endCallOutput( true ).ok && /short goodbye now/.test( endCallOutput( true ).message ), 'the doorman is asked for a goodbye if it hasn\'t said one' );
+check( /say nothing more/.test( endCallOutput( true ).message ), 'after a goodbye, the doorman is asked to say nothing more' );
+check( ! endCallOutput( false ).ok && /stays open/.test( endCallOutput( false ).message ), 'when the visitor is talking again, the doorman is told the call stays open' );
 
 const h = { armed: false, quietSince: 0 };
 check( ! hangUpDue( h, 1000, false, 3000 ), 'not before the doorman\'s turn has ended' );

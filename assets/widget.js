@@ -128,6 +128,12 @@ form svg { width: 18px; height: 18px; }
 				this.input.addEventListener( 'keydown', ( e ) => {
 					if ( e.key === 'Enter' && ! e.shiftKey && ! e.isComposing ) { e.preventDefault(); this.send(); }
 				} );
+				// Typing during a call means the visitor isn't done: keep the line open.
+				this.input.addEventListener( 'input', () => {
+					if ( this.call && this.input.value.trim() !== '' ) {
+						this.cancelHangUp( this.call );
+					}
+				} );
 			}
 			if ( this.talk ) {
 				this.talk.addEventListener( 'click', () => ( this.call ? this.endCall() : this.startCall() ) );
@@ -447,15 +453,14 @@ form svg { width: 18px; height: 18px; }
 			try { ev = JSON.parse( e.data ); } catch ( err ) { return; }
 			const type = ev.type || '';
 			if ( type === 'response.output_audio.delta' || type === 'response.audio.delta' ) {
-				call.spoke = true;
 				this.play( call, ev.delta );
 			} else if ( type === 'input_audio_buffer.speech_started' ) {
 				// The visitor started talking: stop what the assistant is saying, and stay on the call.
 				this.stopPlayback( call );
-				this.cancelHangUp( call );
-				call.spoke = false;
+				this.visitorSpeaking( call );
 			} else if ( type === 'response.created' ) {
-				call.spoke = false;
+				// A new doorman turn, so an end_call from here on answers what the visitor last said.
+				call.visitorTalking = false;
 				this.turnStarted( call );
 			} else if ( /^response\.(output_)?audio_transcript\.delta$/.test( type ) && typeof ev.delta === 'string' ) {
 				if ( ! call.bubble ) {
@@ -522,18 +527,19 @@ form svg { width: 18px; height: 18px; }
 				this.flushQueued( call );
 			} else if ( type === 'UserStartedSpeaking' ) {
 				this.stopPlayback( call );
-				this.cancelHangUp( call );
-				call.spoke = false;
+				this.visitorSpeaking( call );
 			} else if ( type === 'AgentStartedSpeaking' ) {
+				// Sent only in some sessions: the doorman's text below marks its turn too.
 				this.turnStarted( call );
 			} else if ( type === 'AgentAudioDone' ) {
 				this.armHangUp( call );
 			} else if ( type === 'ConversationText' && ( msg.conversational_behavior === undefined || msg.conversational_behavior === 'default' ) && typeof msg.content === 'string' && msg.content.trim() !== '' ) {
 				if ( msg.role === 'assistant' ) {
-					call.spoke = true;
+					this.turnStarted( call );
 					this.add( 'bot', msg.content );
 				} else if ( msg.role === 'user' ) {
-					call.spoke = false;
+					// The visitor finished speaking, so the doorman's next end_call answers it.
+					call.visitorTalking = false;
 					const last = this.history.length ? this.history[ this.history.length - 1 ] : null;
 					if ( ! last || last.role !== 'user' || last.content !== msg.content ) {
 						this.add( 'me', msg.content );
@@ -553,8 +559,8 @@ form svg { width: 18px; height: 18px; }
 				return;
 			}
 			if ( fn.name === 'end_call' ) {
-				const goodbye = this.startHangUp( call );
-				this.answerFunction( call, fn, JSON.stringify( endCallOutput( goodbye ) ) );
+				const started = this.startHangUp( call );
+				this.answerFunction( call, fn, JSON.stringify( endCallOutput( started ) ) );
 				return;
 			}
 			if ( fn.name === 'capture_lead' ) {
@@ -590,29 +596,31 @@ form svg { width: 18px; height: 18px; }
 		// ------------------------------------------------------------ hanging up
 
 		/**
-		 * The doorman called end_call. Answers it, and asks for a goodbye first when it hasn't said one.
-		 * The call ends once the goodbye has played and the line has been quiet for HANG_UP_AFTER.
+		 * The doorman called end_call. Answers it and asks for one last turn: a goodbye, or nothing if it
+		 * just said one. The call ends once that turn has played and the line has been quiet for HANG_UP_AFTER.
 		 */
 		hangUpXai( call, ev ) {
-			const goodbye = this.startHangUp( call );
+			const started = this.startHangUp( call );
 			if ( ! call.ws || call.ws.readyState !== 1 ) {
 				return;
 			}
-			call.ws.send( JSON.stringify( { type: 'conversation.item.create', item: { type: 'function_call_output', call_id: ev.call_id, output: JSON.stringify( endCallOutput( goodbye ) ) } } ) );
-			if ( goodbye ) {
+			call.ws.send( JSON.stringify( { type: 'conversation.item.create', item: { type: 'function_call_output', call_id: ev.call_id, output: JSON.stringify( endCallOutput( started ) ) } } ) );
+			if ( started ) {
 				call.ws.send( JSON.stringify( { type: 'response.create' } ) );
 			}
 		}
 
-		/** Returns true when the doorman still has to say goodbye before the call can end. */
+		/**
+		 * Starts a hang-up. Returns false, and keeps the call open, when the visitor has started talking since
+		 * the doorman's turn began: that end_call was decided before the doorman heard them.
+		 */
 		startHangUp( call ) {
-			if ( this.call !== call ) {
+			if ( this.call !== call || call.visitorTalking ) {
 				return false;
 			}
 			this.cancelHangUp( call );
-			const goodbye = ! call.spoke;
-			// Already said goodbye: wait for it to finish playing. Otherwise wait for the goodbye's turn to end.
-			const h = ( call.hangUp = { armed: ! goodbye, turn: false, quietSince: 0 } );
+			// Wait for the doorman's next turn, the goodbye, to end. The turn end_call came in doesn't count.
+			const h = ( call.hangUp = { armed: false, turn: false, quietSince: 0 } );
 			h.fallback = setTimeout( () => { h.armed = true; }, GOODBYE_WAIT );
 			h.tick = setInterval( () => {
 				if ( this.call !== call || call.hangUp !== h ) {
@@ -623,7 +631,7 @@ form svg { width: 18px; height: 18px; }
 					this.endCall();
 				}
 			}, 200 );
-			return goodbye;
+			return true;
 		}
 
 		/** The doorman started a new turn after end_call: the goodbye it was asked for. */
@@ -641,6 +649,12 @@ form svg { width: 18px; height: 18px; }
 			if ( call.hangUp && call.hangUp.turn ) {
 				call.hangUp.armed = true;
 			}
+		}
+
+		/** The visitor started talking: the call stays open, and a late end_call from before can't close it. */
+		visitorSpeaking( call ) {
+			call.visitorTalking = true;
+			this.cancelHangUp( call );
 		}
 
 		/** The visitor spoke or typed: they're still here, so the call stays open. */
@@ -737,7 +751,16 @@ form svg { width: 18px; height: 18px; }
 			node.start( call.playAt );
 			call.playAt += buffer.duration;
 			call.playing.push( node );
-			node.onended = () => { call.playing = call.playing.filter( ( n ) => n !== node ); };
+			node.onended = () => {
+				call.playing = call.playing.filter( ( n ) => n !== node );
+				// Audio can start and end between two checks of a pending hang-up: count quiet from here.
+				if ( call.hangUp ) {
+					call.hangUp.quietSince = 0;
+				}
+			};
+			if ( call.hangUp ) {
+				call.hangUp.quietSince = 0;
+			}
 		}
 
 		endCall( quiet ) {
@@ -836,13 +859,16 @@ form svg { width: 18px; height: 18px; }
 		return data;
 	}
 
-	// What the doorman is told after end_call: say goodbye now, or say nothing more.
-	function endCallOutput( goodbye ) {
+	// What the doorman is told after end_call. When the hang-up started, it gets one last turn for a goodbye.
+	// When the visitor had already started talking again, the call stays open.
+	function endCallOutput( started ) {
+		if ( ! started ) {
+			return { ok: false, message: 'The visitor is still talking, so the call stays open. Listen and answer them.' };
+		}
 		return {
 			ok: true,
-			message: goodbye
-				? 'The call ends a few seconds after you finish speaking. Say a short goodbye now, and nothing else.'
-				: 'The call ends in a few seconds. You already said goodbye, so say nothing more.',
+			message: 'The call ends a few seconds after you finish speaking. If your last words were not a goodbye, '
+				+ 'say a short goodbye now. If they were, say nothing more.',
 		};
 	}
 
