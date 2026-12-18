@@ -218,6 +218,9 @@ cmd_guard() {
 	sig_checkout
 	unsigned "$work/pr.json" "$work/commits.json" "$work/sig/signatures.json" >"$work/unsigned.json"
 	if [[ "$(jq length "$work/unsigned.json")" == 0 ]]; then
+		# A hold set under an older rule (before an exemption) would otherwise stay on until someone signs,
+		# and keep the widget sync waiting, so every held pull request is checked again here.
+		release_holds
 		return 0
 	fi
 	local verb="hasn't"
@@ -266,22 +269,27 @@ cmd_held_widget() {
 	done
 }
 
-# After a signature: takes the label off every held pull request whose people have now all signed.
+# After a signature, or when the guard passes: takes the label off every held pull request whose people have
+# now all signed or are exempt.
 release_holds() {
 	local number
 	for number in $(held_prs); do
 		load_pr "$number"
 		unsigned "$work/pr.json" "$work/commits.json" "$work/sig/signatures.json" >"$work/unsigned.json"
 		[[ "$(jq length "$work/unsigned.json")" == 0 ]] || continue
+		if [[ "$DRY_RUN" == 1 ]]; then
+			log "DRY RUN: would take $HOLD_LABEL off #$number"
+			continue
+		fi
 		gh api -X DELETE "repos/$REPO/issues/$number/labels/$HOLD_LABEL" >/dev/null || true
 		{
 			echo "$HOLD_MARKER"
-			echo "Everyone on this pull request has now signed the [Contributor License Agreement]($CLA_URL), and the"
-			echo "$HOLD_LABEL label is off. To port it to doorman-server, open the Actions tab, pick **Sync to"
-			echo "doorman-server**, and press **Run workflow** with pull request number $number."
+			echo "Everyone on this pull request has now signed the [Contributor License Agreement]($CLA_URL) or is"
+			echo "exempt, and the $HOLD_LABEL label is off. To port it to doorman-server, open the Actions tab, pick"
+			echo "**Sync to doorman-server**, and press **Run workflow** with pull request number $number."
 		} >"$work/hold.md"
 		upsert_comment "$number" "$HOLD_MARKER" "$work/hold.md" || true
-		summary "#$number: everyone has signed now, so $HOLD_LABEL came off."
+		summary "#$number: everyone has signed or is exempt now, so $HOLD_LABEL came off."
 	done
 }
 

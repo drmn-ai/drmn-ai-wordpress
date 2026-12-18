@@ -18,10 +18,13 @@ id, so a renamed account stays signed.
 Who never signs: logins ending in `[bot]`, and the logins and commit emails in [allowlist.txt](allowlist.txt)
 (the copyright holder, the sync app's commits, GitHub's merge commits).
 
-Coding agents' commits: the agents in [agents.txt](agents.txt) (Claude Code, by its commit email and the
-GitHub account that email links to) are exempt only on a pull request opened by someone in allowlist.txt.
+Coding agents' commits: the agents in [agents.txt](agents.txt) (Claude Code and Cursor's agent, each by its
+commit email and the GitHub account that email links to) are exempt only on a pull request opened by someone in allowlist.txt.
 On anyone else's pull request their commits need a signature like any other, so an outside contributor
 can't use an agent to skip the agreement.
+
+A hold set before an exemption applied comes off the next time the guard passes a pull request, so it
+doesn't keep the widget sync waiting.
 
 Ports from doorman-server to this plugin aren't checked. doorman-server's contributions come in under Apache
 2.0, and Apache 2.0 code can be used in this GPL 2.0-or-later plugin (under GPL 3).
