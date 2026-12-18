@@ -17,7 +17,9 @@ It does this with one tool, `show_on_page`. The tool lists only the targets on t
 | A tab (`role="tab"`), a button in a `role="tablist"`, or a button with `aria-pressed` in a `role="group"` with an `aria-label` | `tab:sample-businesses-boutique-hotel` | Scrolls to it and presses it |
 | A link to another page on the same site | `/docs/wix` | Shows the link in the chat panel |
 
-Hidden sections are left out. Links in closed menus are kept, so a guide in a dropdown can still be shown. Links to other sites, script links, downloads and a form's buttons are never offered. The list stops at 40 targets.
+Hidden sections, tabs and spots (including ones set to `display: none`) are left out. Links in closed menus are kept, so a guide in a dropdown can still be shown. Links found this way go to the assistant without their query string. Links to other sites, script links and downloads are never offered. The widget never presses a link, a field, or a button that belongs to a form, even one you name yourself; it scrolls to it instead. The list stops at 40 targets.
+
+With reduced motion turned on, the page jumps instead of scrolling smoothly.
 
 ## Naming your own targets
 

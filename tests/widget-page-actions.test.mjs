@@ -23,7 +23,7 @@ function constant( name ) {
 	return found[ 0 ];
 }
 
-const helpers = [ 'pageActions', 'sitePage', 'isToggle', 'hidden', 'nameOf', 'textOf', 'clip', 'slug', 'showOnPageTool', 'withShowOnPage' ];
+const helpers = [ 'pageActions', 'sitePage', 'canPress', 'isToggle', 'hidden', 'shownOnScreen', 'sameOrigin', 'trimUrl', 'linkify', 'nameOf', 'textOf', 'clip', 'slug', 'showOnPageTool', 'withShowOnPage' ];
 const lib = new Function( `${ [ 'MAX_ACTIONS', 'MAX_LABEL', 'SHOW_NOTE' ].map( constant ).join( '\n' ) }\n${ helpers.map( extract ).join( '\n' ) }\nreturn { ${ helpers.join( ', ' ) } };` )();
 
 let failed = 0;
@@ -40,6 +40,9 @@ check( lib.sitePage( 'https://other.example/', here ) === null, 'a link to anoth
 check( lib.sitePage( 'javascript:alert(1)', here ) === null, 'a script link is never offered' );
 check( lib.sitePage( 'mailto:a@shop.example', here ) === null, 'a mail link is never offered' );
 check( lib.sitePage( '/', here ) === null, 'a link back to this same page is left out' );
+check( lib.sitePage( '#100%', here ).hash === '100%', 'a stray % in a spot\'s name does not stop the list' );
+check( lib.sitePage( '/account?token=abc', here, true ).url === 'https://shop.example/account', 'a found link goes out without its query string' );
+check( lib.sitePage( '/account?token=abc', here, true ).path === '/account', 'a found link\'s id has no query string' );
 
 check( lib.slug( 'Sample businesses: Boutique hotel' ) === 'sample-businesses-boutique-hotel', 'a tab id is a short slug of its name' );
 check( lib.clip( '  a\n  b ' ) === 'a b', 'labels are tidied' );
@@ -105,6 +108,46 @@ if ( JSDOM ) {
 	check( lib.pageActions( declared.window.document, declared.window.location ).map( ( a ) => a.id ).join() === 'pricing', 'a site can keep only the targets it lists' );
 	const off = new JSDOM( html.replace( '<body>', '<head><meta name="doorman-actions" content="off"></head><body>' ), { url: 'https://shop.example/' } );
 	check( lib.pageActions( off.window.document, off.window.location ).length === 0, 'a site can turn it off' );
+
+	const tricky = new JSDOM( `<!doctype html><html><head><style>.closed { display: none; }</style></head><body>
+		<a href="#100%">Odd spot</a><section id="ok"><h2>Fine</h2></section>
+		<div role="tablist" aria-label="Plans"><a role="tab" href="/pricing">Pricing</a><a role="tab" href="https://other.example/">Partner</a>
+			<button role="tab" type="button">Monthly</button></div>
+		<div role="tablist" aria-label="商品"><button role="tab" type="button">概要</button><button role="tab" type="button">料金</button></div>
+		<form id="signup"></form><form><button data-doorman-show="join">Join</button></form>
+		<form><button data-doorman-show="send" type="button">Send</button></form>
+		<button data-doorman-show="owned" type="button" form="signup">Owned</button>
+		<button data-doorman-show="annual" type="button">Yearly</button>
+		<div class="closed"><section id="gone"><h2>Gone</h2></section><button role="tab" type="button">Hidden tab</button></div>
+		<a href="#gone">To a hidden spot</a>
+		</body></html>`, { url: 'https://shop.example/' } );
+	let odd;
+	try {
+		odd = lib.pageActions( tricky.window.document, tricky.window.location );
+	} catch ( err ) {
+		odd = null;
+	}
+	check( Array.isArray( odd ), 'a malformed link on the page does not stop the list' );
+	const oddById = Object.fromEntries( ( odd || [] ).map( ( a ) => [ a.id, a ] ) );
+	check( ! ( odd || [] ).some( ( a ) => a.kind === 'click' && /Pricing|Partner/.test( a.label ) ), 'a tab that is a link is never pressed' );
+	check( oddById[ '/pricing' ] && oddById[ '/pricing' ].kind === 'open', 'a tab that links to another page is offered as a link card' );
+	check( oddById[ 'tab:plans-monthly' ] && oddById[ 'tab:plans-monthly' ].kind === 'click', 'a tab button is still pressed' );
+	check( oddById[ 'tab:item' ] && oddById[ 'tab:item-2' ], 'two tabs whose names simplify the same each get an id' );
+	check( oddById.join && oddById.join.kind === 'scroll', 'a named button that would submit a form is never pressed' );
+	check( oddById.send && oddById.send.kind === 'scroll', 'a named button inside a form is never pressed' );
+	check( oddById.owned && oddById.owned.kind === 'scroll', 'a named button tied to a form by form= is never pressed' );
+	check( oddById.annual && oddById.annual.kind === 'click', 'a named standalone button is pressed' );
+	check( oddById[ '#ok' ] && ! oddById[ '#gone' ], 'a section set to display: none is left out' );
+	check( ! ( odd || [] ).some( ( a ) => a.label === 'Hidden tab' ), 'a tab set to display: none is left out' );
+	check( ! ( odd || [] ).some( ( a ) => a.label === 'To a hidden spot' ), 'a link to a spot set to display: none is left out' );
+
+	const doc = tricky.window.document;
+	globalThis.document = doc;
+	const p = doc.createElement( 'p' );
+	lib.linkify( p, 'See https://shop.example/docs and https://evil.example/x', 'https://shop.example' );
+	check( p.querySelectorAll( 'a' ).length === 1 && p.querySelector( 'a' ).href === 'https://shop.example/docs', 'a voice transcript only links this site\'s pages' );
+	check( p.textContent.includes( 'https://evil.example/x' ), 'another site\'s address stays as plain text' );
+	delete globalThis.document;
 
 	const many = new JSDOM( `<body>${ Array.from( { length: 60 }, ( _, i ) => `<a href="/p${ i }">Page ${ i }</a>` ).join( '' ) }</body>`, { url: 'https://shop.example/' } );
 	check( lib.pageActions( many.window.document, many.window.location ).length === 40, 'the list is capped at 40 targets' );

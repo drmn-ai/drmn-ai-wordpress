@@ -114,6 +114,7 @@ form svg { width: 18px; height: 18px; }
 			this.chatId = chatId();
 			this.call = null;
 			this.shown = new Map();
+			this.chatTargets = new Map();
 
 			const launch = root.querySelector( '.launch' );
 			const toggle = ( open ) => {
@@ -273,11 +274,14 @@ form svg { width: 18px; height: 18px; }
 			}
 			this.busy = true;
 			const typing = this.add( 'bot typing', '…' );
+			// The reply may only show what this request offered, even if a call rescans the page meanwhile.
+			const body = this.chatBody( messages );
+			const offered = this.chatTargets;
 			try {
 				const res = await fetch( cfg.rest + 'chat', {
 					method: 'POST',
 					headers: { 'Content-Type': 'application/json' },
-					body: JSON.stringify( this.chatBody( messages ) ),
+					body: JSON.stringify( body ),
 				} );
 				const data = await res.json();
 				const reply = data.reply || data.message || t.error;
@@ -290,7 +294,7 @@ form svg { width: 18px; height: 18px; }
 				if ( Array.isArray( data.actions ) ) {
 					data.actions.forEach( ( action ) => {
 						if ( action && action.type === 'show' && typeof action.target === 'string' ) {
-							this.show( action.target );
+							this.show( action.target, offered );
 						}
 					} );
 				}
@@ -491,7 +495,7 @@ form svg { width: 18px; height: 18px; }
 					// The transcript arrives in pieces. Once it's whole, turn any web address in it into a link.
 					const said = call.bubble.textContent;
 					call.bubble.textContent = '';
-					linkify( call.bubble, said );
+					linkify( call.bubble, said, location.origin );
 				}
 				call.bubble = null;
 				this.armHangUp( call );
@@ -635,7 +639,8 @@ form svg { width: 18px; height: 18px; }
 		/** The chat request, with the page's targets so the reply can show one of them. */
 		chatBody( messages ) {
 			const body = { messages: messages, conversation: this.chatId, page: location.href };
-			const list = this.collectActions();
+			const list = pageActions( document, location );
+			this.chatTargets = new Map( list.map( ( a ) => [ a.id, a ] ) );
 			if ( list.length ) {
 				body.page_actions = list.map( ( a ) => ( { id: a.id, label: a.label } ) );
 			}
@@ -647,8 +652,9 @@ form svg { width: 18px; height: 18px; }
 		 * The page hears a cancelable doorman:action event first and may do it its own way.
 		 * Returns what the doorman is told.
 		 */
-		show( id ) {
-			const action = typeof id === 'string' ? this.shown.get( id ) : null;
+		show( id, targets ) {
+			const from = targets || this.shown;
+			const action = typeof id === 'string' && from ? from.get( id ) : null;
 			if ( ! action ) {
 				return { ok: false, message: 'That target is not on this page. Pick one from the list, or name the page instead.' };
 			}
@@ -657,19 +663,21 @@ form svg { width: 18px; height: 18px; }
 			}
 			const event = new CustomEvent( 'doorman:action', { cancelable: true, detail: { id: action.id, kind: action.kind, label: action.label, url: action.url || '' } } );
 			if ( ! window.dispatchEvent( event ) ) {
-				return { ok: true, message: `The page is showing "${ action.label }". Tell the visitor in a few words what they are looking at.` };
+				// The page took it over. It may still be loading, so don't claim it is already on screen.
+				return { ok: true, message: `The page is bringing up "${ action.label }". Tell the visitor where to look, without saying it is already showing.` };
 			}
-			const smooth = ! window.matchMedia || ! window.matchMedia( '(prefers-reduced-motion: reduce)' ).matches;
+			const reduce = window.matchMedia && window.matchMedia( '(prefers-reduced-motion: reduce)' ).matches;
+			const behavior = reduce ? 'instant' : 'smooth';
 			if ( action.kind === 'open' ) {
 				this.linkCard( action.url, action.label );
 				return { ok: true, message: `A link to "${ action.label }" is now in the chat panel. Tell the visitor they can tap it, and say what they will find there. Don't read the address aloud.` };
 			}
-			if ( action.kind === 'click' ) {
-				action.el.scrollIntoView( { behavior: smooth ? 'smooth' : 'auto', block: 'center' } );
+			if ( action.kind === 'click' && canPress( action.el ) ) {
+				action.el.scrollIntoView( { behavior: behavior, block: 'center' } );
 				action.el.click();
 				return { ok: true, message: `The page now shows "${ action.label }". Tell the visitor in a few words what they are looking at.` };
 			}
-			action.el.scrollIntoView( { behavior: smooth ? 'smooth' : 'auto', block: 'start' } );
+			action.el.scrollIntoView( { behavior: behavior, block: 'start' } );
 			return { ok: true, message: `The page scrolled to "${ action.label }". Tell the visitor in a few words what they are looking at.` };
 		}
 
@@ -1034,40 +1042,47 @@ form svg { width: 18px; height: 18px; }
 				const target = doc.getElementById( link.hash );
 				add( target ? { id: name, kind: 'scroll', label: label, el: target } : null );
 			} else {
-				add( { id: name, kind: isToggle( el ) || el.matches( 'button' ) ? 'click' : 'scroll', label: label, el: el } );
+				add( { id: name, kind: canPress( el ) && ( isToggle( el ) || el.matches( 'button' ) ) ? 'click' : 'scroll', label: label, el: el } );
 			}
 		} );
 		if ( mode === 'declared' ) {
 			return list;
 		}
 		doc.querySelectorAll( 'section[id], article[id], h1[id], h2[id], h3[id]' ).forEach( ( el ) => {
-			if ( hidden( el ) ) {
+			if ( ! shownOnScreen( el ) ) {
 				return;
 			}
 			const heading = el.matches( 'h1, h2, h3' ) ? el : el.querySelector( 'h1, h2, h3' );
 			add( heading ? { id: '#' + el.id, kind: 'scroll', label: clip( heading.textContent ), el: el } : null );
 		} );
 		doc.querySelectorAll( '[role="tab"], [role="tablist"] button, [role="group"][aria-label] button[aria-pressed]' ).forEach( ( el ) => {
-			if ( ! isToggle( el ) || hidden( el ) ) {
+			if ( ! isToggle( el ) || ! shownOnScreen( el ) ) {
 				return;
 			}
 			const group = el.closest( '[role="tablist"], [role="group"]' );
 			const groupName = group ? clip( group.getAttribute( 'aria-label' ) || '' ) : '';
 			const label = clip( ( groupName ? groupName + ': ' : '' ) + nameOf( el ) );
-			add( { id: 'tab:' + slug( label ), kind: 'click', label: label, el: el } );
+			// Two tabs whose names read the same once simplified still get an id each.
+			const base = 'tab:' + slug( label );
+			let id = base;
+			for ( let n = 2; byId.has( id ); n++ ) {
+				id = base + '-' + n;
+			}
+			add( { id: id, kind: 'click', label: label, el: el } );
 		} );
 		doc.querySelectorAll( 'a[href]' ).forEach( ( el ) => {
 			if ( el.hasAttribute( 'download' ) ) {
 				return;
 			}
-			const link = sitePage( el.getAttribute( 'href' ), here );
+			// Found links go out without their query string, which can hold a visitor's own ids or tokens.
+			const link = sitePage( el.getAttribute( 'href' ), here, true );
 			if ( ! link ) {
 				return;
 			}
 			if ( link.hash ) {
 				const target = doc.getElementById( link.hash );
 				const name = nameOf( el );
-				add( target && name && ! hidden( target ) ? { id: '#' + link.hash, kind: 'scroll', label: clip( name ), el: target } : null );
+				add( target && name && shownOnScreen( target ) ? { id: '#' + link.hash, kind: 'scroll', label: clip( name ), el: target } : null );
 				return;
 			}
 			const name = clip( nameOf( el ) );
@@ -1077,7 +1092,7 @@ form svg { width: 18px; height: 18px; }
 	}
 
 	// A link to this site: another page ({ url, path }) or a spot on this page ({ hash }). Null otherwise.
-	function sitePage( href, here ) {
+	function sitePage( href, here, bare ) {
 		let url;
 		try {
 			url = new URL( href || '', here.href );
@@ -1089,15 +1104,35 @@ form svg { width: 18px; height: 18px; }
 		}
 		const path = url.pathname.replace( /\/+$/, '' ) || '/';
 		const herePath = here.pathname.replace( /\/+$/, '' ) || '/';
-		if ( path === herePath && url.search === here.search ) {
-			return url.hash.length > 1 ? { hash: decodeURIComponent( url.hash.slice( 1 ) ) } : null;
+		if ( path === herePath && ( bare || url.search === here.search ) ) {
+			if ( url.hash.length < 2 ) {
+				return null;
+			}
+			let hash = url.hash.slice( 1 );
+			try {
+				hash = decodeURIComponent( hash );
+			} catch ( err ) {
+				// A stray % (href="#100%"): look the id up as written.
+			}
+			return { hash: hash };
 		}
-		return { url: url.origin + url.pathname + url.search, path: path + url.search };
+		const search = bare ? '' : url.search;
+		return { url: url.origin + url.pathname + search, path: path + search };
 	}
 
-	// A tab, or a toggle button that only switches what part of the page is shown. Never a form's button.
+	// Whether the doorman may press this element: never a link (pressing one leaves the page), a form's
+	// control, a field, or a disabled or submit button. Checked when the list is made and again before a press.
+	function canPress( el ) {
+		if ( ! el || el.matches( 'a[href], area[href], input, select, textarea' ) || el.disabled ) {
+			return false;
+		}
+		const type = ( el.getAttribute( 'type' ) || '' ).toLowerCase();
+		return type !== 'submit' && type !== 'reset' && ! el.closest( 'form' ) && ! el.form && ! el.hasAttribute( 'form' );
+	}
+
+	// A tab, or a toggle button that only switches what part of the page is shown.
 	function isToggle( el ) {
-		if ( el.closest( 'form' ) || el.disabled || ( el.getAttribute( 'type' ) || '' ).toLowerCase() === 'submit' ) {
+		if ( ! canPress( el ) ) {
 			return false;
 		}
 		return el.getAttribute( 'role' ) === 'tab' || el.hasAttribute( 'aria-pressed' ) || el.hasAttribute( 'aria-selected' ) || !! el.closest( '[role="tablist"]' );
@@ -1105,6 +1140,23 @@ form svg { width: 18px; height: 18px; }
 
 	function hidden( el ) {
 		return !! el.closest( '[hidden], [aria-hidden="true"]' );
+	}
+
+	// Drawn on the page: not hidden, and neither it nor a parent set to display: none.
+	function shownOnScreen( el ) {
+		if ( hidden( el ) ) {
+			return false;
+		}
+		if ( typeof el.checkVisibility === 'function' ) {
+			return el.checkVisibility();
+		}
+		const view = el.ownerDocument.defaultView;
+		for ( let n = el; n && n.nodeType === 1; n = n.parentElement ) {
+			if ( view && view.getComputedStyle( n ).display === 'none' ) {
+				return false;
+			}
+		}
+		return true;
 	}
 
 	// The name a person would read for an element: its label, its text, or an image's alt text.
@@ -1244,13 +1296,14 @@ form svg { width: 18px; height: 18px; }
 			return url;
 		}
 	}
-	function linkify( el, text ) {
+	// Turns web addresses in text into links. With origin, only addresses on that site become links.
+	function linkify( el, text, origin ) {
 		const re = /https?:\/\/[^\s<>"']+/g;
 		let last = 0;
 		let m;
 		while ( ( m = re.exec( text ) ) ) {
 			let url = trimUrl( m[ 0 ] );
-			if ( url.length < 9 ) {
+			if ( url.length < 9 || ( origin && ! sameOrigin( url, origin ) ) ) {
 				continue;
 			}
 			el.appendChild( document.createTextNode( text.slice( last, m.index ) ) );
@@ -1264,6 +1317,13 @@ form svg { width: 18px; height: 18px; }
 			re.lastIndex = last;
 		}
 		el.appendChild( document.createTextNode( text.slice( last ) ) );
+	}
+	function sameOrigin( url, origin ) {
+		try {
+			return new URL( url ).origin === origin;
+		} catch ( err ) {
+			return false;
+		}
 	}
 	function toBase64( buffer ) {
 		const bytes = new Uint8Array( buffer );
