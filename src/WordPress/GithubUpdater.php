@@ -21,8 +21,8 @@ defined( 'ABSPATH' ) || exit;
 
 final class GithubUpdater {
 
-	public const REPOSITORY  = 'drmn-ai/wp-doorman-ai';
-	public const API         = 'https://api.github.com/repos/drmn-ai/wp-doorman-ai/releases/latest';
+	public const REPOSITORY  = 'drmn-ai/drmn-ai-wordpress';
+	public const API         = 'https://api.github.com/repos/drmn-ai/drmn-ai-wordpress/releases/latest';
 	public const ASSET       = 'doorman-ai.zip';
 	public const SLUG        = 'doorman-ai';
 	public const PLUGIN_FILE = 'doorman-ai/doorman-ai.php';

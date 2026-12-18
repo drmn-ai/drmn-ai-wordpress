@@ -23,7 +23,7 @@ linked to a GitHub account, add that email to your account (GitHub, Settings, Em
 ### Why there's an agreement
 
 This plugin is licensed under GPL 2.0 or later. The same assistant also runs as
-[doorman-server](https://github.com/drmn-ai/doorman-server), which is licensed under Apache 2.0, and changes
+[doorman-server](https://github.com/drmn-ai/drmn-ai-server), which is licensed under Apache 2.0, and changes
 made here are ported there. Code licensed under the GPL can only be released under Apache 2.0 with its
 author's permission. The agreement gives that permission, while you keep the copyright in your work.
 

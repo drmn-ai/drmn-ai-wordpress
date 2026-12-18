@@ -1,10 +1,10 @@
 # Doorman.ai for WordPress
 
-This plugin connects a WordPress site to a [Doorman.ai server](https://github.com/drmn-ai/doorman-server). Visitors get a chat and voice assistant. Voice uses xAI by default, or Deepgram's Voice Agent API when **Voice provider** is `deepgram`. Their personal AI agents get a Personal Agent Protocol endpoint on the same site, at `/.well-known/poppy.json`. With WooCommerce, a customer can connect their own agent to their account so it can look up that customer's orders. Lookup is read-only. Extra behavior (lead capture, signed-in orders, guest orders, live price, add to cart) is a capability an add-on can extend with `doorman_ai_register_capabilities`.
+This plugin connects a WordPress site to a [Doorman.ai server](https://github.com/drmn-ai/drmn-ai-server). Visitors get a chat and voice assistant. Voice uses xAI by default, or Deepgram's Voice Agent API when **Voice provider** is `deepgram`. Their personal AI agents get a Personal Agent Protocol endpoint on the same site, at `/.well-known/poppy.json`. With WooCommerce, a customer can connect their own agent to their account so it can look up that customer's orders. Lookup is read-only. Extra behavior (lead capture, signed-in orders, guest orders, live price, add to cart) is a capability an add-on can extend with `doorman_ai_register_capabilities`.
 
 The assistant runs inside WordPress. It does not ship with a customer hostname, an API key, or a private server URL. Every key and every provider address comes from **Settings → Doorman.ai**, or from a constant in `wp-config.php`. The default provider address is xAI's public API (`https://api.x.ai/v1`), which you can change.
 
-[doorman-server](https://github.com/drmn-ai/doorman-server) is the Doorman.ai server for a site that does not run this plugin. It answers on its own host. This plugin does not call that process; it is the WordPress way to run the assistant, including WordPress accounts and WooCommerce. Install guides for both are at [https://drmn.ai/docs](https://drmn.ai/docs).
+[doorman-server](https://github.com/drmn-ai/drmn-ai-server) is the Doorman.ai server for a site that does not run this plugin. It answers on its own host. This plugin does not call that process; it is the WordPress way to run the assistant, including WordPress accounts and WooCommerce. Install guides for both are at [https://drmn.ai/docs](https://drmn.ai/docs).
 
 ## Requirements
 
@@ -23,13 +23,13 @@ The assistant runs inside WordPress. It does not ship with a customer hostname, 
 
 Doorman.ai is distributed as a GitHub Release, not from WordPress.org.
 
-1. Download [doorman-ai.zip](https://github.com/drmn-ai/wp-doorman-ai/releases/latest/download/doorman-ai.zip).
+1. Download [doorman-ai.zip](https://github.com/drmn-ai/drmn-ai-wordpress/releases/latest/download/doorman-ai.zip).
 2. In WordPress, go to **Plugins → Add New → Upload Plugin**.
 3. Choose the zip, click **Install Now**, then **Activate**.
 
 The zip contains a single folder, `doorman-ai/`. Do not rename it: WordPress uses that folder name to recognize the plugin on later updates.
 
-A copy from before this updater cannot see those releases. Upload one zip that includes the updater and choose **Replace current with uploaded**. After that, WordPress checks [GitHub Releases](https://github.com/drmn-ai/wp-doorman-ai/releases) for a newer `doorman-ai.zip`. A new version shows the usual notice on the Plugins screen and on Dashboard → Updates, and updates with one click. **Enable auto-updates** on the Plugins screen uses WordPress's own updater. That check also runs during WP-Cron, so an automatic update can install when nobody is in wp-admin. Uploading a newer zip yourself still works. Settings and data are kept.
+A copy from before this updater cannot see those releases. Upload one zip that includes the updater and choose **Replace current with uploaded**. After that, WordPress checks [GitHub Releases](https://github.com/drmn-ai/drmn-ai-wordpress/releases) for a newer `doorman-ai.zip`. A new version shows the usual notice on the Plugins screen and on Dashboard → Updates, and updates with one click. **Enable auto-updates** on the Plugins screen uses WordPress's own updater. That check also runs during WP-Cron, so an automatic update can install when nobody is in wp-admin. Uploading a newer zip yourself still works. Settings and data are kept.
 
 WordPress then opens **Settings → Doorman.ai**. The **Settings** link on the Plugins screen goes to the same page.
 
@@ -138,7 +138,7 @@ Longer guides: [Installing Doorman.ai](docs/install.md), [WooCommerce order look
 
 ## How this relates to doorman-server
 
-[doorman-server](https://github.com/drmn-ai/doorman-server) is the Doorman.ai server for a site that does not run this plugin. One deployment can answer for several sites, each on its own subdomain, with pages read from the site's sitemap. It does not sign visitors in and it does not read orders.
+[doorman-server](https://github.com/drmn-ai/drmn-ai-server) is the Doorman.ai server for a site that does not run this plugin. One deployment can answer for several sites, each on its own subdomain, with pages read from the site's sitemap. It does not sign visitors in and it does not read orders.
 
 This plugin is the same assistant inside WordPress. It reads the site's own public content, serves the discovery file on the site's own host, and can use WordPress accounts and WooCommerce. It calls the AI provider you configure. It does not call doorman-server, and doorman-server does not call this plugin.
 
@@ -176,11 +176,11 @@ The [Release workflow](.github/workflows/release.yml) runs on every tag that sta
 
 The stable download URL is:
 
-https://github.com/drmn-ai/wp-doorman-ai/releases/latest/download/doorman-ai.zip
+https://github.com/drmn-ai/drmn-ai-wordpress/releases/latest/download/doorman-ai.zip
 
 ## Security
 
-Report a vulnerability through [GitHub private security advisories](https://github.com/drmn-ai/wp-doorman-ai/security/advisories/new). Please do not open a public issue for a security problem.
+Report a vulnerability through [GitHub private security advisories](https://github.com/drmn-ai/drmn-ai-wordpress/security/advisories/new). Please do not open a public issue for a security problem.
 
 The chat API key and the Deepgram API key are administrator settings. They are not included in the voice session. The session returns a short-lived Deepgram token. Deepgram's grant API issues that token with `usage::write` for its core voice APIs and does not offer a Voice Agent-only credential. It lasts 30 seconds and is checked against the site's limits when it is minted. A custom model address is a URL only. Admin saves require `manage_options` and the settings nonce. The sign-in and disconnect forms require a logged-in user and a nonce, and a person can disconnect only their own grants. Direct requests for a plugin PHP file stop at the `ABSPATH` guard. `Update URI` points at this repository so WordPress does not offer an update from WordPress.org for this slug. Installed sites ask GitHub Releases for `doorman-ai.zip` and update through WordPress, including auto-updates during WP-Cron. The request sends the plugin version and the site address in the User-Agent, and not the API keys or visitor conversations.
 

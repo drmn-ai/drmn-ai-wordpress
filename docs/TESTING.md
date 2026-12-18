@@ -1,6 +1,6 @@
 # Testing
 
-Doorman.ai's own repositories are under [https://github.com/drmn-ai/](https://github.com/drmn-ai/). This plugin is [wp-doorman-ai](https://github.com/drmn-ai/wp-doorman-ai). The server for a site that does not run the plugin is [doorman-server](https://github.com/drmn-ai/doorman-server).
+Doorman.ai's own repositories are under [https://github.com/drmn-ai/](https://github.com/drmn-ai/). This plugin is [drmn-ai-wordpress](https://github.com/drmn-ai/drmn-ai-wordpress). The server for a site that does not run the plugin is [drmn-ai-server](https://github.com/drmn-ai/drmn-ai-server).
 
 ## Unit tests
 

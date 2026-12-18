@@ -22,8 +22,8 @@ permissions:
   contents: read
 
 env:
-  PLUGIN_REPO: drmn-ai/wp-doorman-ai
-  SERVER_REPO: drmn-ai/doorman-server
+  PLUGIN_REPO: drmn-ai/drmn-ai-wordpress
+  SERVER_REPO: drmn-ai/drmn-ai-server
 
 jobs:
   sync:
@@ -49,7 +49,7 @@ jobs:
           client-id: ${{ vars.DOORMAN_SYNC_APP_ID }}
           private-key: ${{ secrets.DOORMAN_SYNC_APP_PRIVATE_KEY }}
           owner: drmn-ai
-          repositories: wp-doorman-ai,doorman-server
+          repositories: drmn-ai-wordpress,drmn-ai-server
 
       # This repository stores Git objects as SHA-256, which actions/checkout can't fetch.
       - name: Check out both repositories

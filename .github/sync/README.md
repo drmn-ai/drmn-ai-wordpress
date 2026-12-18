@@ -1,6 +1,6 @@
 # Keeping the plugin and doorman-server in sync
 
-The WordPress plugin (this repository, private, PHP) and [doorman-server](https://github.com/drmn-ai/doorman-server)
+The WordPress plugin (this repository, private, PHP) and [doorman-server](https://github.com/drmn-ai/drmn-ai-server)
 (public, TypeScript) run the same assistant. Two workflows here keep them in step. Each one only **opens a pull
 request** in the other repository; nothing is merged by itself.
 
@@ -37,14 +37,14 @@ public) and writes to it through a GitHub App token. Claude's run logs stay in t
   repository, something that looks like a key or token, or files outside `src/`, `api/`, `test/`, `scripts/`,
   `README.md` and `.env.example`. Claude is also told the server is public and to describe behavior, not this
   repository's code. A held-back port fails the run, and the run's summary says why.
-- Ported pull requests in doorman-server name the source as `drmn-ai/wp-doorman-ai#N`. That link opens only for
+- Ported pull requests in doorman-server name the source as `drmn-ai/drmn-ai-wordpress#N`. That link opens only for
   people with access to this repository.
 
 ## Setup (once)
 
 1. **GitHub App.** In the drmn-ai organization, create an app (Settings, Developer settings, GitHub Apps), for
    example "Doorman sync". No webhook. Repository permissions: **Contents: Read and write** and **Pull
-   requests: Read and write**. Install it on **wp-doorman-ai and doorman-server only**, and generate a private key.
+   requests: Read and write**. Install it on **drmn-ai-wordpress and drmn-ai-server only**, and generate a private key.
 2. **In this repository** (Settings, Secrets and variables, Actions):
    - variable `DOORMAN_SYNC_APP_ID`: the app's ID,
    - secret `DOORMAN_SYNC_APP_PRIVATE_KEY`: the private key file's contents,

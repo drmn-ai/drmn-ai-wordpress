@@ -68,21 +68,21 @@ function github_updater_body( array $over = array() ): string {
 		'tag_name'   => 'v0.3.11',
 		'draft'      => false,
 		'prerelease' => false,
-		'html_url'   => 'https://github.com/drmn-ai/wp-doorman-ai/releases/tag/v0.3.11',
+		'html_url'   => 'https://github.com/drmn-ai/drmn-ai-wordpress/releases/tag/v0.3.11',
 		'body'       => "Hello\n\n- Fixed <script>alert(1)</script>\n\nSee [the docs](https://drmn.ai/docs).",
 		'published_at' => '2026-12-11T22:30:55Z',
-		'zipball_url'  => 'https://api.github.com/repos/drmn-ai/wp-doorman-ai/zipball/v0.3.11',
-		'tarball_url'  => 'https://api.github.com/repos/drmn-ai/wp-doorman-ai/tarball/v0.3.11',
+		'zipball_url'  => 'https://api.github.com/repos/drmn-ai/drmn-ai-wordpress/zipball/v0.3.11',
+		'tarball_url'  => 'https://api.github.com/repos/drmn-ai/drmn-ai-wordpress/tarball/v0.3.11',
 		'assets'       => array(
 			array(
 				'name'                 => 'notes.txt',
 				'state'                => 'uploaded',
-				'browser_download_url' => 'https://github.com/drmn-ai/wp-doorman-ai/releases/download/v0.3.11/notes.txt',
+				'browser_download_url' => 'https://github.com/drmn-ai/drmn-ai-wordpress/releases/download/v0.3.11/notes.txt',
 			),
 			array(
 				'name'                 => 'doorman-ai.zip',
 				'state'                => 'uploaded',
-				'browser_download_url' => 'https://github.com/drmn-ai/wp-doorman-ai/releases/download/v0.3.11/doorman-ai.zip',
+				'browser_download_url' => 'https://github.com/drmn-ai/drmn-ai-wordpress/releases/download/v0.3.11/doorman-ai.zip',
 			),
 		),
 	);
@@ -93,7 +93,7 @@ function github_updater_body( array $over = array() ): string {
 }
 
 function github_updater_zip( string $version = '0.3.11' ): string {
-	return 'https://github.com/drmn-ai/wp-doorman-ai/releases/download/v' . $version . '/doorman-ai.zip';
+	return 'https://github.com/drmn-ai/drmn-ai-wordpress/releases/download/v' . $version . '/doorman-ai.zip';
 }
 
 /**
@@ -111,7 +111,7 @@ function github_updater_make( ?callable $responder = null ): array {
 
 /** @return array<string,string> */
 function github_updater_installed(): array {
-	return array( 'Version' => '0.3.10', 'UpdateURI' => 'https://github.com/drmn-ai/wp-doorman-ai/' );
+	return array( 'Version' => '0.3.10', 'UpdateURI' => 'https://github.com/drmn-ai/drmn-ai-wordpress/' );
 }
 
 check( GithubUpdater::SUCCESS_TTL >= 6 * 3600 && GithubUpdater::SUCCESS_TTL <= 12 * 3600, 'a successful check is cached for 6 to 12 hours' );
@@ -150,15 +150,15 @@ check( $zip === GithubUpdater::packageUrl( $zip ), 'the release asset URL is acc
 check( null !== GithubUpdater::packageUrl( 'https://objects.githubusercontent.com/github-production-release-asset/1/ab' ), 'a GitHub release CDN host is accepted' );
 foreach (
 	array(
-		'http://github.com/drmn-ai/wp-doorman-ai/releases/download/v0.3.10/doorman-ai.zip',
-		'https://api.github.com/repos/drmn-ai/wp-doorman-ai/zipball/v0.3.10',
-		'https://codeload.github.com/drmn-ai/wp-doorman-ai/zipball/v0.3.10/doorman-ai.zip',
+		'http://github.com/drmn-ai/drmn-ai-wordpress/releases/download/v0.3.10/doorman-ai.zip',
+		'https://api.github.com/repos/drmn-ai/drmn-ai-wordpress/zipball/v0.3.10',
+		'https://codeload.github.com/drmn-ai/drmn-ai-wordpress/zipball/v0.3.10/doorman-ai.zip',
 		'https://github.com/other/plugin/releases/download/v1.0.0/doorman-ai.zip',
-		'https://github.com/drmn-ai/wp-doorman-ai/releases/download/v0.3.10/other.zip',
-		'https://github.com/drmn-ai/wp-doorman-ai/archive/refs/tags/v0.3.10/doorman-ai.zip',
-		'https://user:pass@github.com/drmn-ai/wp-doorman-ai/releases/download/v0.3.10/doorman-ai.zip',
+		'https://github.com/drmn-ai/drmn-ai-wordpress/releases/download/v0.3.10/other.zip',
+		'https://github.com/drmn-ai/drmn-ai-wordpress/archive/refs/tags/v0.3.10/doorman-ai.zip',
+		'https://user:pass@github.com/drmn-ai/drmn-ai-wordpress/releases/download/v0.3.10/doorman-ai.zip',
 		'https://evil.example/doorman-ai.zip',
-		'https://github.com/drmn-ai/wp-doorman-ai/releases/download/v0.3.10/doorman-ai.zip?raw=1',
+		'https://github.com/drmn-ai/drmn-ai-wordpress/releases/download/v0.3.10/doorman-ai.zip?raw=1',
 	) as $rejected
 ) {
 	check( null === GithubUpdater::packageUrl( $rejected ), 'rejected package URL: ' . $rejected );
@@ -179,7 +179,7 @@ check(
 						array(
 							'name'                 => 'doorman-ai.zip',
 							'state'                => 'uploaded',
-							'browser_download_url' => 'https://api.github.com/repos/drmn-ai/wp-doorman-ai/zipball/v0.3.10',
+							'browser_download_url' => 'https://api.github.com/repos/drmn-ai/drmn-ai-wordpress/zipball/v0.3.10',
 						),
 					),
 				)
@@ -226,7 +226,7 @@ $foreign = array( 'slug' => 'hello-dolly', 'version' => '1.0' );
 $left    = $updater->onUpdate( $foreign, array( 'Version' => '1.0' ), 'hello-dolly/hello.php' );
 check( $foreign === $left && 1 === $http->calls, 'another plugin hosted on github.com is left untouched' );
 
-[ $current, $current_cache, $current_http ] = github_updater_make( static fn(): array => array( 'status' => 200, 'body' => github_updater_body( array( 'tag_name' => 'v0.3.10', 'html_url' => 'https://github.com/drmn-ai/wp-doorman-ai/releases/tag/v0.3.10' ) ) ) );
+[ $current, $current_cache, $current_http ] = github_updater_make( static fn(): array => array( 'status' => 200, 'body' => github_updater_body( array( 'tag_name' => 'v0.3.10', 'html_url' => 'https://github.com/drmn-ai/drmn-ai-wordpress/releases/tag/v0.3.10' ) ) ) );
 $same = $current->onUpdate( false, github_updater_installed(), GithubUpdater::PLUGIN_FILE );
 check( is_array( $same ) && '0.3.10' === $same['new_version'] && isset( $same['package'] ), 'the current release is reported so WordPress can show auto-updates' );
 check( is_array( $same ) && ! GithubUpdater::isNewer( $same['new_version'], '0.3.10' ), 'the current release is not a newer version' );
@@ -301,7 +301,7 @@ check( 'leave' === $modal_updater->onPluginsApi( 'leave', 'plugin_information', 
 $info = $modal_updater->onPluginsApi( false, 'plugin_information', (object) array( 'slug' => GithubUpdater::SLUG ) );
 check( is_object( $info ), 'our slug returns plugin information' );
 check( is_object( $info ) && 'Doorman.ai' === $info->name && '0.3.11' === $info->version, 'the modal names the release' );
-check( is_object( $info ) && 'https://github.com/drmn-ai/wp-doorman-ai/' === $info->homepage, 'the modal links to the repository' );
+check( is_object( $info ) && 'https://github.com/drmn-ai/drmn-ai-wordpress/' === $info->homepage, 'the modal links to the repository' );
 check( is_object( $info ) && isset( $info->download_link ) && $zip === $info->download_link, 'the modal download is the zip asset' );
 check( is_object( $info ) && str_contains( (string) $info->author, 'Arnaud Budkiewicz' ), 'the modal names the author' );
 check( is_object( $info ) && str_contains( $info->sections['changelog'], 'the docs' ) && str_contains( $info->sections['changelog'], 'href="https://drmn.ai/docs"' ), 'release notes become HTML' );
@@ -456,7 +456,7 @@ $round->set(
 		'release' => array(
 			'version'   => '0.3.11',
 			'package'   => github_updater_zip(),
-			'url'       => 'https://github.com/drmn-ai/wp-doorman-ai/releases/tag/v0.3.11',
+			'url'       => 'https://github.com/drmn-ai/drmn-ai-wordpress/releases/tag/v0.3.11',
 			'notes'     => '',
 			'published' => '2026-12-11T22:30:55Z',
 		),

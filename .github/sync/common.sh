@@ -6,8 +6,8 @@
 # the clones at local bare repositories for a test (pushes then go there).
 set -euo pipefail
 
-PLUGIN_REPO="${PLUGIN_REPO:-drmn-ai/wp-doorman-ai}"
-SERVER_REPO="${SERVER_REPO:-drmn-ai/doorman-server}"
+PLUGIN_REPO="${PLUGIN_REPO:-drmn-ai/drmn-ai-wordpress}"
+SERVER_REPO="${SERVER_REPO:-drmn-ai/drmn-ai-server}"
 DRY_RUN="${DRY_RUN:-0}"
 WIDGET_FILES=(widget.js mic-worklet.js)
 

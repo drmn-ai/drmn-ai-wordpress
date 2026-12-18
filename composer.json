@@ -1,5 +1,5 @@
 {
-    "name": "drmn-ai/wp-doorman-ai",
+    "name": "drmn-ai/drmn-ai-wordpress",
     "description": "Doorman.ai for WordPress. Development tools only; the plugin ships its own libraries.",
     "type": "wordpress-plugin",
     "license": "GPL-2.0-or-later",
