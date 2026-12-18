@@ -6,7 +6,7 @@ request** in the other repository; nothing is merged by itself.
 
 | When | Workflow | What it opens |
 | --- | --- | --- |
-| A push to this repository's `main` changes `assets/widget.js` or `assets/mic-worklet.js` | `sync-to-server.yml` | `sync/widget-from-plugin` in doorman-server, with the two files copied as they are |
+| A push to this repository's `main` changes `assets/widget.js` or `assets/mic-worklet.js` (`push-changed-widget.sh` reads the changed files from GitHub's compare of the push) | `sync-to-server.yml` | `sync/widget-from-plugin` in doorman-server, with the two files copied as they are |
 | A pull request is merged into this repository's `main` | `sync-to-server.yml` | `port/plugin-pr-N` in doorman-server, with Claude Code's TypeScript port of the shared behavior |
 | Every three hours, for pull requests merged into doorman-server's `main` since the last good run | `sync-from-server.yml` | `port/server-pr-N` here, with Claude Code's PHP port, and `sync/widget-from-server` when one of them changed the widget files |
 

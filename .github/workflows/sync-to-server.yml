@@ -71,6 +71,7 @@ jobs:
         env:
           GH_TOKEN: ${{ steps.app.outputs.token }}
           INPUT_PR: ${{ github.event.inputs.pr }}
+          BEFORE: ${{ github.event.before }}
         run: |
           set -euo pipefail
           if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
@@ -79,7 +80,13 @@ jobs:
             exit 0
           fi
           # Sync the widget only when this push changed it, so a newer widget on the server isn't overwritten.
-          widget="$(jq '[.commits[]? | ((.added // []) + (.modified // []))[]] | any(. == "assets/widget.js" or . == "assets/mic-worklet.js")' "$GITHUB_EVENT_PATH" || echo false)"
+          # The changed files come from comparing the commits before and after the push: the push event's
+          # own file lists came back empty for merges here (pull request 32 changed widget.js and wasn't seen).
+          widget=false
+          if ! widget="$(scripts/.github/sync/push-changed-widget.sh "$PLUGIN_REPO" "$BEFORE" "$GITHUB_SHA")"; then
+            echo "::warning::Couldn't list the files this push changed, so the widget files weren't compared. Run this workflow by hand to sync them."
+            widget=false
+          fi
           echo "widget=$([[ "$widget" == true ]] && echo 1 || echo 0)" >>"$GITHUB_OUTPUT"
           pr="$(gh api "repos/${PLUGIN_REPO}/commits/${GITHUB_SHA}/pulls" \
             --jq '[.[] | select(.merged_at != null and .base.ref == "main")][0].number // empty' || true)"
