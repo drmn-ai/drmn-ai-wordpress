@@ -91,8 +91,9 @@ load_pr() {
 		cp "$pr_file" "$work/pr.json"
 		if [[ -n "$commits_file" && -f "$commits_file" ]]; then cp "$commits_file" "$work/commits.json"; else echo '[]' >"$work/commits.json"; fi
 	else
-		gh api "repos/$REPO/pulls/$number" >"$work/pr.json"
-		gh api --paginate "repos/$REPO/pulls/$number/commits" >"$work/commits.json"
+		rm -f "$work/pr.json" "$work/commits.json"
+		gh api "repos/$REPO/pulls/$number" >"$work/pr.json" || return 1
+		gh api --paginate "repos/$REPO/pulls/$number/commits" >"$work/commits.json" || return 1
 	fi
 }
 
@@ -218,6 +219,10 @@ cmd_guard() {
 	sig_checkout
 	unsigned "$work/pr.json" "$work/commits.json" "$work/sig/signatures.json" >"$work/unsigned.json"
 	if [[ "$(jq length "$work/unsigned.json")" == 0 ]]; then
+		# A hold set under an older rule (before an exemption) would otherwise stay on until someone signs,
+		# and keep the widget sync waiting, so every held pull request is checked again here. That sweep is
+		# housekeeping: a failure in it is reported but never turns this pull request's pass into a failure.
+		release_holds || summary "Couldn't check the other held pull requests again; their $HOLD_LABEL labels stay on."
 		return 0
 	fi
 	local verb="hasn't"
@@ -266,22 +271,36 @@ cmd_held_widget() {
 	done
 }
 
-# After a signature: takes the label off every held pull request whose people have now all signed.
+# After a signature, or when the guard passes: takes the label off every held pull request whose people have
+# now all signed or are exempt.
+# Each step is checked by hand, because a caller using `||` turns off `set -e` in here: a pull request that
+# can't be read is skipped and keeps its hold, rather than being judged on another pull request's data.
 release_holds() {
-	local number
-	for number in $(held_prs); do
-		load_pr "$number"
-		unsigned "$work/pr.json" "$work/commits.json" "$work/sig/signatures.json" >"$work/unsigned.json"
+	local number list
+	list="$(held_prs)" || return 1
+	for number in $list; do
+		if ! load_pr "$number" ||
+			! unsigned "$work/pr.json" "$work/commits.json" "$work/sig/signatures.json" >"$work/unsigned.json"; then
+			summary "#$number: couldn't read it to check its $HOLD_LABEL label again, so the label stays on."
+			continue
+		fi
 		[[ "$(jq length "$work/unsigned.json")" == 0 ]] || continue
-		gh api -X DELETE "repos/$REPO/issues/$number/labels/$HOLD_LABEL" >/dev/null || true
+		if [[ "$DRY_RUN" == 1 ]]; then
+			log "DRY RUN: would take $HOLD_LABEL off #$number"
+			continue
+		fi
+		if ! gh api -X DELETE "repos/$REPO/issues/$number/labels/$HOLD_LABEL" >/dev/null; then
+			summary "#$number: everyone has signed or is exempt now, but taking $HOLD_LABEL off failed; it'll be tried again."
+			continue
+		fi
 		{
 			echo "$HOLD_MARKER"
-			echo "Everyone on this pull request has now signed the [Contributor License Agreement]($CLA_URL), and the"
-			echo "$HOLD_LABEL label is off. To port it to doorman-server, open the Actions tab, pick **Sync to"
-			echo "doorman-server**, and press **Run workflow** with pull request number $number."
+			echo "Everyone on this pull request has now signed the [Contributor License Agreement]($CLA_URL) or is"
+			echo "exempt, and the $HOLD_LABEL label is off. To port it to doorman-server, open the Actions tab, pick"
+			echo "**Sync to doorman-server**, and press **Run workflow** with pull request number $number."
 		} >"$work/hold.md"
 		upsert_comment "$number" "$HOLD_MARKER" "$work/hold.md" || true
-		summary "#$number: everyone has signed now, so $HOLD_LABEL came off."
+		summary "#$number: everyone has signed or is exempt now, so $HOLD_LABEL came off."
 	done
 }
 
