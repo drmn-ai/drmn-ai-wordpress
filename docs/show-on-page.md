@@ -1,0 +1,60 @@
+# Showing things on the page
+
+While a visitor talks to the assistant, or chats with it on the hosted server, the assistant can show them what it is talking about:
+
+- scroll the page to a section,
+- switch a tab or a toggle (for example, a set of sample businesses),
+- put a link to another page of the site in the chat panel, for the visitor to tap. The page opens in a new tab, so a call goes on.
+
+It does this with one tool, `show_on_page`. The tool lists only the targets on the visitor's current page, so the assistant can't point anywhere else.
+
+## What the widget finds by itself
+
+| Target | Id the assistant sees | What happens |
+|---|---|---|
+| A `section`, `article`, `h1`, `h2` or `h3` with an `id` and a heading | `#agents` | Scrolls to it |
+| A link to a spot on the page (`href="#early"`) | `#early` | Scrolls to that spot |
+| A tab (`role="tab"`), a button in a `role="tablist"`, or a button with `aria-pressed` in a `role="group"` with an `aria-label` | `tab:sample-businesses-boutique-hotel` | Scrolls to it and presses it |
+| A link to another page on the same site | `/docs/wix` | Shows the link in the chat panel |
+
+Hidden sections, tabs and spots (including ones set to `display: none`) are left out. Links in closed menus are kept, so a guide in a dropdown can still be shown. Links found this way go to the assistant without their query string. Links to other sites, script links and downloads are never offered. The widget never presses a link, a field, or a button that belongs to a form, even one you name yourself; it scrolls to it instead. The list stops at 40 targets.
+
+With reduced motion turned on, the page jumps instead of scrolling smoothly.
+
+## Naming your own targets
+
+Add `data-doorman-show` to any element, with a short name. `data-doorman-describe` says what it is, in a few words the assistant reads:
+
+```html
+<section id="pricing" data-doorman-show="pricing" data-doorman-describe="Plans and prices">…</section>
+<a href="/docs/wix" data-doorman-show="wix-guide" data-doorman-describe="How to install on Wix">Wix</a>
+<button data-doorman-show="annual" data-doorman-describe="Switch prices to yearly billing">Yearly</button>
+```
+
+Your own targets come first in the list. To offer only those, add:
+
+```html
+<meta name="doorman-actions" content="declared">
+```
+
+To turn it off on a page, use `content="off"`.
+
+## Doing it your own way
+
+Before it scrolls, presses or shows a link, the widget sends a `doorman:action` event on `window`. Cancel it to handle the target yourself:
+
+```js
+window.addEventListener( 'doorman:action', ( event ) => {
+	const { id, kind, label, url } = event.detail; // kind is scroll, click or open
+	if ( id === 'pricing' ) {
+		event.preventDefault();
+		openPricingDrawer();
+	}
+} );
+```
+
+## Limits
+
+- Voice works with both xAI and Deepgram, on WordPress and on the hosted server.
+- In text chat, the hosted server can show a target with its reply. The WordPress plugin's own text chat doesn't yet.
+- The usual voice limits still apply.
