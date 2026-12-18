@@ -151,6 +151,9 @@ pr 25 closed arnaudbud 9001 merged
 commits 25 "[$(by_login cursoragent 199161495), $(by_email "Cursor Agent" cursoragent@cursor.com)]"
 expect "guard: the owner's merged pull request with Cursor's agent commits passes" 0 "" "$cla" guard 25
 expect_no_write "guard: and isn't labeled" "issues/25/labels"
+pr 26 closed alice 501 merged
+commits 26 "[$(by_login alice 501), $(by_email "Cursor Agent" cursoragent@cursor.com)]"
+expect "guard: Cursor's agent commits on someone else's pull request still need a signature" 3 "Cursor Agent" "$cla" guard 26
 answer "repos/$repo/pulls?state=closed&per_page=100" \
 	'[{"number": 22, "merged_at": "x", "labels": [{"name": "cla-hold"}]},
 	  {"number": 25, "merged_at": "x", "labels": [{"name": "cla-hold"}]}]'
