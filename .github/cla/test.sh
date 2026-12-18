@@ -110,9 +110,18 @@ expect "guard: dry run writes nothing" 3 "DRY RUN: would label #20" env DRY_RUN=
 expect_no_write "guard: (no write)" "labels"
 
 pr 21 closed alice 501 merged
-commits 21 "[$(by_login alice 501), $(by_email Claude noreply@anthropic.com)]"
+commits 21 "[$(by_login alice 501)]"
 expect "guard: a merged pull request from someone who signed passes" 0 "" "$cla" guard 21
 expect_no_write "guard: and isn't labeled" "labels"
+
+# Claude Code's commits are exempt only on the owner's pull requests, by email or by the account it links to.
+pr 23 closed arnaudbud 9001 merged
+commits 23 "[$(by_login claude 81847), $(by_email Claude noreply@anthropic.com)]"
+expect "guard: the owner's merged pull request with Claude's commits passes" 0 "" "$cla" guard 23
+expect_no_write "guard: and isn't labeled" "issues/23/labels"
+pr 24 closed alice 501 merged
+commits 24 "[$(by_login alice 501), $(by_login claude 81847)]"
+expect "guard: Claude's commits on someone else's pull request still need a signature" 3 "@claude" "$cla" guard 24
 
 # Held pull requests and the widget.
 pr 22 closed dave 888 merged
