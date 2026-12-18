@@ -162,6 +162,20 @@ expect "guard: a passing pull request releases an older hold that's now exempt" 
 [[ "$(writes)" == *"DELETE repos/$repo/issues/25/labels/cla-hold"* ]] && ok "guard: the cla-hold label comes off #25" ||
 	bad "guard: release #25" "$(writes)"
 expect_no_write "guard: dave's #22 stays held" "issues/22/labels"
+answer "repos/$repo/pulls?state=closed&per_page=100" \
+	'[{"number": 22, "merged_at": "x", "labels": [{"name": "cla-hold"}]},
+	  {"number": 27, "merged_at": "x", "labels": [{"name": "cla-hold"}]},
+	  {"number": 25, "merged_at": "x", "labels": [{"name": "cla-hold"}]}]'
+expect "guard: a held pull request that can't be read is skipped, and the guard still passes" 0 \
+	"#27: couldn't read it" "$cla" guard 21
+expect_no_write "guard: (#27 keeps its hold)" "issues/27"
+[[ "$(writes)" == *"DELETE repos/$repo/issues/25/labels/cla-hold"* ]] && ok "guard: and the others are still checked" ||
+	bad "guard: release after a failed read" "$(writes)"
+rm "$FAKE_GH/repos_drmn-ai_drmn-ai-wordpress_pulls_state_closed_per_page_100.json"
+expect "guard: if the held list can't be read, the guard still passes" 0 "Couldn't check the other held" "$cla" guard 21
+answer "repos/$repo/pulls?state=closed&per_page=100" \
+	'[{"number": 22, "merged_at": "x", "labels": [{"name": "cla-hold"}]},
+	  {"number": 25, "merged_at": "x", "labels": [{"name": "cla-hold"}]}]'
 expect "guard: dry run only says what it would release" 0 "DRY RUN: would take cla-hold off #25" env DRY_RUN=1 "$cla" guard 21
 expect_no_write "guard: (no release written)" "issues/25"
 
