@@ -6,7 +6,7 @@ set -uo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 plugin_src="$(cd "$1" && pwd)"
 t="$(mktemp -d)"
-repo=drmn-ai/wp-doorman-ai
+repo=drmn-ai/drmn-ai-wordpress
 remote="$t/remotes/$repo.git"
 export GIT_REMOTE_BASE="$t/remotes/" DRY_RUN=0 PATH="$t/bin:$PATH" FAKE_GH="$t/gh" CLA_REPO=$repo
 export GITHUB_REPOSITORY=$repo GITHUB_STEP_SUMMARY=""
@@ -124,7 +124,7 @@ answer "repos/$repo/pulls/20/files" '[{"filename": "assets/widget.js"}, {"filena
 answer "repos/$repo/pulls/22/files" '[{"filename": "src/Core/ChatBrain.php"}]'
 expect "held-widget: lists the held pull request that changed the widget" 0 "20" "$cla" held-widget
 [[ "$("$cla" held-widget 2>/dev/null)" == 20 ]] && ok "held-widget: and only that one" || bad "held-widget: list" "$("$cla" held-widget 2>&1)"
-rm "$FAKE_GH/repos_drmn-ai_wp-doorman-ai_pulls_20_files.json"
+rm "$FAKE_GH/repos_drmn-ai_drmn-ai-wordpress_pulls_20_files.json"
 expect "held-widget: a failed lookup is an error, not \"nothing held\"" 1 "no answer" "$cla" held-widget
 
 # Signing releases held pull requests that are now fully signed.

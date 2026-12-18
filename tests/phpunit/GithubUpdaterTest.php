@@ -88,7 +88,7 @@ final class GithubUpdaterTest extends TestCase {
 					array(
 						'name'                 => 'doorman-ai.zip',
 						'state'                => 'uploaded',
-						'browser_download_url' => 'https://api.github.com/repos/drmn-ai/wp-doorman-ai/zipball/v0.3.10',
+						'browser_download_url' => 'https://api.github.com/repos/drmn-ai/drmn-ai-wordpress/zipball/v0.3.10',
 					),
 				),
 			)
@@ -145,7 +145,7 @@ final class GithubUpdaterTest extends TestCase {
 		$this->assertInstanceOf( \stdClass::class, $info );
 		$this->assertSame( 'Doorman.ai', $info->name );
 		$this->assertSame( '0.3.11', $info->version );
-		$this->assertSame( 'https://github.com/drmn-ai/wp-doorman-ai/', $info->homepage );
+		$this->assertSame( 'https://github.com/drmn-ai/drmn-ai-wordpress/', $info->homepage );
 		$this->assertSame( $this->zip(), $info->download_link );
 		$this->assertStringContainsString( 'Arnaud Budkiewicz', $info->author );
 		$this->assertStringContainsString( 'href="https://drmn.ai/docs"', $info->sections['changelog'] );
@@ -244,8 +244,8 @@ final class GithubUpdaterTest extends TestCase {
 			'gen'     => 1,
 			'release' => array(
 				'version'   => '0.3.10',
-				'package'   => 'https://github.com/drmn-ai/wp-doorman-ai/releases/download/v0.3.10/doorman-ai.zip',
-				'url'       => 'https://github.com/drmn-ai/wp-doorman-ai/releases/tag/v0.3.10',
+				'package'   => 'https://github.com/drmn-ai/drmn-ai-wordpress/releases/download/v0.3.10/doorman-ai.zip',
+				'url'       => 'https://github.com/drmn-ai/drmn-ai-wordpress/releases/tag/v0.3.10',
 				'notes'     => '',
 				'published' => '2026-12-11T22:30:55Z',
 			),
@@ -388,11 +388,11 @@ final class GithubUpdaterTest extends TestCase {
 	/** @return array<string,array{0:string}> */
 	public static function rejectedPackageUrls(): array {
 		return array(
-			'plain http' => array( 'http://github.com/drmn-ai/wp-doorman-ai/releases/download/v0.3.10/doorman-ai.zip' ),
-			'zipball'    => array( 'https://api.github.com/repos/drmn-ai/wp-doorman-ai/zipball/v0.3.10' ),
-			'codeload'   => array( 'https://codeload.github.com/drmn-ai/wp-doorman-ai/zipball/v0.3.10/doorman-ai.zip' ),
+			'plain http' => array( 'http://github.com/drmn-ai/drmn-ai-wordpress/releases/download/v0.3.10/doorman-ai.zip' ),
+			'zipball'    => array( 'https://api.github.com/repos/drmn-ai/drmn-ai-wordpress/zipball/v0.3.10' ),
+			'codeload'   => array( 'https://codeload.github.com/drmn-ai/drmn-ai-wordpress/zipball/v0.3.10/doorman-ai.zip' ),
 			'other repo' => array( 'https://github.com/other/plugin/releases/download/v1/doorman-ai.zip' ),
-			'other file' => array( 'https://github.com/drmn-ai/wp-doorman-ai/releases/download/v0.3.10/readme.txt' ),
+			'other file' => array( 'https://github.com/drmn-ai/drmn-ai-wordpress/releases/download/v0.3.10/readme.txt' ),
 		);
 	}
 
@@ -456,10 +456,10 @@ final class GithubUpdaterTest extends TestCase {
 			'tag_name'     => 'v0.3.11',
 			'draft'        => false,
 			'prerelease'   => false,
-			'html_url'     => 'https://github.com/drmn-ai/wp-doorman-ai/releases/tag/v0.3.11',
+			'html_url'     => 'https://github.com/drmn-ai/drmn-ai-wordpress/releases/tag/v0.3.11',
 			'body'         => "Hello\n\n- Fixed <script>alert(1)</script>\n\nSee [the docs](https://drmn.ai/docs).",
 			'published_at' => '2026-12-11T22:30:55Z',
-			'zipball_url'  => 'https://api.github.com/repos/drmn-ai/wp-doorman-ai/zipball/v0.3.11',
+			'zipball_url'  => 'https://api.github.com/repos/drmn-ai/drmn-ai-wordpress/zipball/v0.3.11',
 			'assets'       => array(
 				array(
 					'name'                 => 'doorman-ai.zip',
@@ -475,7 +475,7 @@ final class GithubUpdaterTest extends TestCase {
 	}
 
 	private function zip(): string {
-		return 'https://github.com/drmn-ai/wp-doorman-ai/releases/download/v0.3.11/doorman-ai.zip';
+		return 'https://github.com/drmn-ai/drmn-ai-wordpress/releases/download/v0.3.11/doorman-ai.zip';
 	}
 
 	/** @return array<string,string> */

@@ -10,13 +10,13 @@ export GIT_REMOTE_BASE="$t/remotes/" DRY_RUN=1 PATH="$t/bin:$PATH" FAKE_GH="$t/g
 mkdir -p "$t/remotes/drmn-ai" "$t/bin" "$FAKE_GH"
 # Stand-in for `gh api` (the contributor agreement checks): no held pull requests unless a test adds one.
 cp "$here/../cla/fake-gh" "$t/bin/gh"
-held_list="$FAKE_GH/repos_drmn-ai_wp-doorman-ai_pulls_state_closed_per_page_100.json"
+held_list="$FAKE_GH/repos_drmn-ai_drmn-ai-wordpress_pulls_state_closed_per_page_100.json"
 echo '[]' >"$held_list"
-git clone -q --bare "$plugin_src" "$t/remotes/drmn-ai/wp-doorman-ai.git"
-git clone -q --bare "$server_src" "$t/remotes/drmn-ai/doorman-server.git"
+git clone -q --bare "$plugin_src" "$t/remotes/drmn-ai/drmn-ai-wordpress.git"
+git clone -q --bare "$server_src" "$t/remotes/drmn-ai/drmn-ai-server.git"
 # The plugin's main as GitHub has it, not the local branch.
 if git -C "$plugin_src" rev-parse -q --verify origin/main >/dev/null; then
-	git -C "$t/remotes/drmn-ai/wp-doorman-ai.git" update-ref refs/heads/main "$(git -C "$plugin_src" rev-parse origin/main)"
+	git -C "$t/remotes/drmn-ai/drmn-ai-wordpress.git" update-ref refs/heads/main "$(git -C "$plugin_src" rev-parse origin/main)"
 fi
 
 # Stand-in for Claude Code: FAKE_CLAUDE says what it does.
@@ -47,8 +47,8 @@ fresh() {
 	rm -rf "$t/plugin" "$t/server"
 	(
 		source "$here/common.sh"
-		clone_repo drmn-ai/wp-doorman-ai "$t/plugin" sha256
-		clone_repo drmn-ai/doorman-server "$t/server" sha1
+		clone_repo drmn-ai/drmn-ai-wordpress "$t/plugin" sha256
+		clone_repo drmn-ai/drmn-ai-server "$t/server" sha1
 	) 2>/dev/null
 }
 fixture() { # fixture <number> <head-ref> <files...>
@@ -88,7 +88,7 @@ if cmp -s "$t/plugin/assets/widget.js" "$t/server/public/assets/widget.js"; then
 fi
 check "widget: plugin's newer widget opens a server pull request" 0 "pull request (dry run)" \
 	"$here/widget.sh" to-server "$t/plugin" "$t/server"
-git -C "$t/remotes/drmn-ai/doorman-server.git" update-ref refs/heads/main refs/heads/sync/widget-from-plugin
+git -C "$t/remotes/drmn-ai/drmn-ai-server.git" update-ref refs/heads/main refs/heads/sync/widget-from-plugin
 fresh
 check "widget: after that merge, nothing syncs back" 0 "already the same" \
 	"$here/widget.sh" to-plugin "$t/plugin" "$t/server"
@@ -99,7 +99,7 @@ fresh
 check "port: a plugin change becomes a server pull request" 0 "ported, pull request" \
 	env FAKE_CLAUDE=ts PORT_FIXTURE_DIR="$(fixture 101 claude/reply-rule src/Core/ChatBrain.php)" \
 	"$here/port.sh" to-server 101 "$t/plugin" "$t/server"
-branch_exists doorman-server port/plugin-pr-101 && echo "     pushed port/plugin-pr-101"
+branch_exists drmn-ai-server port/plugin-pr-101 && echo "     pushed port/plugin-pr-101"
 fresh
 check "port: the same pull request isn't ported twice" 0 "already exists" \
 	env FAKE_CLAUDE=ts PORT_FIXTURE_DIR="$(fixture 101 claude/reply-rule src/Core/ChatBrain.php)" \
@@ -108,7 +108,7 @@ fresh
 check "port: PHP headed for the public server is held back" 1 "PHP from the private plugin" \
 	env FAKE_CLAUDE=php PORT_FIXTURE_DIR="$(fixture 102 claude/x src/Core/ChatBrain.php)" \
 	"$here/port.sh" to-server 102 "$t/plugin" "$t/server"
-branch_exists doorman-server port/plugin-pr-102 && echo "     FAIL: port/plugin-pr-102 was pushed"
+branch_exists drmn-ai-server port/plugin-pr-102 && echo "     FAIL: port/plugin-pr-102 was pushed"
 fresh
 check "port: something that looks like a key is held back" 1 "looks like a key" \
 	env FAKE_CLAUDE=key PORT_FIXTURE_DIR="$(fixture 103 claude/x src/Core/ChatBrain.php)" \
@@ -131,9 +131,9 @@ fresh
 check "port: a change from someone who hasn't signed the contributor agreement is held" 0 "hasn't signed the contributor agreement" \
 	env FAKE_CLAUDE=ts PORT_FIXTURE_DIR="$(unsigned_fixture 108 src/Core/ChatBrain.php)" \
 	"$here/port.sh" to-server 108 "$t/plugin" "$t/server"
-branch_exists doorman-server port/plugin-pr-108 && echo "     FAIL: port/plugin-pr-108 was pushed"
+branch_exists drmn-ai-server port/plugin-pr-108 && echo "     FAIL: port/plugin-pr-108 was pushed"
 echo '[{"number": 108, "merged_at": "x", "labels": [{"name": "cla-hold"}]}]' >"$held_list"
-echo '[{"filename": "assets/widget.js"}]' >"$FAKE_GH/repos_drmn-ai_wp-doorman-ai_pulls_108_files.json"
+echo '[{"filename": "assets/widget.js"}]' >"$FAKE_GH/repos_drmn-ai_drmn-ai-wordpress_pulls_108_files.json"
 check "widget: a held widget change waits for the signature" 0 "Widget files not synced: #108" \
 	"$here/widget.sh" to-server "$t/plugin" "$t/server"
 echo '[]' >"$held_list"
@@ -141,7 +141,7 @@ fresh
 check "port: a server change becomes a plugin pull request" 0 "ported, pull request" \
 	env FAKE_CLAUDE=phpport PORT_FIXTURE_DIR="$(fixture 7 feature/x src/core/brain.ts)" \
 	"$here/port.sh" to-plugin 7 "$t/plugin" "$t/server"
-branch_exists wp-doorman-ai port/server-pr-7 && echo "     pushed port/server-pr-7"
+branch_exists drmn-ai-wordpress port/server-pr-7 && echo "     pushed port/server-pr-7"
 
 echo "$pass passed, $fail failed"
 rm -rf "$t"
