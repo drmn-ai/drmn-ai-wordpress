@@ -563,12 +563,12 @@ final class ProviderHealth {
 	}
 
 	/**
-	 * What an OpenAI client secret request checks besides the key: the model and the voice. A result counts
-	 * only for the model and voice it was asked with.
+	 * What an OpenAI client secret request checks besides the key: the model and the voice, exactly as they are
+	 * sent (with defaults applied, case kept). A result counts only for the model and voice it was asked with.
 	 */
 	private static function openaiMark( string $model, string $voice ): string {
 		$session = Voice::openaiSession( array( 'voice_model' => $model, 'voice_name' => $voice ) );
-		return '|' . strtolower( (string) $session['model'] ) . '|' . strtolower( (string) $session['audio']['output']['voice'] );
+		return '|' . (string) $session['model'] . '|' . (string) $session['audio']['output']['voice'];
 	}
 
 	/**

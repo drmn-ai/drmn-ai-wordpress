@@ -49,6 +49,7 @@ $mark->setAccessible( true );
 check( $mark->invoke( null, 'gpt-realtime-2.1', 'marin' ) !== $mark->invoke( null, 'gpt-realtime-bad', 'marin' ), 'an OpenAI secret result is tied to its model' );
 check( $mark->invoke( null, 'gpt-realtime-2.1', 'marin' ) !== $mark->invoke( null, 'gpt-realtime-2.1', 'cedar' ), 'an OpenAI secret result is tied to its voice' );
 check( $mark->invoke( null, '', '' ) === $mark->invoke( null, Voice::DEFAULT_OPENAI_MODEL, Voice::DEFAULT_OPENAI_VOICE ), 'an empty model or voice means the default one' );
+check( $mark->invoke( null, 'gpt-realtime-2.1', 'marin' ) !== $mark->invoke( null, 'GPT-Realtime-2.1', 'Marin' ), 'a change of case is a different model and voice, as sent' );
 
 $retires = new ReflectionMethod( ProviderHealth::class, 'voiceOutageRetiresWithoutChat' );
 $retires->setAccessible( true );
