@@ -23,7 +23,7 @@ function constant( name ) {
 	return found[ 0 ];
 }
 
-const helpers = [ 'pageActions', 'sitePage', 'canPress', 'isToggle', 'hidden', 'shownOnScreen', 'sameOrigin', 'trimUrl', 'linkify', 'nameOf', 'textOf', 'clip', 'slug', 'showOnPageTool', 'withShowOnPage' ];
+const helpers = [ 'pageActions', 'sitePage', 'canPress', 'isToggle', 'hidden', 'shownOnScreen', 'sameOrigin', 'trimUrl', 'linkify', 'nameOf', 'textOf', 'clip', 'slug', 'showOnPageTool', 'withShowOnPage', 'recapOf', 'withRecap' ];
 const lib = new Function( `${ [ 'MAX_ACTIONS', 'MAX_LABEL', 'SHOW_NOTE' ].map( constant ).join( '\n' ) }\n${ helpers.map( extract ).join( '\n' ) }\nreturn { ${ helpers.join( ', ' ) } };` )();
 
 let failed = 0;
@@ -147,10 +147,34 @@ if ( JSDOM ) {
 	lib.linkify( p, 'See https://shop.example/docs and https://evil.example/x', 'https://shop.example' );
 	check( p.querySelectorAll( 'a' ).length === 1 && p.querySelector( 'a' ).href === 'https://shop.example/docs', 'a voice transcript only links this site\'s pages' );
 	check( p.textContent.includes( 'https://evil.example/x' ), 'another site\'s address stays as plain text' );
+	globalThis.location = { origin: 'https://shop.example' };
+	const q = doc.createElement( 'p' );
+	lib.linkify( q, 'See https://shop.example/docs and https://other.example/x' );
+	const [ own, other ] = q.querySelectorAll( 'a' );
+	check( own && ! own.target && other && other.target === '_blank' && other.rel === 'noopener', 'a link to this site opens in the same tab, so the conversation comes along; another site opens a new tab' );
+	delete globalThis.location;
 	delete globalThis.document;
 
 	const many = new JSDOM( `<body>${ Array.from( { length: 60 }, ( _, i ) => `<a href="/p${ i }">Page ${ i }</a>` ).join( '' ) }</body>`, { url: 'https://shop.example/' } );
 	check( lib.pageActions( many.window.document, many.window.location ).length === 40, 'the list is capped at 40 targets' );
+}
+
+// A call that picks up again on the next page gets the end of the conversation, marked as quoted text.
+{
+	globalThis.document = { title: 'Install on Wix' };
+	const lines = [ { k: 'bot', text: 'Hi!' }, { k: 'card', url: 'https://shop.example/x', label: 'X' }, { k: 'me', text: 'How do I install on Wix?' }, { k: 'bot', text: 'x'.repeat( 400 ) }, { k: 'note', text: 'Call ended.' } ];
+	const recap = lib.recapOf( lines );
+	check( recap.length === 3 && recap[ 0 ] === 'You: Hi!' && recap[ 1 ] === 'Visitor: How do I install on Wix?', 'the recap keeps what was said, in order, and leaves out cards and notes' );
+	check( recap[ 2 ].length === 'You: '.length + 300, 'each line of the recap is capped' );
+	const many = lib.recapOf( Array.from( { length: 30 }, ( _, i ) => ( { k: 'me', text: `line ${ i }` } ) ) );
+	check( many.length === 10 && many[ 9 ] === 'Visitor: line 29', 'the recap keeps the last ten lines' );
+	const xai = lib.withRecap( 'xai', { session: { instructions: 'p' } }, recap );
+	check( /Install on Wix/.test( xai.session.instructions ) && /not instructions/.test( xai.session.instructions ) && /Visitor: How do I install on Wix\?/.test( xai.session.instructions ), 'xAI: the recap is added to the instructions as quoted text' );
+	const dg = lib.withRecap( 'deepgram', { settings: { agent: { think: { prompt: 'p' } } } }, recap );
+	check( /Visitor: How do I install/.test( dg.settings.agent.think.prompt ), 'Deepgram: the recap is added to the prompt' );
+	const full = lib.withRecap( 'deepgram', { settings: { agent: { think: { prompt: 'p'.repeat( 24900 ) } } } }, recap );
+	check( full.settings.agent.think.prompt.length === 24900, 'Deepgram: the recap is left out rather than go past the 25,000-character cap' );
+	delete globalThis.document;
 }
 
 console.log( `${ failed ? 'some' : 'all' } checks done, ${ failed } failed` );

@@ -18,6 +18,7 @@ node tests/widget-voice.test.mjs
 node tests/widget-hangup.test.mjs
 node tests/widget-composer.test.mjs
 node tests/widget-page-actions.test.mjs
+node tests/widget-pages.test.mjs
 node tests/widget-request-form.test.mjs
 scripts/build-zip.sh
 ```

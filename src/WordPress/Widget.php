@@ -60,6 +60,7 @@ final class Widget {
 						'talk'       => __( 'Talk', 'doorman-ai' ),
 						'stop'       => __( 'End call', 'doorman-ai' ),
 						'connecting' => __( 'Connecting…', 'doorman-ai' ),
+						'resume'     => __( 'Continue the call', 'doorman-ai' ),
 						'listening'  => __( 'Listening. Go ahead.', 'doorman-ai' ),
 						'mic'        => __( 'Allow the microphone to talk with the assistant.', 'doorman-ai' ),
 						'mute'       => __( 'Mute', 'doorman-ai' ),

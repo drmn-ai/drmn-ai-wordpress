@@ -181,6 +181,7 @@ node tests/widget-voice.test.mjs  # xAI and Deepgram voice protocol helpers
 node tests/widget-hangup.test.mjs # ending a voice call after the goodbye
 node tests/widget-composer.test.mjs # composer layout while a voice call is up
 node tests/widget-page-actions.test.mjs # what the assistant can show on the page (page checks need jsdom)
+node tests/widget-pages.test.mjs # opening another page in the same tab and keeping the conversation (needs jsdom)
 ```
 
 `php tests/wordpress/run.php /path/to/wordpress` runs the database tests against a throwaway WordPress with Doorman.ai active. `tests/e2e/` and `tests/woocommerce/orders.php` need that kind of site too. See [docs/TESTING.md](docs/TESTING.md).
