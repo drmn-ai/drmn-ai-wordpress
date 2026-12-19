@@ -98,6 +98,8 @@ Theme demo pages with placeholder text (lorem ipsum) and empty pages are always 
 | Voice region | Global | Which Deepgram Voice Agent socket the browser opens. The token is still minted at `https://api.deepgram.com/v1/auth/grant`. |
 | Custom model address | empty | Under **Advanced** on Voice Calls. Optional OpenAI-compatible chat completions URL. Leave empty to use the managed model. Deepgram calls the address without your chat API key, so use a managed model when the address needs that key. A Deepgram think provider ignores this address. The section opens on its own when an address is already saved. |
 
+Before going back to a plugin version without OpenAI and Gemini voice, set **Voice provider** back to xAI or Deepgram, or turn voice off. Older versions read an unknown voice provider as xAI. After switching to OpenAI or Gemini, a page that was already open still runs the old widget until it is reloaded, so its next call can fail once.
+
 **Deepgram regions.** The browser opens one of these Voice Agent sockets. The token is still minted at `https://api.deepgram.com/v1/auth/grant`.
 
 | Region | WebSocket |
