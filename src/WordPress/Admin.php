@@ -119,7 +119,9 @@ final class Admin {
 		$out['business']    = isset( $input['business'] ) ? mb_substr( sanitize_textarea_field( (string) $input['business'] ), 0, KnowledgeRules::MAX_FACTS ) : '';
 		$out['skip_pages']  = isset( $input['skip_pages'] ) ? mb_substr( sanitize_textarea_field( (string) $input['skip_pages'] ), 0, 8000 ) : '';
 		$out['pages_scope'] = KnowledgeRules::scope( (string) ( $input['pages_scope'] ?? $old['pages_scope'] ?? 'all' ) );
-		foreach ( array( 'agents_enabled', 'signin_enabled', 'chat_enabled', 'voice_enabled', 'ask_link_text', 'requests_enabled', 'alerts_enabled', 'alerts_all_admins' ) as $field ) {
+		$out['invite_text']  = Plugin::inviteText( sanitize_text_field( (string) ( $input['invite_text'] ?? '' ) ) );
+		$out['invite_delay'] = Plugin::inviteDelay( $input['invite_delay'] ?? Plugin::defaults()['invite_delay'] );
+		foreach ( array( 'agents_enabled', 'signin_enabled', 'chat_enabled', 'voice_enabled', 'ask_link_text', 'invite_enabled', 'requests_enabled', 'alerts_enabled', 'alerts_all_admins' ) as $field ) {
 			$out[ $field ] = empty( $input[ $field ] ) ? 0 : 1;
 		}
 		$out['color']         = sanitize_hex_color( (string) ( $input['color'] ?? '' ) ) ?: Plugin::defaults()['color'];
@@ -331,6 +333,9 @@ final class Admin {
 			),
 			__( 'Move it away from other chat bubbles, such as WhatsApp or live chat.', 'doorman-ai' )
 		);
+		$this->checkbox( 'invite_enabled', __( 'Invite', 'doorman-ai' ), __( 'Show a short invite next to the chat button a few seconds after a visitor arrives, once per visit', 'doorman-ai' ) );
+		$this->text( 'invite_text', __( 'Invite text', 'doorman-ai' ), __( 'One short line, up to 160 characters. Empty uses "Hi! Questions about your site name? I can help." A tap on it opens the chat.', 'doorman-ai' ) );
+		$this->number( 'invite_delay', __( 'Invite delay', 'doorman-ai' ), __( 'Seconds after the page opens, from 0 to 120.', 'doorman-ai' ) );
 		$this->checkbox( 'ask_link_text', __( 'Chat links', 'doorman-ai' ), __( 'When a #doorman-chat link has no question of its own, send its text as the visitor\'s first question. To give a link its own question, end it with #doorman-chat= and the question.', 'doorman-ai' ) );
 		echo '</table></div>';
 
