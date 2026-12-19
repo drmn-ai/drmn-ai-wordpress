@@ -174,8 +174,12 @@ function setup( session ) {
 	check( env.lines().includes( 'me: No, that is all. Bye! Thanks.' ), 'Gemini: a late transcript joins the visitor\'s line' );
 	await sleep( 2500 );
 	check( env.live(), 'Gemini: the goodbye plays out before the line closes' );
+	// Another late piece, after the goodbye's turn ended: the hang-up waits a little longer but still comes.
+	ws.emit( { serverContent: { inputTranscription: { text: 'Take care.' } } } );
 	await sleep( 1500 );
-	check( ! env.live() && ws.closed, 'Gemini: the call ends a few seconds after the goodbye' );
+	check( env.live(), 'Gemini: a transcript after the goodbye holds the hang-up a moment' );
+	await sleep( 2500 );
+	check( ! env.live() && ws.closed, 'Gemini: the call ends a few seconds after the goodbye, even with a late transcript' );
 
 	await env.type( 'And returns?' );
 	const lastChat = env.posts.filter( ( p ) => p.url === REST + 'chat' ).pop();
@@ -187,6 +191,37 @@ function setup( session ) {
 	check( !! spoken && spoken.spoken === true && !! typedInCall && ! ( 'spoken' in typedInCall ), 'Gemini: spoken lines are marked as spoken, and lines typed during the call are not' );
 	check( sent[ sent.length - 1 ] === 'user: And returns?', 'Gemini: the new question comes last' );
 	console.log( '      chat: ' + env.lines().join( ' | ' ) );
+}
+
+// Gemini: the visitor says something new after the goodbye, and the doorman answers it: the call stays open.
+{
+	const env = setup( {
+		provider: 'gemini',
+		url: 'wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContentConstrained?access_token=auth_tokens%2Fdef',
+		max_seconds: 300,
+		input_rate: 16000,
+		sample_rate: 24000,
+		setup: { model: 'models/gemini-3.8-live', generationConfig: { responseModalities: [ 'AUDIO' ] } },
+		session: { instructions: 'Answer for the shop.', tools: [] },
+	} );
+	env.root.querySelector( '.launch' ).click();
+	env.root.querySelector( '.talk' ).click();
+	await sleep( 60 );
+	const ws = env.sockets[ 0 ];
+	ws.emit( { setupComplete: {} } );
+	ws.emit( { serverContent: { inputTranscription: { text: 'Thanks, bye.' } } } );
+	ws.emit( { toolCall: { functionCalls: [ { id: 'g1', name: 'end_call', args: {} } ] } } );
+	await sleep( 10 );
+	ws.emit( { serverContent: { outputTranscription: { text: 'Goodbye!' } } } );
+	ws.emit( { serverContent: { turnComplete: true } } );
+	await sleep( 1000 );
+	ws.emit( { serverContent: { inputTranscription: { text: 'Wait, one more question.' } } } );
+	ws.emit( { serverContent: { outputTranscription: { text: 'Sure, go ahead.' } } } );
+	ws.emit( { serverContent: { turnComplete: true } } );
+	await sleep( 4000 );
+	check( env.live(), 'Gemini: new words after the goodbye, answered by the doorman, keep the call open' );
+	env.root.querySelector( '.talk' ).click();
+	await sleep( 20 );
 }
 
 // ------------------------------------------------------------------ OpenAI Realtime over WebRTC
