@@ -19,6 +19,7 @@ node tests/widget-hangup.test.mjs
 node tests/widget-composer.test.mjs
 node tests/widget-page-actions.test.mjs
 node tests/widget-request-form.test.mjs
+node tests/widget-invite.test.mjs
 scripts/build-zip.sh
 ```
 

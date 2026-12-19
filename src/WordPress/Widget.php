@@ -36,6 +36,7 @@ final class Widget {
 		// The saved place, unless a theme moves it on this page. Unknown values stay bottom-right.
 		$position = Plugin::widgetPosition( (string) $this->plugin->setting( 'widget_position' ) );
 		$position = Plugin::widgetPosition( (string) apply_filters( 'doorman_ai_widget_position', $position ) );
+		$invite_text = Plugin::inviteText( (string) $this->plugin->setting( 'invite_text' ) );
 		$config = array(
 					'rest'     => esc_url_raw( rest_url( Plugin::NAMESPACE . '/' ) ),
 					'worklet'  => $base . 'mic-worklet.js?ver=' . DOORMAN_AI_VERSION,
@@ -47,6 +48,11 @@ final class Widget {
 					'nonce'    => wp_create_nonce( 'wp_rest' ),
 					'booking'  => \DoormanAi\Core\VisitorRequest::bookingUrl( (string) $this->plugin->setting( 'booking_url' ) ),
 					'requestHint' => mb_substr( trim( (string) $this->plugin->setting( 'requests_ask' ) ), 0, 200 ),
+					'invite'   => $this->plugin->setting( 'invite_enabled' ) ? array(
+						/* translators: %s: site name */
+						'text'  => '' !== $invite_text ? $invite_text : Plugin::inviteText( sprintf( __( 'Hi! Questions about %s? I can help.', 'doorman-ai' ), $this->plugin->siteName() ) ),
+						'delay' => Plugin::inviteDelay( $this->plugin->setting( 'invite_delay' ) ),
+					) : null,
 					'text'     => array(
 						/* translators: %s: site name */
 						'title'      => '' !== $name ? $name : sprintf( __( '%s assistant', 'doorman-ai' ), $this->plugin->siteName() ),
@@ -55,6 +61,7 @@ final class Widget {
 						'greeting'   => '' !== $greeting ? $greeting : sprintf( __( 'Hi! Ask me anything about %s.', 'doorman-ai' ), $this->plugin->siteName() ),
 						'open'       => __( 'Open the assistant', 'doorman-ai' ),
 						'close'      => __( 'Close', 'doorman-ai' ),
+						'dismiss'    => __( 'Hide this message', 'doorman-ai' ),
 						'input'      => __( 'Type your question', 'doorman-ai' ),
 						'send'       => __( 'Send', 'doorman-ai' ),
 						'talk'       => __( 'Talk', 'doorman-ai' ),
