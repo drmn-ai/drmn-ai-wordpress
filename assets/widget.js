@@ -16,10 +16,10 @@
 	const MAX_LABEL = 100;
 	const POSITIONS = [ 'bottom-right', 'bottom-left', 'bottom-center', 'middle-right', 'middle-left' ];
 	// The invite bubble: how long its text may be, the longest wait before it shows, and the
-	// sessionStorage key that keeps it to once per visit.
+	// sessionStorage key that keeps it to once per visit, one per site (two sites can share an origin).
 	const INVITE_MAX = 160;
 	const INVITE_MAX_DELAY = 120;
-	const INVITE_KEY = 'doorman-ai-invite';
+	const INVITE_KEY = 'doorman-ai-invite:' + ( cfg.rest || '' );
 	const position = POSITIONS.indexOf( cfg.position ) === -1 ? 'bottom-right' : cfg.position;
 
 	const css = `
@@ -1509,7 +1509,8 @@ form svg { width: 18px; height: 18px; }
 		if ( ! value || typeof value !== 'object' || typeof value.text !== 'string' ) {
 			return null;
 		}
-		const text = value.text.replace( /\s+/g, ' ' ).trim().slice( 0, INVITE_MAX );
+		// Array.from counts characters, not UTF-16 units, so an emoji is never cut in half.
+		const text = Array.from( value.text.replace( /\s+/g, ' ' ).trim() ).slice( 0, INVITE_MAX ).join( '' );
 		if ( ! text ) {
 			return null;
 		}

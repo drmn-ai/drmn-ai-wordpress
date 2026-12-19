@@ -32,6 +32,8 @@ check( inviteSettings( { text: 'Hi' } ).delay === 5, 'the delay is 5 seconds unl
 check( inviteSettings( { text: 'Hi', delay: 'soon' } ).delay === 5, 'a delay that is not a number is 5 seconds' );
 check( inviteSettings( { text: 'Hi', delay: -3 } ).delay === 0, 'a negative delay is 0' );
 check( inviteSettings( { text: 'Hi', delay: 999 } ).delay === 120, 'the delay is at most 120 seconds' );
+check( inviteSettings( { text: '😀'.repeat( 200 ) } ).text === '😀'.repeat( 160 ), 'the cut counts characters, so emoji are kept whole' );
+check( Array.from( inviteSettings( { text: 'a'.repeat( 159 ) + '😀!' } ).text ).pop() === '😀', 'an emoji at the cut is never split' );
 
 let JSDOM = null;
 try {
@@ -43,14 +45,19 @@ try {
 const wait = ( ms ) => new Promise( ( resolve ) => setTimeout( resolve, ms ) );
 
 // Loads the widget on a fresh page. seen: this visit already had the invite.
-function page( invite, { seen = false, hash = '', position = 'bottom-right' } = {} ) {
+function page( invite, { seen = false, hash = '', position = 'bottom-right', rest = 'https://shop.example/wp-json/doorman-ai/v1/', storage = null } = {} ) {
 	const dom = new JSDOM( '<!doctype html><html><body><p>Hello</p></body></html>', { url: `https://shop.example/${ hash }`, runScripts: 'outside-only', pretendToBeVisual: true } );
 	const win = dom.window;
+	if ( storage ) {
+		for ( const [ k, v ] of Object.entries( storage ) ) {
+			win.sessionStorage.setItem( k, v );
+		}
+	}
 	if ( seen ) {
-		win.sessionStorage.setItem( 'doorman-ai-invite', '1' );
+		win.sessionStorage.setItem( `doorman-ai-invite:${ rest }`, '1' );
 	}
 	win.DoormanAi = {
-		rest: 'https://shop.example/wp-json/doorman-ai/v1/',
+		rest,
 		chat: true,
 		voice: false,
 		position,
@@ -71,7 +78,7 @@ if ( JSDOM ) {
 	await wait( 120 );
 	check( showing( a ), 'the invite shows after its delay' );
 	check( a.bubble.querySelector( '.say' ).textContent === 'Looking for something? I can show you around.', 'the invite shows the site\'s line' );
-	check( a.win.sessionStorage.getItem( 'doorman-ai-invite' ) === '1', 'the visit is marked, so the next page does not show it again' );
+	check( a.win.sessionStorage.getItem( 'doorman-ai-invite:https://shop.example/wp-json/doorman-ai/v1/' ) === '1', 'the visit is marked, so the next page does not show it again' );
 	check( a.bubble.querySelector( '.nope' ).getAttribute( 'aria-label' ) === 'Hide this message', 'the close button says what it does' );
 	a.bubble.querySelector( '.say' ).click();
 	check( a.wrap.classList.contains( 'open' ), 'a tap on the invite opens the chat' );
@@ -90,7 +97,7 @@ if ( JSDOM ) {
 	d.launch.click();
 	await wait( 160 );
 	check( ! showing( d ), 'no invite once the visitor opened the chat themselves' );
-	check( d.win.sessionStorage.getItem( 'doorman-ai-invite' ) === '1', 'opening the chat counts as the visit\'s invite' );
+	check( d.win.sessionStorage.getItem( 'doorman-ai-invite:https://shop.example/wp-json/doorman-ai/v1/' ) === '1', 'opening the chat counts as the visit\'s invite' );
 
 	const e = page( { text: 'Hi!', delay: 0.05 } );
 	await wait( 120 );
@@ -102,6 +109,10 @@ if ( JSDOM ) {
 	const f = page( { text: 'Hi!', delay: 0.05 }, { hash: '#doorman-chat' } );
 	await wait( 120 );
 	check( ! showing( f ), 'no invite when the page opened the chat from a #doorman-chat link' );
+
+	const other = page( { text: 'Hi!', delay: 0.05 }, { rest: 'https://shop.example/blog/wp-json/doorman-ai/v1/', storage: { 'doorman-ai-invite:https://shop.example/wp-json/doorman-ai/v1/': '1' } } );
+	await wait( 120 );
+	check( showing( other ), 'another site on the same address still shows its own invite' );
 
 	const g = page( { text: 'Hi!', delay: 0.05 }, { position: 'bottom-left' } );
 	await wait( 120 );
