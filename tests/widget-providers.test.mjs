@@ -128,22 +128,15 @@ check( source.includes( "pc.createDataChannel( 'oai-events' )" ), 'OpenAI events
 check( source.includes( "'Content-Type': 'application/sdp'" ), 'the SDP offer is posted as application/sdp' );
 check( source.includes( "mimeType: 'audio/pcm;rate=' + rate" ), 'Gemini audio names its rate' );
 
-console.log( `${ failed ? failed + ' failed' : 'checks passed' }` );
-process.exit( failed ? 1 : 0 );
-
 // Deepgram's prompt limit counts characters the way the plugin's mb_strlen does: an emoji is one, not two.
 {
 	const promptFits = load( [], [ 'promptFits' ], 'promptFits' );
 	const emoji = String.fromCodePoint( 0x1F600 );
-	const results = [
-		[ promptFits( 'a'.repeat( 25000 ) ), 'a prompt of 25,000 characters fits' ],
-		[ ! promptFits( 'a'.repeat( 25001 ) ), 'one more character does not' ],
-		[ promptFits( 'a'.repeat( 20000 ) + emoji.repeat( 5000 ) ), '5,000 emoji count as 5,000 characters, as in PHP' ],
-		[ ! promptFits( 'a'.repeat( 20000 ) + emoji.repeat( 5001 ) ), 'and one more emoji is over' ],
-	];
-	let failed = 0;
-	for ( const [ ok, label ] of results ) {
-		if ( ! ok ) { failed++; console.log( 'FAIL ' + label ); }
-	}
-	if ( failed ) { process.exit( 1 ); }
+	check( promptFits( 'a'.repeat( 25000 ) ), 'a prompt of 25,000 characters fits' );
+	check( ! promptFits( 'a'.repeat( 25001 ) ), 'one more character does not' );
+	check( promptFits( 'a'.repeat( 20000 ) + emoji.repeat( 5000 ) ), '5,000 emoji count as 5,000 characters, as in PHP' );
+	check( ! promptFits( 'a'.repeat( 20000 ) + emoji.repeat( 5001 ) ), 'and one more emoji is over' );
 }
+
+console.log( `${ failed ? failed + ' failed' : 'checks passed' }` );
+process.exit( failed ? 1 : 0 );
