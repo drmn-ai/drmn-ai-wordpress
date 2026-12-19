@@ -439,24 +439,45 @@ final class ProviderHealth {
 	 *
 	 * @return string|null The token, or null when the provider didn't give one.
 	 */
-	public function voiceToken(): ?string {
-		if ( Voice::PROVIDER_DEEPGRAM === $this->plugin->voiceProvider() ) {
+	/**
+	 * A short-lived credential for the widget's call. `$args` is the call as Voice::clientConfig takes it:
+	 * OpenAI's client secret carries the session, and Gemini's token lasts as long as the call.
+	 *
+	 * @param array<string,mixed> $args
+	 */
+	public function voiceToken( array $args = array() ): ?string {
+		$provider = $this->plugin->voiceProvider();
+		if ( Voice::PROVIDER_DEEPGRAM === $provider ) {
 			return $this->deepgramToken();
 		}
 		$identity = $this->actingVoiceIdentity();
-		$base     = rtrim( (string) $this->plugin->setting( 'base_url' ), '/' );
-		$response = $this->plugin->http()->postJson(
-			$base . '/realtime/client_secrets',
-			array( 'Authorization' => 'Bearer ' . $this->plugin->setting( 'api_key' ) ),
-			array( 'expires_after' => array( 'seconds' => 120 ) ),
-			15
-		);
-		$token = Voice::xaiToken( is_array( $response ) ? $response : null );
+		$key      = $this->plugin->voiceKey();
+		if ( Voice::PROVIDER_OPENAI === $provider ) {
+			$request  = Voice::openaiSecretRequest( $key, Voice::openaiSession( $args + array( 'voice_model' => $this->plugin->voiceModel(), 'voice_name' => $this->plugin->voiceName() ) ) );
+			$response = $this->plugin->http()->postJson( $request['url'], $request['headers'], $request['body'], 15 );
+			$token    = Voice::xaiToken( is_array( $response ) ? $response : null );
+			$host     = Voice::HOSTS[ Voice::PROVIDER_OPENAI ];
+		} elseif ( Voice::PROVIDER_GEMINI === $provider ) {
+			$request  = Voice::geminiTokenRequest( $key, 60 * max( 1, (int) ( $args['max_minutes'] ?? $this->plugin->setting( 'voice_minutes' ) ) ), time() );
+			$response = $this->plugin->http()->postJson( $request['url'], $request['headers'], $request['body'], 15 );
+			$token    = Voice::geminiToken( is_array( $response ) ? $response : null );
+			$host     = Voice::HOSTS[ Voice::PROVIDER_GEMINI ];
+		} else {
+			$base     = rtrim( (string) $this->plugin->setting( 'base_url' ), '/' );
+			$response = $this->plugin->http()->postJson(
+				$base . '/realtime/client_secrets',
+				array( 'Authorization' => 'Bearer ' . $key ),
+				array( 'expires_after' => array( 'seconds' => 120 ) ),
+				15
+			);
+			$token = Voice::xaiToken( is_array( $response ) ? $response : null );
+			$host  = (string) wp_parse_url( $base, PHP_URL_HOST );
+		}
 		if ( ! self::voiceResultApplies( $identity, $this->voiceResultIdentity() ) ) {
 			return $token;
 		}
 		if ( null === $token ) {
-			$this->failed( new ProviderError( is_array( $response ) ? ( $response['status'] ?? null ) : null, is_array( $response ) ? (string) ( $response['body'] ?? '' ) : '', (string) wp_parse_url( $base, PHP_URL_HOST ) ), 'voice' );
+			$this->failed( new ProviderError( is_array( $response ) ? ( $response['status'] ?? null ) : null, is_array( $response ) ? (string) ( $response['body'] ?? '' ) : '', $host ), 'voice' );
 			return null;
 		}
 		$this->succeeded( 'voice' );
@@ -510,8 +531,12 @@ final class ProviderHealth {
 		if ( Voice::PROVIDER_DEEPGRAM === $provider ) {
 			return self::voiceIdentity( $provider, $enabled, (string) $this->plugin->setting( 'deepgram_api_key' ) );
 		}
-		$host = (string) wp_parse_url( (string) $this->plugin->setting( 'base_url' ), PHP_URL_HOST );
-		return self::voiceIdentity( $provider, $enabled, (string) $this->plugin->setting( 'api_key' ), $host );
+		return self::voiceIdentity( $provider, $enabled, $this->plugin->voiceKey(), self::voiceHost( $provider, (string) wp_parse_url( (string) $this->plugin->setting( 'base_url' ), PHP_URL_HOST ) ) );
+	}
+
+	/** Where a speech-to-speech provider's token comes from: xAI keeps the chat host, the others their own. */
+	private static function voiceHost( string $provider, string $chatHost ): string {
+		return Voice::PROVIDER_XAI === $provider ? $chatHost : ( Voice::HOSTS[ $provider ] ?? $chatHost );
 	}
 
 	/** The voice configuration saved now, read past this request's settings cache. */
@@ -529,7 +554,13 @@ final class ProviderHealth {
 		}
 		$secret = null !== Plugin::apiKeyConstant() ? (string) constant( Plugin::apiKeyConstant() ) : (string) ( $settings['api_key'] ?? '' );
 		$host   = (string) wp_parse_url( (string) ( $settings['base_url'] ?? '' ), PHP_URL_HOST );
-		return self::voiceIdentity( $provider, $enabled, $secret, $host );
+		$own    = '';
+		if ( Voice::PROVIDER_OPENAI === $provider ) {
+			$own = defined( Voice::OPENAI_KEY_CONSTANT ) ? (string) constant( Voice::OPENAI_KEY_CONSTANT ) : (string) ( $settings['openai_api_key'] ?? '' );
+		} elseif ( Voice::PROVIDER_GEMINI === $provider ) {
+			$own = defined( Voice::GEMINI_KEY_CONSTANT ) ? (string) constant( Voice::GEMINI_KEY_CONSTANT ) : (string) ( $settings['gemini_api_key'] ?? '' );
+		}
+		return self::voiceIdentity( $provider, $enabled, Voice::realtimeKey( $provider, $host, $secret, $own ), self::voiceHost( $provider, $host ) );
 	}
 
 	/** Identifies a voice configuration. The secret is hashed and is not recoverable from the result. */
@@ -765,13 +796,19 @@ final class ProviderHealth {
 	 * @param list<string> $caps
 	 */
 	private static function isolatesProvider( string $voiceProvider, string $cap, string $host, array $caps ): bool {
-		if ( Voice::PROVIDER_DEEPGRAM !== $voiceProvider ) {
+		// xAI voice shares the chat key and host. Deepgram, OpenAI and Gemini voice answer on their own host.
+		$voice_host = match ( Voice::provider( $voiceProvider ) ) {
+			Voice::PROVIDER_DEEPGRAM => 'api.deepgram.com',
+			Voice::PROVIDER_OPENAI, Voice::PROVIDER_GEMINI => Voice::HOSTS[ Voice::provider( $voiceProvider ) ],
+			default => '',
+		};
+		if ( '' === $voice_host ) {
 			return false;
 		}
-		if ( 'voice' === $cap && 'api.deepgram.com' !== $host && ! in_array( 'voice', $caps, true ) ) {
+		if ( 'voice' === $cap && $voice_host !== $host && ! in_array( 'voice', $caps, true ) ) {
 			return true;
 		}
-		return 'text' === $cap && 'api.deepgram.com' === $host && in_array( 'voice', $caps, true ) && ! in_array( 'text', $caps, true );
+		return 'text' === $cap && $voice_host === $host && in_array( 'voice', $caps, true ) && ! in_array( 'text', $caps, true );
 	}
 
 	/** `voice` for voice calls, `text` for everything that goes through chat. */

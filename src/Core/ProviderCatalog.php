@@ -6,7 +6,9 @@
  * and the Custom escape hatch stay in one place. A saved value that is not in the
  * list is kept: the screen selects Custom and shows the saved text.
  *
- * Chat presets follow the xAI and OpenAI docs. Deepgram think models are the managed
+ * Chat presets follow the xAI, OpenAI and Gemini model pages (checked December 18, 2026). Gemini
+ * chat uses Google's OpenAI-compatible address. OpenAI and Gemini voice models and voices follow
+ * the Realtime client secret reference and the Live API and speech generation pages. Deepgram think models are the managed
  * ids published at https://agent.deepgram.com/v1/agent/settings/think/models . Speech
  * and speak choices are the documented Voice Agent listen models and a curated set of
  * Aura-2 and Flux voices. xAI voices are the five documented realtime voices.
@@ -29,13 +31,16 @@ final class ProviderCatalog {
 
 	public const CHAT_XAI    = 'xai';
 	public const CHAT_OPENAI = 'openai';
+	public const CHAT_GEMINI = 'gemini';
 	public const CHAT_CUSTOM = 'custom';
 
 	public const XAI_BASE    = 'https://api.x.ai/v1';
 	public const OPENAI_BASE = 'https://api.openai.com/v1';
+	public const GEMINI_BASE = 'https://generativelanguage.googleapis.com/v1beta/openai';
 
 	public const XAI_CONSOLE    = 'https://console.x.ai/';
 	public const OPENAI_CONSOLE = 'https://platform.openai.com/api-keys';
+	public const GEMINI_CONSOLE = 'https://aistudio.google.com/apikey';
 
 	/**
 	 * @return array<string,array{label:string,base_url:string,console:string,console_label:string,default_model:string,models:array<string,string>}>
@@ -57,12 +62,25 @@ final class ProviderCatalog {
 				'base_url'       => self::OPENAI_BASE,
 				'console'        => self::OPENAI_CONSOLE,
 				'console_label'  => 'platform.openai.com',
-				'default_model'  => 'gpt-5.5',
+				'default_model'  => 'gpt-6.2-sol',
 				'models'         => array(
-					'gpt-5.5'      => 'gpt-5.5 — flagship',
-					'gpt-5.4'      => 'gpt-5.4 — more affordable flagship',
-					'gpt-5.4-mini' => 'gpt-5.4-mini — mini',
-					'gpt-5.2'      => 'gpt-5.2 — previous flagship',
+					'gpt-6.2-sol'   => 'gpt-6.2-sol — go-to model for everyday work',
+					'gpt-6.3-astra' => 'gpt-6.3-astra — flagship, for the hardest questions',
+					'gpt-6-luna'    => 'gpt-6-luna — for cost-sensitive, high-volume use',
+					'gpt-5.5'       => 'gpt-5.5 — previous default',
+					'gpt-5.4-mini'  => 'gpt-5.4-mini — mini',
+				),
+			),
+			self::CHAT_GEMINI => array(
+				'label'          => 'Google Gemini',
+				'base_url'       => self::GEMINI_BASE,
+				'console'        => self::GEMINI_CONSOLE,
+				'console_label'  => 'aistudio.google.com',
+				'default_model'  => 'gemini-3.8-flash',
+				'models'         => array(
+					'gemini-3.8-flash'      => 'gemini-3.8-flash — most capable Flash',
+					'gemini-3.5-flash-lite' => 'gemini-3.5-flash-lite — fastest, lowest cost',
+					'gemini-4-argon'        => 'gemini-4-argon — flagship reasoning',
 				),
 			),
 			self::CHAT_CUSTOM => array(
@@ -76,7 +94,7 @@ final class ProviderCatalog {
 		);
 	}
 
-	/** xAI, OpenAI, or custom. Comparison ignores case and a trailing slash. */
+	/** xAI, OpenAI, Gemini, or custom. Comparison ignores case and a trailing slash. */
 	public static function chatProviderId( string $baseUrl ): string {
 		$normal = self::normalizeBaseUrl( $baseUrl );
 		foreach ( self::chatProviders() as $id => $provider ) {
@@ -118,6 +136,48 @@ final class ProviderCatalog {
 		return array(
 			'grok-voice-latest' => 'grok-voice-latest — default, tracks the current voice model',
 			'grok-voice-3.0'    => 'grok-voice-3.0 — Grok Voice 3.0',
+		);
+	}
+
+	/** @return array<string,string> OpenAI Realtime models. `gpt-realtime-2.1` is the default. */
+	public static function openaiVoiceModels(): array {
+		return array(
+			'gpt-realtime-2.1'      => 'gpt-realtime-2.1 — default, reasoning with tool use',
+			'gpt-realtime-2.1-mini' => 'gpt-realtime-2.1-mini — lower cost',
+			'gpt-realtime-1.5'      => 'gpt-realtime-1.5 — audio in, audio out',
+		);
+	}
+
+	/** @return array<string,string> OpenAI Realtime voices. `marin` is the default. */
+	public static function openaiVoices(): array {
+		$out = array();
+		foreach ( array( 'marin', 'cedar', 'alloy', 'ash', 'ballad', 'coral', 'echo', 'sage', 'shimmer', 'verse' ) as $voice ) {
+			$out[ $voice ] = 'marin' === $voice ? 'marin — default' : $voice;
+		}
+		return $out;
+	}
+
+	/** @return array<string,string> Gemini Live models. `gemini-3.8-live` is the default. */
+	public static function geminiVoiceModels(): array {
+		return array(
+			'gemini-3.8-live'                   => 'gemini-3.8-live — default, low-latency voice agent',
+			'gemini-3.8-live-extended-thinking' => 'gemini-3.8-live-extended-thinking — more reasoning',
+		);
+	}
+
+	/** @return array<string,string> Gemini prebuilt voices. `Kore` is the default. */
+	public static function geminiVoices(): array {
+		return array(
+			'Kore'     => 'Kore — firm (default)',
+			'Puck'     => 'Puck — upbeat',
+			'Zephyr'   => 'Zephyr — bright',
+			'Charon'   => 'Charon — informative',
+			'Aoede'    => 'Aoede — breezy',
+			'Leda'     => 'Leda — youthful',
+			'Achird'   => 'Achird — friendly',
+			'Sulafat'  => 'Sulafat — warm',
+			'Despina'  => 'Despina — smooth',
+			'Iapetus'  => 'Iapetus — clear',
 		);
 	}
 
@@ -319,6 +379,7 @@ final class ProviderCatalog {
 			'xaiBase'         => self::XAI_BASE,
 			'chat'            => $chat,
 			'xaiVoices'       => self::pairs( self::xaiVoices() ),
+			'voiceHosts'      => Voice::HOSTS,
 			'xaiVoiceModels'  => self::pairs( self::xaiVoiceModels() ),
 			'listen'          => self::pairs( self::listenModels() ),
 			'think'           => $think,

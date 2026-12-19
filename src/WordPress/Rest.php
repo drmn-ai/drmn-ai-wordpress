@@ -446,16 +446,6 @@ final class Rest {
 			|| ! $limits->allow( 'voice_' . gmdate( 'Ymd' ), (int) $this->plugin->setting( 'daily_voice' ), DAY_IN_SECONDS ) ) {
 			return $this->fail( 429, __( 'Voice isn\'t available right now. Please use the chat instead.', 'doorman-ai' ) );
 		}
-		$health = $this->plugin->health();
-		$token  = $health->voiceToken();
-		if ( null === $token ) {
-			return $this->fail(
-				502,
-				$health->broken()
-					? __( 'Sorry, the assistant is unavailable right now. Please try again later.', 'doorman-ai' )
-					: __( 'Voice isn\'t available right now. Please use the chat instead.', 'doorman-ai' )
-			);
-		}
 		$tools = array_merge(
 			array(
 				array(
@@ -482,27 +472,34 @@ final class Rest {
 			/* translators: %s: site name */
 			$greeting = sprintf( __( 'Hi! How can I help you with %s?', 'doorman-ai' ), $this->plugin->siteName() );
 		}
-		return $this->ok(
-			Voice::clientConfig(
-				array(
-					'provider'        => $this->plugin->voiceProvider(),
-					'token'           => $token,
-					'max_minutes'     => (int) $this->plugin->setting( 'voice_minutes' ),
-					'chat_host'       => (string) wp_parse_url( (string) $this->plugin->setting( 'base_url' ), PHP_URL_HOST ),
-					'voice_model'     => (string) $this->plugin->setting( 'voice_model' ),
-					'voice_name'      => (string) $this->plugin->setting( 'voice_name' ),
-					'instructions'    => $instructions,
-					'tools'           => $tools,
-					'region'          => (string) $this->plugin->setting( 'deepgram_region' ),
-					'listen_model'    => (string) $this->plugin->setting( 'deepgram_listen_model' ),
-					'think_provider'  => (string) $this->plugin->setting( 'deepgram_think_provider' ),
-					'think_model'     => (string) $this->plugin->setting( 'deepgram_think_model' ),
-					'speak_model'     => (string) $this->plugin->setting( 'deepgram_speak_model' ),
-					'think_endpoint'  => (string) $this->plugin->setting( 'deepgram_think_endpoint' ),
-					'greeting'        => $greeting,
-				)
-			)
+		$args = array(
+			'provider'        => $this->plugin->voiceProvider(),
+			'max_minutes'     => (int) $this->plugin->setting( 'voice_minutes' ),
+			'chat_host'       => (string) wp_parse_url( (string) $this->plugin->setting( 'base_url' ), PHP_URL_HOST ),
+			'voice_model'     => $this->plugin->voiceModel(),
+			'voice_name'      => $this->plugin->voiceName(),
+			'instructions'    => $instructions,
+			'tools'           => $tools,
+			'region'          => (string) $this->plugin->setting( 'deepgram_region' ),
+			'listen_model'    => (string) $this->plugin->setting( 'deepgram_listen_model' ),
+			'think_provider'  => (string) $this->plugin->setting( 'deepgram_think_provider' ),
+			'think_model'     => (string) $this->plugin->setting( 'deepgram_think_model' ),
+			'speak_model'     => (string) $this->plugin->setting( 'deepgram_speak_model' ),
+			'think_endpoint'  => (string) $this->plugin->setting( 'deepgram_think_endpoint' ),
+			'greeting'        => $greeting,
 		);
+		$health = $this->plugin->health();
+		// OpenAI's client secret carries the session; Gemini's token lasts as long as the call.
+		$token = $health->voiceToken( $args );
+		if ( null === $token ) {
+			return $this->fail(
+				502,
+				$health->broken()
+					? __( 'Sorry, the assistant is unavailable right now. Please try again later.', 'doorman-ai' )
+					: __( 'Voice isn\'t available right now. Please use the chat instead.', 'doorman-ai' )
+			);
+		}
+		return $this->ok( Voice::clientConfig( array( 'token' => $token ) + $args ) );
 	}
 
 	/** Runs one capability tool for the voice agent (and for any widget that calls a tool directly). */

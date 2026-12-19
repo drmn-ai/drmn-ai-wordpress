@@ -177,3 +177,39 @@ check( '' === Voice::httpsUrl( 'http://api.openai.com/v1/chat/completions' ), 'a
 check( '' === Voice::httpsUrl( 'https://user:pass@api.openai.com/v1/chat/completions' ), 'a custom model address cannot carry userinfo' );
 
 check( 60 === Voice::clientConfig( array( 'provider' => 'deepgram', 'token' => 't', 'max_minutes' => 0 ) )['max_seconds'], 'a zero minute cap still ends the call after a minute' );
+
+// OpenAI and Gemini voice.
+check( Voice::PROVIDER_OPENAI === Voice::provider( ' OpenAI ' ) && Voice::PROVIDER_GEMINI === Voice::provider( 'gemini' ), 'openai and gemini are recognized' );
+check( 'chat-key' === Voice::realtimeKey( 'openai', 'api.openai.com', 'chat-key', 'own-key' ), 'OpenAI voice reuses the chat key when chat is on OpenAI' );
+check( 'own-key' === Voice::realtimeKey( 'openai', 'api.x.ai', 'chat-key', 'own-key' ), 'OpenAI voice uses its own key when chat is elsewhere' );
+check( 'chat-key' === Voice::realtimeKey( 'gemini', 'generativelanguage.googleapis.com', 'chat-key', '' ), 'Gemini voice reuses the chat key on Gemini' );
+check( '' === Voice::realtimeKey( 'xai', 'api.openai.com', 'chat-key', 'own-key' ), 'xAI voice has no key of its own' );
+check( Voice::ready( 'openai', true, 'xai-key', 'api.x.ai', '', 'oa-key' ), 'OpenAI voice is ready with its own key next to xAI chat' );
+check( ! Voice::ready( 'openai', true, 'xai-key', 'api.x.ai', 'dg-key', '' ), 'OpenAI voice is not ready without an OpenAI key' );
+check( ! Voice::ready( 'gemini', true, 'xai-key', 'api.x.ai', '', '' ), 'Gemini voice never borrows another provider\'s key' );
+
+$openai = Voice::openaiSession( array( 'instructions' => 'Be brief.', 'tools' => array( $tool ) ) );
+check( 'realtime' === $openai['type'] && 'gpt-realtime-2.1' === $openai['model'] && 'marin' === $openai['audio']['output']['voice'], 'the OpenAI session defaults to gpt-realtime-2.1 with marin' );
+check( 'gpt-transcribe' === $openai['audio']['input']['transcription']['model'] && 'server_vad' === $openai['audio']['input']['turn_detection']['type'], 'OpenAI transcribes the visitor and detects turns' );
+$secret = Voice::openaiSecretRequest( 'oa-key', $openai );
+check( 'https://api.openai.com/v1/realtime/client_secrets' === $secret['url'] && 'Bearer oa-key' === $secret['headers']['Authorization'], 'the OpenAI key goes in the header of the client secret request' );
+check( ! str_contains( (string) json_encode( $secret['body'] ), 'oa-key' ), 'the key is not in the body' );
+check( array( 'anchor' => 'created_at', 'seconds' => 120 ) === $secret['body']['expires_after'], 'the client secret lasts two minutes' );
+
+$config = Voice::clientConfig( array( 'provider' => 'openai', 'token' => 'ek_1', 'max_minutes' => 3, 'voice_model' => 'gpt-realtime-2.1-mini', 'voice_name' => 'cedar', 'instructions' => 'Be brief.', 'tools' => array( $tool ) ) );
+check( 'openai' === $config['provider'] && 'https://api.openai.com/v1/realtime/calls' === $config['url'] && 'ek_1' === $config['token'] && 180 === $config['max_seconds'], 'the widget gets the WebRTC address and the client secret' );
+check( ! isset( $config['session']['model'] ) && 'cedar' === $config['session']['audio']['output']['voice'] && 'search_site' === $config['session']['tools'][0]['name'], 'the widget\'s session has the tools and voice, but not the model' );
+
+$gemini_request = Voice::geminiTokenRequest( 'gm-key', 300, 1766102400 );
+check( 'https://generativelanguage.googleapis.com/v1beta/auth_tokens' === $gemini_request['url'] && 'gm-key' === $gemini_request['headers']['x-goog-api-key'], 'the Gemini key goes in the header of the token request' );
+check( 1 === $gemini_request['body']['uses'] && '2025-12-19T00:01:00Z' === $gemini_request['body']['newSessionExpireTime'] && '2025-12-19T00:06:00Z' === $gemini_request['body']['expireTime'], 'the Gemini token starts one session within a minute and lasts the call and a minute' );
+check( 'auth_tokens/abc' === Voice::geminiToken( array( 'status' => 200, 'body' => '{"name":"auth_tokens/abc"}' ) ), 'the token is the name field' );
+check( null === Voice::geminiToken( array( 'status' => 403, 'body' => '{"error":{}}' ) ), 'a refused key gives no token' );
+$gemini = Voice::clientConfig( array( 'provider' => 'gemini', 'token' => 'auth_tokens/a+b', 'max_minutes' => 5, 'voice_model' => '', 'voice_name' => 'Puck', 'instructions' => 'Be brief.', 'tools' => array( $tool ) ) );
+check( Voice::GEMINI_LIVE_URL . '?access_token=auth_tokens%2Fa%2Bb' === $gemini['url'], 'the Gemini token rides in the socket address' );
+check( 'models/gemini-3.8-live' === $gemini['setup']['model'] && 'Puck' === $gemini['setup']['generationConfig']['speechConfig']['voiceConfig']['prebuiltVoiceConfig']['voiceName'], 'the Gemini setup has the default model and the chosen voice' );
+check( array( 'AUDIO' ) === $gemini['setup']['generationConfig']['responseModalities'] && 16000 === $gemini['input_rate'] && 24000 === $gemini['sample_rate'], 'Gemini answers in audio, 16 kHz in and 24 kHz out' );
+check( '{}' === json_encode( $gemini['setup']['inputAudioTranscription'] ) && '{}' === json_encode( $gemini['setup']['outputAudioTranscription'] ), 'both transcripts are on, sent as empty objects' );
+check( 'Be brief.' === $gemini['session']['instructions'] && 'search_site' === $gemini['session']['tools'][0]['name'], 'the instructions and tools go to the widget, which declares them' );
+$xai_elsewhere = Voice::clientConfig( array( 'provider' => 'xai', 'token' => 't', 'chat_host' => 'api.openai.com', 'voice_model' => 'grok-voice-latest' ) );
+check( 'wss://api.x.ai/v1/realtime?model=grok-voice-latest' === $xai_elsewhere['url'], 'xAI voice always connects to xAI' );

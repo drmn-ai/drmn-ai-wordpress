@@ -53,7 +53,18 @@ check( 'low' === ( $http->sent[0]['reasoning_effort'] ?? null ), 'Grok on xAI re
 $http = new FakeProvider( array( $ok( 'Hello.' ) ) );
 $brain( $http, array( 'max_reply_tokens' => 800, 'base_url' => 'https://api.openai.com/v1', 'model' => 'gpt-5' ) )->reply( $ask, array() );
 check( 800 === ( $http->sent[0]['max_completion_tokens'] ?? null ) && ! isset( $http->sent[0]['max_tokens'] ), 'OpenAI gets the cap as max_completion_tokens' );
-check( ! isset( $http->sent[0]['reasoning_effort'] ), 'other providers get no reasoning effort' );
+check( 'low' === ( $http->sent[0]['reasoning_effort'] ?? null ), 'GPT-5 on OpenAI reasons at low effort' );
+
+$http = new FakeProvider( array( $ok( 'Hello.' ) ) );
+$brain( $http, array( 'max_reply_tokens' => 800, 'base_url' => 'https://api.openai.com/v1', 'model' => 'gpt-4.1' ) )->reply( $ask, array() );
+check( ! isset( $http->sent[0]['reasoning_effort'] ), 'an OpenAI model without reasoning gets no effort field' );
+
+$http = new FakeProvider( array( $ok( 'Hello.' ) ) );
+$brain( $http, array( 'max_reply_tokens' => 800, 'base_url' => 'https://generativelanguage.googleapis.com/v1beta/openai', 'model' => 'gemini-3.8-flash' ) )->reply( $ask, array() );
+check( 800 === ( $http->sent[0]['max_tokens'] ?? null ), 'Gemini gets the cap as max_tokens' );
+check( 'low' === ( $http->sent[0]['reasoning_effort'] ?? null ), 'Gemini 3 reasons at low effort' );
+check( ChatBrain::lowEffort( 'api.openai.com', 'gpt-6.2-sol' ) && ChatBrain::lowEffort( 'generativelanguage.googleapis.com', 'gemini-4-argon' ), 'GPT-6 and Gemini 4 reason at low effort' );
+check( ! ChatBrain::lowEffort( 'generativelanguage.googleapis.com', 'gemini-2.5-flash' ) && ! ChatBrain::lowEffort( 'llm.example', 'gpt-6.2-sol' ), 'older Gemini, and other hosts, get no effort field' );
 
 $http = new FakeProvider( array( $ok( 'Hello.' ) ) );
 $brain( $http, array( 'max_reply_tokens' => 0, 'base_url' => 'https://openrouter.ai/api/v1', 'model' => 'some/model' ) )->reply( $ask, array() );

@@ -2,9 +2,12 @@
 /**
  * Voice sessions for the website widget.
  *
- * xAI uses a short-lived client secret and its realtime WebSocket. Deepgram uses a
- * short-lived JWT from /v1/auth/grant and one Voice Agent WebSocket. The Deepgram API
- * key never leaves the server. Chat stays on whatever OpenAI-compatible provider is configured.
+ * xAI uses a short-lived client secret and its realtime WebSocket. OpenAI uses a short-lived
+ * client secret that carries the session, and WebRTC (the SDP offer goes to /v1/realtime/calls).
+ * Gemini uses a single-use token and the Live API WebSocket. Deepgram uses a short-lived JWT
+ * from /v1/auth/grant and one Voice Agent WebSocket. No API key leaves the server. Chat stays on
+ * whatever OpenAI-compatible provider is configured. Shapes follow the providers' docs as of
+ * December 2026, and match the server's src/voice/realtime.ts.
  *
  * Copyright (C) 2026 Arnaud Budkiewicz
  *
@@ -20,7 +23,35 @@ defined( 'ABSPATH' ) || exit;
 final class Voice {
 
 	public const PROVIDER_XAI      = 'xai';
+	public const PROVIDER_OPENAI   = 'openai';
+	public const PROVIDER_GEMINI   = 'gemini';
 	public const PROVIDER_DEEPGRAM = 'deepgram';
+
+	/** @var array<int,string> */
+	public const PROVIDERS = array( self::PROVIDER_XAI, self::PROVIDER_OPENAI, self::PROVIDER_GEMINI, self::PROVIDER_DEEPGRAM );
+
+	/** The API host each speech-to-speech provider answers on. Voice reuses the chat key on the same host. */
+	public const HOSTS = array(
+		self::PROVIDER_XAI    => 'api.x.ai',
+		self::PROVIDER_OPENAI => 'api.openai.com',
+		self::PROVIDER_GEMINI => 'generativelanguage.googleapis.com',
+	);
+
+	/** wp-config.php constants for a voice key of its own, when chat is on another provider. */
+	public const OPENAI_KEY_CONSTANT = 'DOORMAN_AI_OPENAI_API_KEY';
+	public const GEMINI_KEY_CONSTANT = 'DOORMAN_AI_GEMINI_API_KEY';
+
+	public const OPENAI_SECRETS_URL = 'https://api.openai.com/v1/realtime/client_secrets';
+	public const OPENAI_CALLS_URL   = 'https://api.openai.com/v1/realtime/calls';
+	public const OPENAI_TRANSCRIBE  = 'gpt-transcribe';
+	public const GEMINI_TOKEN_URL   = 'https://generativelanguage.googleapis.com/v1beta/auth_tokens';
+	public const GEMINI_LIVE_URL    = 'wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContentConstrained';
+	public const GEMINI_INPUT_RATE  = 16000;
+
+	public const DEFAULT_OPENAI_MODEL = 'gpt-realtime-2.1';
+	public const DEFAULT_OPENAI_VOICE = 'marin';
+	public const DEFAULT_GEMINI_MODEL = 'gemini-3.8-live';
+	public const DEFAULT_GEMINI_VOICE = 'Kore';
 
 	/** wp-config.php constant for the Deepgram API key. When defined, the settings field is hidden. */
 	public const KEY_CONSTANT = 'DOORMAN_AI_DEEPGRAM_API_KEY';
@@ -55,23 +86,40 @@ final class Voice {
 	/** @var array<int,string> */
 	public const THINK_PROVIDERS = array( 'open_ai', 'anthropic', 'google', 'groq', 'nvidia', 'deepgram' );
 
-	/** Anything other than `deepgram` is xAI, including a missing value from an older install. */
+	/** xai, openai, gemini or deepgram. Anything else is xAI, including a missing value from an older install. */
 	public static function provider( string $value ): string {
-		return self::PROVIDER_DEEPGRAM === strtolower( trim( $value ) ) ? self::PROVIDER_DEEPGRAM : self::PROVIDER_XAI;
+		$value = strtolower( trim( $value ) );
+		return in_array( $value, self::PROVIDERS, true ) ? $value : self::PROVIDER_XAI;
+	}
+
+	/**
+	 * The key a speech-to-speech provider uses: the chat key when chat is on that provider's host,
+	 * otherwise its own key. xAI voice has no key of its own: it needs chat on xAI.
+	 */
+	public static function realtimeKey( string $provider, string $chatHost, string $chatKey, string $ownKey ): string {
+		$provider = self::provider( $provider );
+		if ( self::PROVIDER_DEEPGRAM === $provider ) {
+			return '';
+		}
+		if ( strtolower( $chatHost ) === self::HOSTS[ $provider ] ) {
+			return trim( $chatKey );
+		}
+		return self::PROVIDER_XAI === $provider ? '' : trim( $ownKey );
 	}
 
 	/**
 	 * Whether voice can be offered, before the site's own HTTPS check.
-	 * xAI still needs its chat key and https://api.x.ai. Deepgram needs only its own key.
+	 * xAI needs its chat key and https://api.x.ai. OpenAI and Gemini use the chat key when chat is on
+	 * the same provider, and their own key otherwise. Deepgram needs only its own key.
 	 */
-	public static function ready( string $provider, bool $enabled, string $chatKey, string $chatHost, string $deepgramKey ): bool {
+	public static function ready( string $provider, bool $enabled, string $chatKey, string $chatHost, string $deepgramKey, string $ownKey = '' ): bool {
 		if ( ! $enabled ) {
 			return false;
 		}
 		if ( self::PROVIDER_DEEPGRAM === self::provider( $provider ) ) {
 			return '' !== trim( $deepgramKey );
 		}
-		return '' !== trim( $chatKey ) && 'api.x.ai' === $chatHost;
+		return '' !== self::realtimeKey( $provider, $chatHost, $chatKey, $ownKey );
 	}
 
 	/** The constant's name when wp-config.php defines it. */
@@ -169,7 +217,85 @@ final class Voice {
 	}
 
 	/**
-	 * The xAI realtime client secret (`value`), or null.
+	 * The OpenAI realtime session. It goes into the client secret, so the model and voice are fixed
+	 * before the browser connects. The widget sends it again, without the model, with its own tools added.
+	 *
+	 * @param array<string,mixed> $args
+	 * @return array<string,mixed>
+	 */
+	public static function openaiSession( array $args ): array {
+		$model = trim( (string) ( $args['voice_model'] ?? '' ) );
+		$voice = trim( (string) ( $args['voice_name'] ?? '' ) );
+		return array(
+			'type'         => 'realtime',
+			'model'        => '' !== $model ? $model : self::DEFAULT_OPENAI_MODEL,
+			'instructions' => (string) ( $args['instructions'] ?? '' ),
+			'audio'        => array(
+				'input'  => array(
+					'transcription'  => array( 'model' => self::OPENAI_TRANSCRIBE ),
+					'turn_detection' => array( 'type' => 'server_vad' ),
+				),
+				'output' => array( 'voice' => '' !== $voice ? $voice : self::DEFAULT_OPENAI_VOICE ),
+			),
+			'tools'        => is_array( $args['tools'] ?? null ) ? array_values( $args['tools'] ) : array(),
+		);
+	}
+
+	/**
+	 * The client secret request for OpenAI. The key is the Authorization header, never the body.
+	 *
+	 * @param array<string,mixed> $session
+	 * @return array{url:string,headers:array<string,string>,body:array<string,mixed>}
+	 */
+	public static function openaiSecretRequest( string $apiKey, array $session ): array {
+		return array(
+			'url'     => self::OPENAI_SECRETS_URL,
+			'headers' => array( 'Authorization' => 'Bearer ' . $apiKey ),
+			'body'    => array(
+				'expires_after' => array(
+					'anchor'  => 'created_at',
+					'seconds' => 120,
+				),
+				'session'       => (object) $session,
+			),
+		);
+	}
+
+	/**
+	 * A Gemini token for one session: it must start within a minute and lasts the call and a minute.
+	 * It isn't locked to a setup: a locked token fixes every setup field, and the widget adds its own
+	 * tools and notes, so the widget sends the whole setup itself.
+	 *
+	 * @return array{url:string,headers:array<string,string>,body:array<string,mixed>}
+	 */
+	public static function geminiTokenRequest( string $apiKey, int $maxSeconds, int $now ): array {
+		return array(
+			'url'     => self::GEMINI_TOKEN_URL,
+			'headers' => array( 'x-goog-api-key' => $apiKey ),
+			'body'    => array(
+				'uses'                 => 1,
+				'expireTime'           => gmdate( 'Y-m-d\TH:i:s\Z', $now + $maxSeconds + 60 ),
+				'newSessionExpireTime' => gmdate( 'Y-m-d\TH:i:s\Z', $now + 60 ),
+			),
+		);
+	}
+
+	/**
+	 * The Gemini token (`name`), or null.
+	 *
+	 * @param array{status?:int,body?:string}|null $response
+	 */
+	public static function geminiToken( ?array $response ): ?string {
+		if ( ! is_array( $response ) || 200 !== (int) ( $response['status'] ?? 0 ) ) {
+			return null;
+		}
+		$body  = json_decode( (string) ( $response['body'] ?? '' ), true );
+		$token = is_array( $body ) ? ( $body['name'] ?? null ) : null;
+		return is_string( $token ) && '' !== $token ? $token : null;
+	}
+
+	/**
+	 * The xAI realtime client secret (`value`), or null. OpenAI's client secret has the same shape.
 	 *
 	 * @param array{status?:int,body?:string}|null $response
 	 */
@@ -185,6 +311,7 @@ final class Voice {
 	/**
 	 * What the widget needs to open the call. An xAI payload keeps the original keys
 	 * (`url`, `token`, `max_seconds`, `session`). Deepgram adds `provider`, `protocols`, and `settings`.
+	 * OpenAI and Gemini add `provider`; Gemini sends `setup` and its rates, and its token is in `url`.
 	 *
 	 * @param array<string,mixed> $args
 	 * @return array<string,mixed>
@@ -202,7 +329,50 @@ final class Voice {
 				'settings'    => self::settings( $args ),
 			);
 		}
+		$provider = self::provider( (string) ( $args['provider'] ?? '' ) );
+		if ( self::PROVIDER_OPENAI === $provider ) {
+			$session = self::openaiSession( $args );
+			unset( $session['model'] ); // Fixed by the client secret.
+			return array(
+				'provider'    => self::PROVIDER_OPENAI,
+				'url'         => self::OPENAI_CALLS_URL,
+				'token'       => $token,
+				'max_seconds' => $minutes,
+				'session'     => $session,
+			);
+		}
+		if ( self::PROVIDER_GEMINI === $provider ) {
+			$model = trim( (string) ( $args['voice_model'] ?? '' ) );
+			$model = '' !== $model ? $model : self::DEFAULT_GEMINI_MODEL;
+			$voice = trim( (string) ( $args['voice_name'] ?? '' ) );
+			return array(
+				'provider'    => self::PROVIDER_GEMINI,
+				'url'         => self::GEMINI_LIVE_URL . '?access_token=' . rawurlencode( $token ),
+				'max_seconds' => $minutes,
+				'input_rate'  => self::GEMINI_INPUT_RATE,
+				'sample_rate' => self::SAMPLE_RATE,
+				'setup'       => array(
+					'model'                    => str_starts_with( $model, 'models/' ) ? $model : 'models/' . $model,
+					'generationConfig'         => array(
+						'responseModalities' => array( 'AUDIO' ),
+						'speechConfig'       => array(
+							'voiceConfig' => array(
+								'prebuiltVoiceConfig' => array( 'voiceName' => '' !== $voice ? $voice : self::DEFAULT_GEMINI_VOICE ),
+							),
+						),
+					),
+					'inputAudioTranscription'  => (object) array(),
+					'outputAudioTranscription' => (object) array(),
+				),
+				'session'     => array(
+					'instructions' => (string) ( $args['instructions'] ?? '' ),
+					'tools'        => is_array( $args['tools'] ?? null ) ? array_values( $args['tools'] ) : array(),
+				),
+			);
+		}
+		// xAI voice always uses xAI's own host, whatever chat uses.
 		$host = (string) ( $args['chat_host'] ?? '' );
+		$host = self::HOSTS[ self::PROVIDER_XAI ] === strtolower( $host ) ? $host : self::HOSTS[ self::PROVIDER_XAI ];
 		return array(
 			'url'         => 'wss://' . $host . '/v1/realtime?model=' . rawurlencode( (string) ( $args['voice_model'] ?? '' ) ),
 			'token'       => $token,
