@@ -84,6 +84,9 @@ Theme demo pages with placeholder text (lorem ipsum) and empty pages are always 
 | Instructions | empty | Tone, hours, what to recommend, what never to say. The assistant already answers from public pages, posts, and products. |
 | Color | `#1f2937` | Widget color, and the main button on the sign-in pages. |
 | Widget position | Bottom right | Bottom right, bottom left, bottom center, middle right, or middle left. On a narrow screen the middle positions drop to the bottom of that side. |
+| Invite | off | A short line in a bubble next to the chat button, shown a few seconds after a visitor arrives, once per visit (per browser tab). A tap on it opens the chat; its × hides it. It never shows while the chat is open, and not on a visit that already opened the chat. |
+| Invite text | empty | One line, up to 160 characters. Without it: "Hi! Questions about *site name*? I can help." |
+| Invite delay | 5 | Seconds after the page opens, from 0 to 120. |
 | Voice provider | `xai` | `xai`, `openai`, `gemini` or `deepgram`. xAI is the default. Existing installs stay on xAI with no migration. Only the selected provider's fields show. |
 | OpenAI API key / Gemini API key | empty | Only when voice is on OpenAI or Gemini while Text Chat is on another provider. With chat on the same provider, voice uses the chat key. Or read from `DOORMAN_AI_OPENAI_API_KEY` / `DOORMAN_AI_GEMINI_API_KEY`. Never sent to the browser. |
 | Voice, Voice model (OpenAI) | `marin`, `gpt-realtime-2.1` | OpenAI Realtime voices (`marin`, `cedar`, `alloy`, `ash`, `ballad`, `coral`, `echo`, `sage`, `shimmer`, `verse`) and models (`gpt-realtime-2.1`, `gpt-realtime-2.1-mini`, `gpt-realtime-1.5`). Custom keeps any other id. |

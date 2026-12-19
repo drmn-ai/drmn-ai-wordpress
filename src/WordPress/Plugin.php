@@ -147,6 +147,9 @@ final class Plugin {
 			'booking_label'  => '',
 			'assistant_name' => '',
 			'greeting'       => '',
+			'invite_enabled' => 0,
+			'invite_text'    => '',
+			'invite_delay'   => 5,
 			'instructions'   => '',
 			'business'       => '',
 			'pages_scope'    => 'all',
@@ -164,6 +167,20 @@ final class Plugin {
 			'alerts_email'   => '',
 			'alerts_all_admins' => 0,
 		);
+	}
+
+	/** The longest invite line, and the longest wait before it shows, in seconds. */
+	public const INVITE_MAX       = 160;
+	public const INVITE_MAX_DELAY = 120;
+
+	/** The invite line as saved: one line, at most INVITE_MAX characters. */
+	public static function inviteText( string $value ): string {
+		return mb_substr( trim( (string) preg_replace( '/\s+/u', ' ', $value ) ), 0, self::INVITE_MAX );
+	}
+
+	/** Seconds before the invite shows: 0 to INVITE_MAX_DELAY. */
+	public static function inviteDelay( $value ): int {
+		return max( 0, min( self::INVITE_MAX_DELAY, (int) $value ) );
 	}
 
 	/** An empty or unknown value is the bottom-right corner. */
