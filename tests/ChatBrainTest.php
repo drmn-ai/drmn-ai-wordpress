@@ -186,3 +186,15 @@ $prompted = $brain( new FakeProvider( array() ), array( 'capability_prompt' => s
 $system   = $prompted->system( array( 'channel' => 'web' ) );
 check( str_contains( $system, 'Offer a human handoff.' ) && strpos( $system, 'Offer a human handoff.' ) < strpos( $system, 'SITE INFORMATION' ), 'capability instructions sit in the cached prefix, before the site information' );
 check( str_ends_with( $system, 'Reply in the language of the latest message.' ), 'capability instructions do not move the language line' );
+
+// Lines heard on a voice call stay in the conversation but don't count as typed.
+$heard = array(
+	array( 'role' => 'user', 'content' => 'My order is 1001, a@b.example', 'spoken' => true ),
+	array( 'role' => 'assistant', 'content' => 'Thanks.' ),
+	array( 'role' => 'user', 'content' => 'Can you check it?' ),
+);
+check( 'Can you check it?' === ChatBrain::typedText( $heard ), 'a spoken line is not typed text' );
+$http = new FakeProvider( array( $ok( 'Sure.' ) ) );
+$brain( $http, array() )->reply( $heard, array( 'channel' => 'web' ) );
+$sent_messages = $http->sent[0]['messages'] ?? array();
+check( in_array( array( 'role' => 'user', 'content' => 'My order is 1001, a@b.example' ), $sent_messages, true ), 'the spoken line still reaches the model, as a plain user message' );

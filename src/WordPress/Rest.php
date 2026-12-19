@@ -272,10 +272,14 @@ final class Rest {
 			$role    = is_array( $message ) ? ( $message['role'] ?? '' ) : '';
 			$content = is_array( $message ) && is_string( $message['content'] ?? null ) ? trim( $message['content'] ) : '';
 			if ( in_array( $role, array( 'user', 'assistant' ), true ) && '' !== $content ) {
-				$messages[] = array(
+				$entry = array(
 					'role'    => $role,
 					'content' => mb_substr( $content, 0, 2000 ),
 				);
+				if ( 'user' === $role && true === ( $message['spoken'] ?? null ) ) {
+					$entry['spoken'] = true; // Heard on a voice call: context, not typed details.
+				}
+				$messages[] = $entry;
 			}
 		}
 		if ( ! $messages || 'user' !== end( $messages )['role'] ) {

@@ -62,14 +62,16 @@ final class ChatBrain implements Brain {
 		}
 		if ( 'web' === ( $context['channel'] ?? '' ) ) {
 			// Tools such as capture_lead check what the visitor actually wrote.
-			$typed = array();
-			foreach ( $messages as $message ) {
-				if ( 'user' === $message['role'] ) {
-					$typed[] = $message['content'];
-				}
-			}
-			$context['user_text'] = implode( "\n", $typed );
+			$context['user_text'] = self::typedText( $messages );
 		}
+		// The provider gets each message's role and words only.
+		$messages = array_map(
+			static fn( array $m ): array => array(
+				'role'    => (string) $m['role'],
+				'content' => (string) $m['content'],
+			),
+			$messages
+		);
 		$working  = $this->messages( $messages, $context, $this->knowledge->search( $last, 4 ) );
 		$base     = array( 'model' => (string) $this->settings['model'] );
 		$limits   = $this->limits();
@@ -245,6 +247,23 @@ final class ChatBrain implements Brain {
 			$fields['reasoning_effort'] = 'low';
 		}
 		return $fields;
+	}
+
+	/**
+	 * What the visitor typed: their messages, without lines heard on a voice call (marked `spoken`).
+	 * A spoken line stays in the conversation for context, but an email or order number in it was
+	 * not typed, so it can't pass the checks that ask for typed details.
+	 *
+	 * @param array<int,array<string,mixed>> $messages
+	 */
+	public static function typedText( array $messages ): string {
+		$typed = array();
+		foreach ( $messages as $message ) {
+			if ( 'user' === ( $message['role'] ?? '' ) && empty( $message['spoken'] ) ) {
+				$typed[] = (string) $message['content'];
+			}
+		}
+		return implode( "\n", $typed );
 	}
 
 	/**

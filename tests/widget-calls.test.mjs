@@ -145,7 +145,10 @@ function setup( session ) {
 	check( ws.sent.some( ( m ) => m.realtimeInput && m.realtimeInput.text === 'Hold on, one more thing' ), 'Gemini: the typed line goes to the voice model' );
 
 	ws.emit( { serverContent: { inputTranscription: { text: 'Do you have ' } } } );
+	ws.emit( { serverContent: { outputTranscription: { text: 'Let me look. ' } } } );
 	ws.emit( { serverContent: { inputTranscription: { text: 'gift cards?' } } } );
+	const early = env.lines();
+	check( early.indexOf( 'me: Do you have gift cards?' ) !== -1 && early.indexOf( 'me: Do you have gift cards?' ) < early.indexOf( 'bot: Let me look. ' ), 'Gemini: a transcript that arrives after the answer started joins the same line, above the answer' );
 	ws.emit( { toolCall: { functionCalls: [ { id: 'fc1', name: 'search_site', args: { query: 'gift cards' } } ] } } );
 	await sleep( 30 );
 	const answer = ws.sent.find( ( m ) => m.toolResponse );
@@ -153,7 +156,7 @@ function setup( session ) {
 	check( env.posts.some( ( p ) => p.url === REST + 'search?q=gift%20cards' ), 'Gemini: the search goes to the site' );
 	ws.emit( { serverContent: { modelTurn: { parts: [ { inlineData: { mimeType: 'audio/pcm;rate=24000', data: VOICE_B64 } } ] }, outputTranscription: { text: 'Yes, from $10.' } } } );
 	ws.emit( { serverContent: { turnComplete: true } } );
-	check( env.lines().includes( 'me: Do you have gift cards?' ) && env.lines().includes( 'bot: Yes, from $10.' ), 'Gemini: both sides of the call are shown' );
+	check( env.lines().includes( 'me: Do you have gift cards?' ) && env.lines().includes( 'bot: Let me look. ' ) && env.lines().includes( 'bot: Yes, from $10.' ), 'Gemini: both sides of the call are shown' );
 
 	ws.emit( { serverContent: { outputTranscription: { text: 'Anything else' } } } );
 	ws.emit( { serverContent: { interrupted: true } } );
@@ -175,6 +178,10 @@ function setup( session ) {
 	const lastChat = env.posts.filter( ( p ) => p.url === REST + 'chat' ).pop();
 	const sent = lastChat ? JSON.parse( lastChat.init.body ).messages.map( ( m ) => `${ m.role }: ${ m.content }` ) : [];
 	check( sent.includes( 'user: Do you have gift cards?' ) && sent.includes( 'assistant: Yes, from $10.' ) && sent.includes( 'user: Hold on, one more thing' ), 'Gemini: what was said on the call is in the next typed question\'s history' );
+	const raw = lastChat ? JSON.parse( lastChat.init.body ).messages : [];
+	const spoken = raw.find( ( m ) => m.content === 'Do you have gift cards?' );
+	const typedInCall = raw.find( ( m ) => m.content === 'Hold on, one more thing' );
+	check( !! spoken && spoken.spoken === true && !! typedInCall && ! ( 'spoken' in typedInCall ), 'Gemini: spoken lines are marked as spoken, and lines typed during the call are not' );
 	check( sent[ sent.length - 1 ] === 'user: And returns?', 'Gemini: the new question comes last' );
 	console.log( '      chat: ' + env.lines().join( ' | ' ) );
 }
@@ -223,6 +230,11 @@ function setup( session ) {
 	const shown = env.lines();
 	const asked = shown.indexOf( 'me: Where is order 1001?' );
 	check( asked !== -1 && asked < shown.indexOf( 'bot: Let me check that order.' ), 'OpenAI: the visitor\'s words show above the answer, though the transcript came later' );
+	dc.emit( { type: 'input_audio_buffer.committed', item_id: 'item_2' } );
+	env.w.dispatchEvent( new env.w.Event( 'pagehide' ) );
+	const kept = JSON.parse( env.w.sessionStorage.getItem( 'doorman-ai:conversation:' + REST ) || '{}' );
+	check( Array.isArray( kept.lines ) && ! kept.lines.some( ( l ) => l.text === '…' ), 'OpenAI: a transcript still on its way is not saved for the next page' );
+	check( Array.isArray( kept.lines ) && kept.lines.some( ( l ) => l.text === 'Where is order 1001?' && l.spoken === true ), 'OpenAI: a spoken line keeps its mark across pages' );
 
 	dc.emit( { type: 'response.created' } );
 	dc.emit( { type: 'response.output_audio_transcript.delta', delta: 'Goodbye!' } );
@@ -235,6 +247,7 @@ function setup( session ) {
 	dc.emit( { type: 'output_audio_buffer.stopped' } );
 	await sleep( 3500 );
 	check( ! env.live() && pc.closed && env.track.stopped, 'OpenAI: the call ends after the audio stops, and the peer connection and mic close' );
+	check( /const CONNECT_WAIT = 20000;/.test( source ) && /signal: call\.abort/.test( source ), 'OpenAI and Gemini give up connecting after 20 seconds, and a stopped call cancels its offer' );
 	console.log( '      chat: ' + env.lines().join( ' | ' ) );
 }
 
