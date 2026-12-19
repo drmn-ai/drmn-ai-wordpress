@@ -15,7 +15,8 @@
 	const MAX_ACTIONS = 40;
 	const MAX_LABEL = 100;
 	// The conversation is kept for this tab while the visitor moves between the site's pages, then dropped.
-	const KEEP_KEY = 'doorman-ai:conversation';
+	// One key per site: two WordPress sites can share an origin (and so a tab's session storage) at /a/ and /b/.
+	const KEEP_KEY = 'doorman-ai:conversation:' + ( cfg.rest || '' );
 	const KEEP_FOR = 30 * 60 * 1000;
 	const KEEP_LINES = 60;
 	// When the doorman opens another page: how long a chat reply stays in view first, and how long a voice
@@ -145,8 +146,13 @@ form svg { width: 18px; height: 18px; }
 						this.add( 'bot', t.greeting );
 					}
 					( this.input || this.talk ).focus();
-				} else if ( this.call ) {
-					this.endCall();
+				} else {
+					// Closing the panel (the button, the close mark or Escape) cancels a page the doorman was about to open.
+					clearTimeout( this.opening );
+					this.opening = null;
+					if ( this.call ) {
+						this.endCall();
+					}
 				}
 			};
 			launch.addEventListener( 'click', () => toggle( ! this.wrap.classList.contains( 'open' ) ) );
@@ -205,6 +211,19 @@ form svg { width: 18px; height: 18px; }
 			// The visitor moved here from another page of the site in this tab: carry on the same conversation.
 			const kept = this.restore();
 			window.addEventListener( 'pagehide', () => this.keep() );
+			// Back or Forward can bring this page back from the browser's cache without running this again. The
+			// conversation may have gone on on another page since, so take the newest saved copy instead of ours.
+			window.addEventListener( 'pageshow', ( e ) => {
+				if ( ! e.persisted ) {
+					return;
+				}
+				clearTimeout( this.opening );
+				this.opening = null;
+				const back = this.restore();
+				if ( back && back.call && cfg.voice && ! this.call ) {
+					this.resumeCall( back.call );
+				}
+			} );
 			const arrival = fromHash( location.hash );
 			if ( kept && kept.open && null === arrival ) {
 				toggle( true );
@@ -770,7 +789,17 @@ form svg { width: 18px; height: 18px; }
 			const call = this.call;
 			if ( ! call ) {
 				clearTimeout( this.opening );
-				this.opening = setTimeout( () => this.go( url ), OPEN_AFTER );
+				this.opening = null;
+				// A reply that arrives after the visitor closed the panel opens nothing.
+				if ( ! this.wrap.classList.contains( 'open' ) ) {
+					return;
+				}
+				this.opening = setTimeout( () => {
+					this.opening = null;
+					if ( this.wrap.classList.contains( 'open' ) ) {
+						this.go( url );
+					}
+				}, OPEN_AFTER );
 				return;
 			}
 			this.cancelOpen( call );
@@ -853,21 +882,30 @@ form svg { width: 18px; height: 18px; }
 			};
 			try {
 				sessionStorage.setItem( KEEP_KEY, JSON.stringify( state ) );
+				this.keptAt = state.at;
 			} catch ( err ) {}
 		}
 
-		/** Puts back the conversation from the previous page of this site in this tab. Returns what was kept, or null. */
+		/**
+		 * Puts back the conversation from another page of this site in this tab: on load, and when Back or Forward
+		 * brings this page back from the cache. It replaces what the panel shows, so nothing is shown twice, and
+		 * does nothing when the saved copy is this page's own or older. Returns what was kept, or null.
+		 */
 		restore() {
 			let state = null;
 			try {
 				state = JSON.parse( sessionStorage.getItem( KEEP_KEY ) || 'null' );
-				sessionStorage.removeItem( KEEP_KEY );
 			} catch ( err ) {
 				return null;
 			}
 			if ( ! state || state.v !== 1 || ! Array.isArray( state.lines ) || typeof state.at !== 'number' || Date.now() - state.at > KEEP_FOR ) {
 				return null;
 			}
+			if ( this.keptAt && state.at <= this.keptAt ) {
+				return null;
+			}
+			this.keptAt = state.at;
+			this.log.replaceChildren();
 			state.lines.slice( -KEEP_LINES ).forEach( ( line ) => {
 				if ( ! line || typeof line !== 'object' ) {
 					return;

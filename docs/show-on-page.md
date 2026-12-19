@@ -32,7 +32,7 @@ The next page picks up the conversation: the panel opens again with the earlier 
 
 Links to the site's own pages in the assistant's replies also open in the same tab, and the conversation comes along the same way. Links to other sites open in a new tab.
 
-The conversation is kept in the browser's session storage for that tab only, for 30 minutes, and is used once, by the next page. Nothing extra is sent to the server. Closing the tab drops it. The next page needs the widget too; a page without it simply opens.
+The conversation is kept in the browser's session storage for that tab only, for 30 minutes, under a key for this site, so two sites on one domain (say /a/ and /b/) never see each other's conversation. Nothing extra is sent to the server. Closing the tab drops it. When Back or Forward brings a page back from the browser's cache, it shows the newest conversation instead of the one it had. Closing the panel before a page opens cancels it. The next page needs the widget too; a page without it simply opens.
 
 ## Naming your own targets
 
