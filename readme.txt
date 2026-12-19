@@ -15,7 +15,7 @@ A chat and voice assistant for your visitors, and a Personal Agent Protocol endp
 Doorman.ai gives your site a concierge desk that is open to people and to their AI agents.
 
 * Chat for visitors, answered from your pages, posts, and products.
-* Voice for visitors. Voice provider is xAI (the default) or Deepgram's Voice Agent API. Chat stays on the provider you configure. A Deepgram key is saved on the settings page (masked after save) or set as DOORMAN_AI_DEEPGRAM_API_KEY in wp-config.php. The browser only receives a short-lived token. Voice region is Global, United States, European Union, Australia, or India.
+* Voice for visitors. Voice provider is xAI (the default), OpenAI Realtime, Google Gemini Live, or Deepgram's Voice Agent API. Chat stays on the provider you configure, and a call picks up what the visitor typed before it. OpenAI and Gemini voice use the chat key when chat is on the same provider, or a key of their own (DOORMAN_AI_OPENAI_API_KEY or DOORMAN_AI_GEMINI_API_KEY in wp-config.php). A Deepgram key is saved on the settings page (masked after save) or set as DOORMAN_AI_DEEPGRAM_API_KEY in wp-config.php. The browser only receives a short-lived token. Voice region is Global, United States, European Union, Australia, or India.
 * A choice of where the chat button sits: bottom right (the default), bottom left, bottom center, middle right, or middle left.
 * A Personal Agent Protocol endpoint, so a person's AI agent can find your site and ask its assistant questions.
 * Account sign-in for AI agents: a customer can connect their agent to their account, and the assistant then answers questions about their own orders (status, items, totals, shipping, and tracking) with WooCommerce. Read-only: agents can't change, cancel, or place orders.
@@ -31,9 +31,13 @@ This plugin sends data to the AI provider you configure, by default xAI (https:/
 
 * When a visitor or a personal agent asks a question, the conversation and matching text from your public pages are sent to the provider's chat API to write a reply.
 * When a visitor starts a voice call with xAI, your server asks xAI for a short-lived token, and the visitor's browser then sends microphone audio directly to xAI.
+* When Voice provider is OpenAI (https://openai.com), your server asks OpenAI for a short-lived client secret at https://api.openai.com/v1/realtime/client_secrets, sending the voice instructions (which include your site information) and tools. The visitor's browser then connects to OpenAI over WebRTC (https://api.openai.com/v1/realtime/calls) and sends microphone audio and any text typed during the call there. OpenAI transcribes what the visitor says.
+* When Voice provider is Gemini (https://ai.google.dev), your server asks Google for a single-use token at https://generativelanguage.googleapis.com/v1beta/auth_tokens. The visitor's browser then opens the Gemini Live WebSocket and sends the voice instructions, tools, microphone audio and any text typed during the call there. Gemini transcribes what the visitor says.
+* When Chat provider is Google Gemini, chat questions go to Google's OpenAI-compatible address, https://generativelanguage.googleapis.com/v1beta/openai.
+* Chat and voice share the conversation. When a visitor starts a call after typing, the last few typed messages and replies (up to about 1,500 characters) go to the voice provider with the call. When they type after a call, the lines said on the call go to the chat provider with the next question. If chat and voice use different providers, each one receives what was said through the other.
 * When Voice provider is Deepgram (https://deepgram.com), your server asks Deepgram for a short-lived token at https://api.deepgram.com/v1/auth/grant with Authorization: Token. The Deepgram API key stays on the server. The visitor's browser then connects to the Voice Agent WebSocket for the region you chose (global wss://agent.deepgram.com/v1/agent/converse, or the United States, European Union, Australia, or India endpoint) and sends microphone audio there. Chat still uses the AI provider configured above. The chat API key is not included in the voice session. A custom model address, if set, is a URL only.
 
-See https://x.ai for xAI's terms of service and privacy policy, and https://deepgram.com for Deepgram's.
+See https://x.ai for xAI's terms of service and privacy policy, https://openai.com/policies for OpenAI's, https://ai.google.dev/gemini-api/terms for the Gemini API's, and https://deepgram.com for Deepgram's.
 
 When a personal agent contacts your site, the plugin fetches that agent's public identity document and keys from the address the agent gives, to verify its requests.
 
@@ -63,6 +67,13 @@ Doorman.ai is the new name of Open Concierge. WordPress sees it as a new plugin,
 Personal agents find the new endpoint through /.well-known/poppy.json on their next visit. An OPEN_CONCIERGE_API_KEY constant in wp-config.php keeps working; DOORMAN_AI_API_KEY is the new name. Deepgram voice uses DOORMAN_AI_DEEPGRAM_API_KEY, which is separate from the chat key.
 
 == Changelog ==
+
+= Unreleased =
+* Chat provider can be Google Gemini (gemini-3.8-flash by default, also gemini-3.5-flash-lite and gemini-4-argon), through Google's OpenAI-compatible address. OpenAI's default chat model is now gpt-6.2-sol, with gpt-6.3-astra, gpt-6-luna, gpt-5.5 and gpt-5.4-mini also listed. GPT-5, GPT-6 and Gemini 3 and later reason at low effort, like Grok.
+* Voice provider can be OpenAI Realtime (gpt-realtime-2.1 by default, voice marin) or Google Gemini Live (gemini-3.8-live by default, voice Kore). Both hear and speak in one model. OpenAI connects over WebRTC; Gemini over its Live WebSocket with a single-use token. The API key never reaches the browser.
+* OpenAI and Gemini voice use the chat key when chat is on the same provider. Otherwise they use a key of their own, saved under Voice Calls or set as DOORMAN_AI_OPENAI_API_KEY or DOORMAN_AI_GEMINI_API_KEY in wp-config.php.
+* One conversation across typing and talking: a call starts knowing what the visitor typed, and what was said on the call joins the chat, so a question typed afterwards has the context. With OpenAI and Gemini, the chat shows what the visitor said as well as the assistant's answers.
+* During a call, every provider can use the site's own tools (such as order lookup), not only site search, lead capture, show on page and end call.
 
 = 0.3.14 =
 * New capability "Book appointments in the chat (Google Calendar)", under Requests & Agents. Connect your Google Calendar once, set your booking hours, and the assistant offers two or three open times, agrees one with the visitor (or their personal agent), and books it. The visitor gets Google's invitation by email. Only free times inside your hours are offered, the time is checked again just before booking, and each visitor can book at most two times a day.

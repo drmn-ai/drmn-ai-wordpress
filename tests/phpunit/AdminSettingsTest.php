@@ -244,7 +244,7 @@ final class AdminSettingsTest extends TestCase {
 			)
 		);
 		$this->assertSame( 'https://api.openai.com/v1', $openai['base_url'] );
-		$this->assertSame( 'gpt-5.5', $openai['model'] );
+		$this->assertSame( 'gpt-6.2-sol', $openai['model'] );
 		$this->assertArrayNotHasKey( 'chat_provider', $openai );
 
 		$this->save( array( 'base_url' => 'https://llm.example/v1', 'model' => 'site-model' ) );
@@ -352,7 +352,7 @@ final class AdminSettingsTest extends TestCase {
 			$this->assertStringContainsString( 'name="doorman_ai_settings[' . $field . ']"', $html );
 		}
 		$this->assertStringContainsString( '"defaultModel":"grok-4.7"', $html );
-		$this->assertStringContainsString( '"defaultModel":"gpt-5.5"', $html );
+		$this->assertStringContainsString( '"defaultModel":"gpt-6.2-sol"', $html );
 		$this->assertStringContainsString( 'gpt-4o-mini', $html );
 		$this->assertStringContainsString( 'flux-kit-en', $html );
 		$this->assertStringContainsString( 'name="doorman_ai_settings[capabilities][lead-capture][enabled]"', $html );

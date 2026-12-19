@@ -86,6 +86,15 @@ final class Admin {
 		if ( ! empty( $input['forget_deepgram_key'] ) ) {
 			$out['deepgram_api_key'] = '';
 		}
+		foreach ( array( 'openai', 'gemini' ) as $voice_key ) {
+			$posted = isset( $input[ $voice_key . '_api_key' ] ) ? trim( sanitize_text_field( (string) $input[ $voice_key . '_api_key' ] ) ) : '';
+			if ( '' !== $posted && ! str_contains( $posted, '•' ) ) {
+				$out[ $voice_key . '_api_key' ] = $posted; // An empty or masked field keeps the saved key.
+			}
+			if ( ! empty( $input[ 'forget_' . $voice_key . '_key' ] ) ) {
+				$out[ $voice_key . '_api_key' ] = '';
+			}
+		}
 		if ( isset( $input['voice_provider'] ) ) {
 			$out['voice_provider'] = Voice::provider( sanitize_text_field( (string) $input['voice_provider'] ) );
 		}
@@ -96,7 +105,7 @@ final class Admin {
 		}
 		$this->applyChatProvider( $input, $old, $out );
 		$this->assignChoice( $input, $out, 'assistant_name', '', false, true, 0 );
-		foreach ( array( 'deepgram_listen_model', 'deepgram_think_model', 'deepgram_speak_model' ) as $field ) {
+		foreach ( array( 'deepgram_listen_model', 'deepgram_think_model', 'deepgram_speak_model', 'openai_voice_model', 'openai_voice_name', 'gemini_voice_model', 'gemini_voice_name' ) as $field ) {
 			$this->assignChoice( $input, $out, $field, (string) Plugin::defaults()[ $field ], true, false, 120 );
 		}
 		if ( isset( $input['deepgram_think_provider'] ) ) {
@@ -251,7 +260,13 @@ final class Admin {
 		if ( ProviderCatalog::CHAT_OPENAI === $provider ) {
 			return array(
 				'before' => __( 'An OpenAI key from ', 'doorman-ai' ),
-				'after'  => __( '. It powers chat.', 'doorman-ai' ),
+				'after'  => __( '. It powers chat. When Voice provider is OpenAI, it powers voice too.', 'doorman-ai' ),
+			);
+		}
+		if ( ProviderCatalog::CHAT_GEMINI === $provider ) {
+			return array(
+				'before' => __( 'A Gemini key from ', 'doorman-ai' ),
+				'after'  => __( '. It powers chat. When Voice provider is Gemini, it powers voice too.', 'doorman-ai' ),
 			);
 		}
 		if ( ProviderCatalog::CHAT_CUSTOM === $provider ) {
@@ -289,7 +304,7 @@ final class Admin {
 		$think_id   = Voice::thinkProvider( (string) $p->setting( 'deepgram_think_provider' ) );
 		$tab        = $this->requestedTab();
 		$chat_class = 'doorman-chat' . ( $chat_on ? '' : ' is-off' );
-		$voice_class = 'doorman-voice' . ( $voice_on ? '' : ' is-off' ) . ( Voice::PROVIDER_DEEPGRAM === $voice_id ? ' is-deepgram' : ' is-xai' );
+		$voice_class = 'doorman-voice' . ( $voice_on ? '' : ' is-off' ) . ' is-' . $voice_id;
 		$name       = Plugin::OPTION;
 		$this->tabBoot();
 		echo '<form method="post" action="options.php">';
@@ -352,7 +367,7 @@ final class Admin {
 			echo '<option value="' . esc_attr( $id ) . '"' . selected( $chat_id, $id, false ) . '>' . esc_html( $this->chatProviderLabel( $id ) ) . '</option>';
 		}
 		echo '</select>';
-		echo '<p class="description">' . esc_html__( 'Fills the chat model and the API address. xAI defaults to grok-4.7 at https://api.x.ai/v1. OpenAI defaults to gpt-5.5 at https://api.openai.com/v1. Custom keeps any OpenAI-compatible address.', 'doorman-ai' ) . '</p>';
+		echo '<p class="description">' . esc_html__( 'Fills the chat model and the API address. xAI defaults to grok-4.7 at https://api.x.ai/v1. OpenAI defaults to gpt-6.2-sol at https://api.openai.com/v1. Google Gemini defaults to gemini-3.8-flash at Google\'s OpenAI-compatible address. Custom keeps any OpenAI-compatible address.', 'doorman-ai' ) . '</p>';
 		echo '</td></tr>';
 		$this->chatKey( $chat_id );
 		$this->preset(
@@ -366,7 +381,7 @@ final class Admin {
 		echo '<details id="fd-chat-advanced" class="doorman-advanced doorman-chat-config"' . $advanced_open . '>';
 		echo '<summary>' . esc_html__( 'Advanced', 'doorman-ai' ) . '</summary>';
 		echo '<table class="form-table" role="presentation">';
-		$this->text( 'base_url', __( 'API address', 'doorman-ai' ), __( 'Filled in for xAI and OpenAI. For a custom provider, paste the OpenAI-style base URL. xAI voice needs https://api.x.ai/v1. HTTPS only. An empty address is saved as the xAI default.', 'doorman-ai' ) );
+		$this->text( 'base_url', __( 'API address', 'doorman-ai' ), __( 'Filled in for xAI, OpenAI and Gemini. For a custom provider, paste the OpenAI-style base URL. xAI voice needs https://api.x.ai/v1. HTTPS only. An empty address is saved as the xAI default.', 'doorman-ai' ) );
 		echo '</table></details></div>';
 
 		echo '<h3>' . esc_html__( 'Voice Calls', 'doorman-ai' ) . '</h3>';
@@ -378,10 +393,12 @@ final class Admin {
 			'voice_provider',
 			__( 'Voice provider', 'doorman-ai' ),
 			array(
-				'xai'      => __( 'xAI', 'doorman-ai' ),
+				'xai'      => __( 'xAI (Grok Voice)', 'doorman-ai' ),
+				'openai'   => __( 'OpenAI (Realtime)', 'doorman-ai' ),
+				'gemini'   => __( 'Google Gemini (Live)', 'doorman-ai' ),
 				'deepgram' => __( 'Deepgram', 'doorman-ai' ),
 			),
-			__( 'xAI uses the API key and address from Text Chat. Deepgram uses its own key. Chat stays on the provider above either way.', 'doorman-ai' )
+			__( 'xAI, OpenAI and Gemini voice models hear and speak in one model, and visitors can type during a call. xAI uses the API key and address from Text Chat. OpenAI and Gemini use the Text Chat key when chat is on the same provider, or a key of their own. Deepgram uses its own key. Chat stays on the provider above either way, and a call picks up what was typed before it.', 'doorman-ai' )
 		);
 		$xai_base_ok = ProviderCatalog::CHAT_XAI === ProviderCatalog::chatProviderId( $base );
 		echo '<tr' . $this->voiceAttr( 'xai' ) . '><th scope="row">' . esc_html__( 'xAI voice', 'doorman-ai' ) . '</th><td>';
@@ -402,6 +419,23 @@ final class Admin {
 			__( 'grok-voice-latest is the default and tracks the current voice model.', 'doorman-ai' ),
 			'xai'
 		);
+		foreach ( array( Voice::PROVIDER_OPENAI, Voice::PROVIDER_GEMINI ) as $voice_provider ) {
+			$this->voiceKeyRow( $voice_provider, $chat_id );
+			$this->preset(
+				$voice_provider . '_voice_name',
+				__( 'Voice', 'doorman-ai' ),
+				Voice::PROVIDER_OPENAI === $voice_provider ? ProviderCatalog::openaiVoices() : ProviderCatalog::geminiVoices(),
+				Voice::PROVIDER_OPENAI === $voice_provider ? __( 'Documented OpenAI Realtime voices. marin is the default.', 'doorman-ai' ) : __( 'A few of Gemini\'s 30 prebuilt voices. Kore is the default. Any other voice name can be entered as Custom.', 'doorman-ai' ),
+				$voice_provider
+			);
+			$this->preset(
+				$voice_provider . '_voice_model',
+				__( 'Voice model', 'doorman-ai' ),
+				Voice::PROVIDER_OPENAI === $voice_provider ? ProviderCatalog::openaiVoiceModels() : ProviderCatalog::geminiVoiceModels(),
+				Voice::PROVIDER_OPENAI === $voice_provider ? __( 'gpt-realtime-2.1 is the default. The call connects over WebRTC.', 'doorman-ai' ) : __( 'gemini-3.8-live is the default. Gemini ends a call after 15 minutes at most.', 'doorman-ai' ),
+				$voice_provider
+			);
+		}
 		$this->deepgramKey();
 		$this->preset(
 			'deepgram_listen_model',
@@ -507,6 +541,7 @@ final class Admin {
 		return match ( $id ) {
 			ProviderCatalog::CHAT_XAI    => __( 'xAI (Grok)', 'doorman-ai' ),
 			ProviderCatalog::CHAT_OPENAI => __( 'OpenAI', 'doorman-ai' ),
+			ProviderCatalog::CHAT_GEMINI => __( 'Google Gemini', 'doorman-ai' ),
 			ProviderCatalog::CHAT_CUSTOM => __( 'Custom OpenAI-compatible', 'doorman-ai' ),
 			default                      => $id,
 		};
@@ -525,6 +560,8 @@ html[data-doorman-tab="requests"] .doorman-ai-panel-requests,
 html[data-doorman-tab="alerts"] .doorman-ai-panel-alerts{display:block}
 .doorman-ai-js tr[data-voice-for]{display:none}
 .doorman-ai-js .doorman-voice.is-xai tr[data-voice-for="xai"],
+.doorman-ai-js .doorman-voice.is-openai tr[data-voice-for="openai"],
+.doorman-ai-js .doorman-voice.is-gemini tr[data-voice-for="gemini"],
 .doorman-ai-js .doorman-voice.is-deepgram tr[data-voice-for="deepgram"]{display:table-row}
 .doorman-ai-js .doorman-voice-only{display:none}
 .doorman-ai-js .doorman-voice.is-deepgram .doorman-voice-only-deepgram{display:block}
@@ -606,7 +643,7 @@ html[data-doorman-tab="alerts"] .doorman-ai-panel-alerts{display:block}
 	}
 	function isPresetBase( url ) {
 		var value = normalize( url );
-		return [ 'xai', 'openai' ].some( function ( id ) {
+		return Object.keys( catalog.chat ).filter( function ( id ) { return id !== 'custom'; } ).some( function ( id ) {
 			return catalog.chat[ id ] && normalize( catalog.chat[ id ].baseUrl ) === value;
 		} );
 	}
@@ -754,9 +791,10 @@ html[data-doorman-tab="alerts"] .doorman-ai-panel-alerts{display:block}
 	var voiceRoot = document.querySelector( '.doorman-voice' );
 	function applyVoice() {
 		if ( ! voiceRoot ) { return; }
-		var deepgram = voiceSelect && voiceSelect.value === 'deepgram';
-		voiceRoot.classList.toggle( 'is-deepgram', !! deepgram );
-		voiceRoot.classList.toggle( 'is-xai', ! deepgram );
+		var chosen = voiceSelect ? voiceSelect.value : 'xai';
+		[ 'xai', 'openai', 'gemini', 'deepgram' ].forEach( function ( id ) {
+			voiceRoot.classList.toggle( 'is-' + id, id === chosen );
+		} );
 		updateXaiWarning();
 	}
 	if ( voiceSelect ) { voiceSelect.addEventListener( 'change', applyVoice ); }
@@ -890,8 +928,16 @@ JS;
 
 		if ( $p->setting( 'voice_enabled' ) && Voice::PROVIDER_DEEPGRAM === $p->voiceProvider() ) {
 			$rows[] = $this->deepgramVoiceRow();
+		} elseif ( $p->setting( 'voice_enabled' ) && in_array( $p->voiceProvider(), array( Voice::PROVIDER_OPENAI, Voice::PROVIDER_GEMINI ), true ) && ! $p->voiceReady() ) {
+			$rows[] = array(
+				false,
+				__( 'Voice', 'doorman-ai' ),
+				Voice::PROVIDER_OPENAI === $p->voiceProvider()
+					? __( 'OpenAI voice needs an OpenAI key: paste one under Voice Calls, or put Text Chat on OpenAI. Otherwise turn voice off.', 'doorman-ai' )
+					: __( 'Gemini voice needs a Gemini key: paste one under Voice Calls, or put Text Chat on Google Gemini. Otherwise turn voice off.', 'doorman-ai' ),
+			);
 		} elseif ( $p->setting( 'voice_enabled' ) && $key && ! $p->voiceReady() ) {
-			$rows[] = array( false, __( 'Voice', 'doorman-ai' ), __( 'Voice works with xAI only at https://api.x.ai/v1, or choose Deepgram as the voice provider. Otherwise turn voice off.', 'doorman-ai' ) );
+			$rows[] = array( false, __( 'Voice', 'doorman-ai' ), __( 'xAI voice works only when Text Chat is on xAI at https://api.x.ai/v1. Choose OpenAI, Gemini or Deepgram as the voice provider, or turn voice off.', 'doorman-ai' ) );
 		}
 		$rows[] = $this->tablesRow();
 
@@ -1110,6 +1156,36 @@ JS;
 	}
 
 	// ---------------------------------------------------------------- fields
+
+	/**
+	 * The OpenAI or Gemini key for voice. Not needed when Text Chat is on the same provider:
+	 * voice then uses the chat key.
+	 */
+	private function voiceKeyRow( string $provider, string $chatId ): void {
+		// $chatId is the Text Chat provider as saved, for the note that the key isn't needed.
+		$p        = $this->plugin;
+		$name     = Plugin::OPTION;
+		$key      = (string) $p->setting( $provider . '_api_key' );
+		$constant = Voice::PROVIDER_OPENAI === $provider ? Voice::OPENAI_KEY_CONSTANT : Voice::GEMINI_KEY_CONSTANT;
+		$label    = Voice::PROVIDER_OPENAI === $provider ? __( 'OpenAI API key', 'doorman-ai' ) : __( 'Gemini API key', 'doorman-ai' );
+		$console  = Voice::PROVIDER_OPENAI === $provider ? ProviderCatalog::OPENAI_CONSOLE : ProviderCatalog::GEMINI_CONSOLE;
+		echo '<tr' . $this->voiceAttr( $provider ) . '><th scope="row"><label for="fd-' . esc_attr( $provider ) . '-key">' . esc_html( $label ) . '</label></th><td>';
+		if ( defined( $constant ) ) {
+			/* translators: %s: constant name */
+			echo '<p>' . esc_html( sprintf( __( 'Set in wp-config.php with %s.', 'doorman-ai' ), $constant ) ) . '</p>';
+		} else {
+			echo '<input id="fd-' . esc_attr( $provider ) . '-key" type="password" class="regular-text" autocomplete="off" name="' . esc_attr( $name . '[' . $provider . '_api_key]' ) . '" value="' . esc_attr( '' !== $key ? str_repeat( '•', 12 ) . substr( $key, -4 ) : '' ) . '">';
+			if ( $chatId === $provider ) {
+				echo '<p class="description">' . esc_html__( 'Not needed now: Text Chat is on the same provider, so voice uses that key.', 'doorman-ai' ) . '</p>';
+			}
+			/* translators: %s: link to the provider's key page */
+			echo '<p class="description">' . wp_kses( sprintf( __( 'A key from %s, for voice calls while chat uses another provider. The server uses it to mint a short-lived token for each call. The key is not sent to the browser. It is stored in this site\'s database.', 'doorman-ai' ), '<a href="' . esc_url( $console ) . '" target="_blank">' . esc_html( (string) wp_parse_url( $console, PHP_URL_HOST ) ) . '</a>' ), array( 'a' => array( 'href' => array(), 'target' => array() ) ) ) . '</p>';
+			if ( '' !== $key ) {
+				echo '<label><input type="checkbox" name="' . esc_attr( $name . '[forget_' . $provider . '_key]' ) . '" value="1"> ' . esc_html__( 'Remove the saved key', 'doorman-ai' ) . '</label>';
+			}
+		}
+		echo '</td></tr>';
+	}
 
 	/** The Deepgram key, masked like the chat key, or a note when wp-config.php defines it. */
 	private function deepgramKey(): void {

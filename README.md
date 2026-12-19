@@ -1,6 +1,6 @@
 # Doorman.ai for WordPress
 
-This plugin connects a WordPress site to a [Doorman.ai server](https://github.com/drmn-ai/drmn-ai-server). Visitors get a chat and voice assistant. Voice uses xAI by default, or Deepgram's Voice Agent API when **Voice provider** is `deepgram`. Their personal AI agents get a Personal Agent Protocol endpoint on the same site, at `/.well-known/poppy.json`. With WooCommerce, a customer can connect their own agent to their account so it can look up that customer's orders. Lookup is read-only. Extra behavior (lead capture, signed-in orders, guest orders, live price, add to cart) is a capability an add-on can extend with `doorman_ai_register_capabilities`.
+This plugin connects a WordPress site to a [Doorman.ai server](https://github.com/drmn-ai/drmn-ai-server). Visitors get a chat and voice assistant. Voice uses xAI by default, or OpenAI Realtime, Google Gemini Live, or Deepgram's Voice Agent API when **Voice provider** is `openai`, `gemini` or `deepgram`. Their personal AI agents get a Personal Agent Protocol endpoint on the same site, at `/.well-known/poppy.json`. With WooCommerce, a customer can connect their own agent to their account so it can look up that customer's orders. Lookup is read-only. Extra behavior (lead capture, signed-in orders, guest orders, live price, add to cart) is a capability an add-on can extend with `doorman_ai_register_capabilities`.
 
 The assistant runs inside WordPress. It does not ship with a customer hostname, an API key, or a private server URL. Every key and every provider address comes from **Settings → Doorman.ai**, or from a constant in `wp-config.php`. The default provider address is xAI's public API (`https://api.x.ai/v1`), which you can change.
 
@@ -56,9 +56,9 @@ These fields are on the **Chat & Voice** tab, under **Text Chat**. Turn off **En
 
 | Setting | Default | What it does |
 |---|---|---|
-| Chat provider | xAI when the address is `https://api.x.ai/v1` | `xAI (Grok)`, `OpenAI`, or `Custom OpenAI-compatible`. Choosing xAI or OpenAI fills the chat model and the API address with that provider's documented default. Custom opens **Advanced** so you can paste another address. A saved address that is not one of those two presets opens as Custom. |
+| Chat provider | xAI when the address is `https://api.x.ai/v1` | `xAI (Grok)`, `OpenAI`, `Google Gemini`, or `Custom OpenAI-compatible`. Choosing xAI, OpenAI or Gemini fills the chat model and the API address with that provider's documented default. Gemini chat uses Google's OpenAI-compatible address, `https://generativelanguage.googleapis.com/v1beta/openai`. Custom opens **Advanced** so you can paste another address. A saved address that is not one of those presets opens as Custom. |
 | API key | empty | The chat provider key. Stored in the database, or read from `DOORMAN_AI_API_KEY`. The field shows only the last four characters after it is saved. The link next to it opens the selected provider's console. With Voice provider set to xAI, this key also powers voice. |
-| Chat model | `grok-4.7` | A documented model for the selected provider, or **Custom…** for any other id. xAI's default is `grok-4.7`. OpenAI's default is `gpt-5.5`. A saved id that is not in the list is shown as Custom and is not rewritten. |
+| Chat model | `grok-4.7` | A documented model for the selected provider, or **Custom…** for any other id. xAI's default is `grok-4.7`. OpenAI's default is `gpt-6.2-sol` (also `gpt-6.3-astra`, `gpt-6-luna`, `gpt-5.5`, `gpt-5.4-mini`). Gemini's default is `gemini-3.8-flash` (also `gemini-3.5-flash-lite`, `gemini-4-argon`). A saved id that is not in the list is shown as Custom and is not rewritten. |
 | API address | `https://api.x.ai/v1` | Under **Advanced**. Filled in for xAI and OpenAI. Any other HTTPS address is an OpenAI-style `POST {address}/chat/completions` endpoint. xAI voice needs `https://api.x.ai/v1`. An empty address is saved as the xAI default. |
 
 ### Assistant & Widget
@@ -87,7 +87,10 @@ Theme demo pages with placeholder text (lorem ipsum) and empty pages are always 
 | Invite | off | A short line in a bubble next to the chat button, shown a few seconds after a visitor arrives, once per visit (per browser tab). A tap on it opens the chat; its × hides it. It never shows while the chat is open, and not on a visit that already opened the chat. |
 | Invite text | empty | One line, up to 160 characters. Without it: "Hi! Questions about *site name*? I can help." |
 | Invite delay | 5 | Seconds after the page opens, from 0 to 120. |
-| Voice provider | `xai` | `xai` or `deepgram`. xAI is the default. Existing installs stay on xAI with no migration. Deepgram fields are hidden while xAI is selected. |
+| Voice provider | `xai` | `xai`, `openai`, `gemini` or `deepgram`. xAI is the default. Existing installs stay on xAI with no migration. Only the selected provider's fields show. |
+| OpenAI API key / Gemini API key | empty | Only when voice is on OpenAI or Gemini while Text Chat is on another provider. With chat on the same provider, voice uses the chat key. Or read from `DOORMAN_AI_OPENAI_API_KEY` / `DOORMAN_AI_GEMINI_API_KEY`. Never sent to the browser. |
+| Voice, Voice model (OpenAI) | `marin`, `gpt-realtime-2.1` | OpenAI Realtime voices (`marin`, `cedar`, `alloy`, `ash`, `ballad`, `coral`, `echo`, `sage`, `shimmer`, `verse`) and models (`gpt-realtime-2.1`, `gpt-realtime-2.1-mini`, `gpt-realtime-1.5`). Custom keeps any other id. |
+| Voice, Voice model (Gemini) | `Kore`, `gemini-3.8-live` | Ten of Gemini's 30 prebuilt voices, and `gemini-3.8-live` or `gemini-3.8-live-extended-thinking`. Custom keeps any other name or id. |
 | Voice | `eve` | xAI voice. The list is `eve`, `ara`, `rex`, `sal`, and `leo`, with a short tone for each. Custom keeps any other name. |
 | Voice model | `grok-voice-latest` | xAI voice model. `grok-voice-latest` is the default. `grok-voice-3.0` is also listed. Custom keeps any other id. |
 | Deepgram API key | empty | Used only to mint a short-lived voice token. Stored unchanged in the database, and masked in the settings field. Or read from `DOORMAN_AI_DEEPGRAM_API_KEY`. Never sent to the browser. |
@@ -97,6 +100,8 @@ Theme demo pages with placeholder text (lorem ipsum) and empty pages are always 
 | Speak voice | `aura-2-thalia-en` | A curated list of Aura-2 and Flux voices, including `aura-2-andromeda-en`, `aura-2-apollo-en`, `aura-2-orion-en`, `aura-2-arcas-en`, `aura-2-luna-en`, `aura-2-asteria-en`, and `flux-kit-en`. A Flux voice uses the v2 API. Custom keeps any other Deepgram voice id. |
 | Voice region | Global | Which Deepgram Voice Agent socket the browser opens. The token is still minted at `https://api.deepgram.com/v1/auth/grant`. |
 | Custom model address | empty | Under **Advanced** on Voice Calls. Optional OpenAI-compatible chat completions URL. Leave empty to use the managed model. Deepgram calls the address without your chat API key, so use a managed model when the address needs that key. A Deepgram think provider ignores this address. The section opens on its own when an address is already saved. |
+
+Before going back to a plugin version without OpenAI and Gemini voice, set **Voice provider** back to xAI or Deepgram, or turn voice off. Older versions read an unknown voice provider as xAI. After switching to OpenAI or Gemini, a page that was already open still runs the old widget until it is reloaded, so its next call can fail once.
 
 **Deepgram regions.** The browser opens one of these Voice Agent sockets. The token is still minted at `https://api.deepgram.com/v1/auth/grant`.
 
@@ -181,6 +186,7 @@ node tests/widget-links.test.mjs  # how the chat widget cuts links out of replie
 node tests/widget-cart.test.mjs   # the add-to-cart payload the widget posts
 node tests/widget-window.test.mjs # how the widget trims a long chat
 node tests/widget-voice.test.mjs  # xAI and Deepgram voice protocol helpers
+node tests/widget-providers.test.mjs  # OpenAI (WebRTC) and Gemini Live helpers
 node tests/widget-hangup.test.mjs # ending a voice call after the goodbye
 node tests/widget-composer.test.mjs # composer layout while a voice call is up
 node tests/widget-page-actions.test.mjs # what the assistant can show on the page (page checks need jsdom)
@@ -211,7 +217,7 @@ https://github.com/drmn-ai/drmn-ai-wordpress/releases/latest/download/doorman-ai
 
 Report a vulnerability through [GitHub private security advisories](https://github.com/drmn-ai/drmn-ai-wordpress/security/advisories/new). Please do not open a public issue for a security problem.
 
-The chat API key and the Deepgram API key are administrator settings. They are not included in the voice session. The session returns a short-lived Deepgram token. Deepgram's grant API issues that token with `usage::write` for its core voice APIs and does not offer a Voice Agent-only credential. It lasts 30 seconds and is checked against the site's limits when it is minted. A custom model address is a URL only. Admin saves require `manage_options` and the settings nonce. The sign-in and disconnect forms require a logged-in user and a nonce, and a person can disconnect only their own grants. Direct requests for a plugin PHP file stop at the `ABSPATH` guard. `Update URI` points at this repository so WordPress does not offer an update from WordPress.org for this slug. Installed sites ask GitHub Releases for `doorman-ai.zip` and update through WordPress, including auto-updates during WP-Cron. The request sends the plugin version and the site address in the User-Agent, and not the API keys or visitor conversations.
+The chat API key, the OpenAI and Gemini voice keys, and the Deepgram API key are administrator settings. They are not included in the voice session. OpenAI voice gets a client secret that lasts two minutes and already carries the model and voice. Gemini voice gets a single-use token that must start its session within a minute and lasts the call plus a minute; it is not locked to a setup, because the widget adds its own tools to the setup it sends. The session returns a short-lived Deepgram token. Deepgram's grant API issues that token with `usage::write` for its core voice APIs and does not offer a Voice Agent-only credential. It lasts 30 seconds and is checked against the site's limits when it is minted. A custom model address is a URL only. Admin saves require `manage_options` and the settings nonce. The sign-in and disconnect forms require a logged-in user and a nonce, and a person can disconnect only their own grants. Direct requests for a plugin PHP file stop at the `ABSPATH` guard. `Update URI` points at this repository so WordPress does not offer an update from WordPress.org for this slug. Installed sites ask GitHub Releases for `doorman-ai.zip` and update through WordPress, including auto-updates during WP-Cron. The request sends the plugin version and the site address in the User-Agent, and not the API keys or visitor conversations.
 
 ## Contributing
 

@@ -62,14 +62,16 @@ final class ChatBrain implements Brain {
 		}
 		if ( 'web' === ( $context['channel'] ?? '' ) ) {
 			// Tools such as capture_lead check what the visitor actually wrote.
-			$typed = array();
-			foreach ( $messages as $message ) {
-				if ( 'user' === $message['role'] ) {
-					$typed[] = $message['content'];
-				}
-			}
-			$context['user_text'] = implode( "\n", $typed );
+			$context['user_text'] = self::typedText( $messages );
 		}
+		// The provider gets each message's role and words only.
+		$messages = array_map(
+			static fn( array $m ): array => array(
+				'role'    => (string) $m['role'],
+				'content' => (string) $m['content'],
+			),
+			$messages
+		);
 		$working  = $this->messages( $messages, $context, $this->knowledge->search( $last, 4 ) );
 		$base     = array( 'model' => (string) $this->settings['model'] );
 		$limits   = $this->limits();
@@ -227,8 +229,9 @@ final class ChatBrain implements Brain {
 	}
 
 	/**
-	 * Fields that keep each reply's cost bounded: a cap on its length and, on xAI, low reasoning effort.
-	 * Reasoning tokens are billed like reply tokens, and Grok 4.7 reasons at high effort by default.
+	 * Fields that keep each reply's cost bounded: a cap on its length and, on the reasoning models of
+	 * xAI, OpenAI and Gemini, low reasoning effort. Reasoning tokens are billed like reply tokens, and
+	 * Grok 4.7 reasons at high effort by default.
 	 *
 	 * @return array<string,mixed>
 	 */
@@ -240,10 +243,42 @@ final class ChatBrain implements Brain {
 			// OpenAI's newer models take only max_completion_tokens; most other providers take max_tokens.
 			$fields[ 'api.openai.com' === $host ? 'max_completion_tokens' : 'max_tokens' ] = $cap;
 		}
-		if ( 'api.x.ai' === $host && str_starts_with( strtolower( (string) $this->settings['model'] ), 'grok-' ) ) {
+		if ( self::lowEffort( $host, (string) $this->settings['model'] ) ) {
 			$fields['reasoning_effort'] = 'low';
 		}
 		return $fields;
+	}
+
+	/**
+	 * What the visitor typed: their messages, without lines heard on a voice call (marked `spoken`).
+	 * A spoken line stays in the conversation for context, but an email or order number in it was
+	 * not typed, so it can't pass the checks that ask for typed details.
+	 *
+	 * @param array<int,array<string,mixed>> $messages
+	 */
+	public static function typedText( array $messages ): string {
+		$typed = array();
+		foreach ( $messages as $message ) {
+			if ( 'user' === ( $message['role'] ?? '' ) && empty( $message['spoken'] ) ) {
+				$typed[] = (string) $message['content'];
+			}
+		}
+		return implode( "\n", $typed );
+	}
+
+	/**
+	 * Reasoning models known to take reasoning_effort "low" on chat completions: Grok, OpenAI's GPT-5 and
+	 * GPT-6 families, and Gemini 3 and later on Google's OpenAI-compatible address. Other models get no
+	 * effort field, since a model without reasoning refuses it. Same rule as the server's lowEffort().
+	 */
+	public static function lowEffort( string $host, string $model ): bool {
+		$model = strtolower( $model );
+		return match ( $host ) {
+			'api.x.ai'                          => str_starts_with( $model, 'grok-' ),
+			'api.openai.com'                    => 1 === preg_match( '/^gpt-[56](\.|-|$)/', $model ),
+			'generativelanguage.googleapis.com' => 1 === preg_match( '/^gemini-([3-9]|\d\d)/', $model ),
+			default                             => false,
+		};
 	}
 
 	/** Whether the assistant books appointments itself, with a connected calendar's tools. */

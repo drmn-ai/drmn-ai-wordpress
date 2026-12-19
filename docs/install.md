@@ -3,7 +3,7 @@
 Doorman.ai puts a concierge desk on a WordPress site. Once installed, it gives you:
 
 - **Chat** for your visitors, answered from your own pages, posts, and products.
-- **Voice** for your visitors. **Voice provider** is `xai` (the default) or `deepgram`. Chat stays on the provider you set either way.
+- **Voice** for your visitors. **Voice provider** is `xai` (the default), `openai`, `gemini` or `deepgram`. Chat stays on the provider you set either way, and a call picks up what the visitor typed.
 - **Capabilities** you can turn on or off: signed-in order lookup, lead capture, and, with WooCommerce, guest order lookup, live price and stock, and add to cart. An add-on registers another one with `doorman_ai_register_capabilities`. See [Capabilities](capabilities.md).
 - **A Personal Agent Protocol (PAP 1.0) endpoint**, so a person's AI agent can find your site and ask its assistant questions.
 
@@ -23,6 +23,7 @@ You need:
 | Permalinks | Any structure other than **Plain** in **Settings → Permalinks** | Personal agents need it. |
 | Domain name | The site answers on a real domain, not a bare IP address | Personal agents need it. |
 | AI provider key | An API key for an OpenAI-style chat API. An xAI key from [console.x.ai](https://console.x.ai/) also powers xAI voice. | Chat and agent replies are billed to that account. xAI voice is too, when Voice provider is xAI. |
+| OpenAI or Gemini key | Only for OpenAI or Gemini voice while chat is on another provider. A key from [platform.openai.com](https://platform.openai.com/api-keys) or [aistudio.google.com](https://aistudio.google.com/apikey), or `DOORMAN_AI_OPENAI_API_KEY` / `DOORMAN_AI_GEMINI_API_KEY` in `wp-config.php`. With chat on the same provider, voice uses the chat key. | Voice calls are billed to that account. The key stays on the server. |
 | Deepgram key | Only for Deepgram voice. A key from [console.deepgram.com](https://console.deepgram.com/), or `DOORMAN_AI_DEEPGRAM_API_KEY` in `wp-config.php`. | Voice calls are billed to that Deepgram account. The key stays on the server. |
 | Database rights | The WordPress database user can create and change tables | The plugin creates its own tables. See [Database](#database) if it can't. |
 

@@ -23,7 +23,7 @@ function constant( name ) {
 	return found[ 0 ];
 }
 
-const helpers = [ 'pageActions', 'sitePage', 'canPress', 'isToggle', 'hidden', 'shownOnScreen', 'sameOrigin', 'trimUrl', 'linkify', 'nameOf', 'textOf', 'clip', 'slug', 'showOnPageTool', 'withShowOnPage', 'recapOf', 'withRecap' ];
+const helpers = [ 'pageActions', 'sitePage', 'canPress', 'isToggle', 'hidden', 'shownOnScreen', 'sameOrigin', 'trimUrl', 'linkify', 'nameOf', 'textOf', 'clip', 'slug', 'showOnPageTool', 'promptFits', 'withShowOnPage', 'recapOf', 'withRecap' ];
 const lib = new Function( `${ [ 'MAX_ACTIONS', 'MAX_LABEL', 'SHOW_NOTE' ].map( constant ).join( '\n' ) }\n${ helpers.map( extract ).join( '\n' ) }\nreturn { ${ helpers.join( ', ' ) } };` )();
 
 let failed = 0;

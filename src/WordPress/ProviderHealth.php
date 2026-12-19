@@ -106,8 +106,10 @@ final class ProviderHealth {
 		$scope    = array(); // The capabilities that outage was confined to (none: the whole provider).
 		$previous = 0;       // The outage before the one this failure opens.
 		$cap      = self::capability( $channel );
-		// A Deepgram grant uses its own key, so its failure stays on voice. xAI voice shares the chat key.
-		$scoped   = in_array( $kind, self::SCOPED, true ) || 'api.deepgram.com' === $error->host();
+		// A Deepgram grant uses its own key, so its failure stays on voice. So does OpenAI or Gemini voice with a
+		// key of its own. xAI voice, and OpenAI or Gemini voice on the chat key, share chat's fate.
+		$scoped   = in_array( $kind, self::SCOPED, true ) || 'api.deepgram.com' === $error->host()
+			|| ( 'voice' === $cap && $this->voiceHasOwnKey() );
 		$state    = $this->change(
 			function ( array $state ) use ( $error, $channel, $now, $kind, $cap, $scoped, &$opened, &$during, &$scope, &$previous ): ?array {
 				$opened = false;
@@ -278,22 +280,26 @@ final class ProviderHealth {
 	public function check( string $channel = 'test' ): array {
 		$this->retireUnusedVoice();
 		$chat_key = (string) $this->plugin->setting( 'api_key' );
-		$voice_only = '' === $chat_key && Voice::PROVIDER_DEEPGRAM === $this->plugin->voiceProvider() && $this->plugin->voiceReady();
+		$voice_only = $this->voiceOnly( $chat_key );
 		if ( '' === $chat_key && ! $voice_only ) {
 			// With no key the brain answers a canned line without asking anyone, which proves nothing.
 			return array( false, __( 'No API key is set. Add one under AI provider.', 'doorman-ai' ) );
 		}
 		if ( $voice_only ) {
-			$token = $this->voiceToken();
+			$provider = $this->plugin->voiceProvider();
+			$name     = self::voiceProviderName( $provider );
+			$token    = $this->voiceToken();
 			if ( null === $token ) {
 				$state = $this->state();
 				return array( false, sprintf(
-					/* translators: %s: what went wrong with voice calls */
-					__( 'Chat has no API key. Deepgram voice still fails. %s', 'doorman-ai' ),
-					self::describe( $state['kind'], $state['status'], 'voice', 'api.deepgram.com' )
+					/* translators: 1: voice provider name, 2: what went wrong with voice calls */
+					__( 'Chat has no API key. %1$s voice still fails. %2$s', 'doorman-ai' ),
+					$name,
+					self::describe( $state['kind'], $state['status'], 'voice', Voice::PROVIDER_DEEPGRAM === $provider ? 'api.deepgram.com' : self::voiceHost( $provider, '' ) )
 				) );
 			}
-			return array( true, __( 'Deepgram granted a voice token. Chat still needs an API key under AI provider.', 'doorman-ai' ) );
+			/* translators: %s: voice provider name */
+			return array( true, sprintf( __( '%s granted a voice token. Chat still needs an API key under AI provider.', 'doorman-ai' ), $name ) );
 		}
 		$state = $this->state();
 		if ( $state['broken'] && in_array( 'voice', $state['caps'], true ) ) {
@@ -423,7 +429,7 @@ final class ProviderHealth {
 	public function probe(): void {
 		$this->retireUnusedVoice();
 		$chat_key   = (string) $this->plugin->setting( 'api_key' );
-		$voice_only = '' === $chat_key && Voice::PROVIDER_DEEPGRAM === $this->plugin->voiceProvider() && $this->plugin->voiceReady();
+		$voice_only = $this->voiceOnly( $chat_key );
 		if ( ! $this->broken() || ( '' === $chat_key && ! $voice_only ) ) {
 			return;
 		}
@@ -439,24 +445,45 @@ final class ProviderHealth {
 	 *
 	 * @return string|null The token, or null when the provider didn't give one.
 	 */
-	public function voiceToken(): ?string {
-		if ( Voice::PROVIDER_DEEPGRAM === $this->plugin->voiceProvider() ) {
+	/**
+	 * A short-lived credential for the widget's call. `$args` is the call as Voice::clientConfig takes it:
+	 * OpenAI's client secret carries the session, and Gemini's token lasts as long as the call.
+	 *
+	 * @param array<string,mixed> $args
+	 */
+	public function voiceToken( array $args = array() ): ?string {
+		$provider = $this->plugin->voiceProvider();
+		if ( Voice::PROVIDER_DEEPGRAM === $provider ) {
 			return $this->deepgramToken();
 		}
 		$identity = $this->actingVoiceIdentity();
-		$base     = rtrim( (string) $this->plugin->setting( 'base_url' ), '/' );
-		$response = $this->plugin->http()->postJson(
-			$base . '/realtime/client_secrets',
-			array( 'Authorization' => 'Bearer ' . $this->plugin->setting( 'api_key' ) ),
-			array( 'expires_after' => array( 'seconds' => 120 ) ),
-			15
-		);
-		$token = Voice::xaiToken( is_array( $response ) ? $response : null );
+		$key      = $this->plugin->voiceKey();
+		if ( Voice::PROVIDER_OPENAI === $provider ) {
+			$request  = Voice::openaiSecretRequest( $key, Voice::openaiSession( $args + array( 'voice_model' => $this->plugin->voiceModel(), 'voice_name' => $this->plugin->voiceName() ) ) );
+			$response = $this->plugin->http()->postJson( $request['url'], $request['headers'], $request['body'], 15 );
+			$token    = Voice::xaiToken( is_array( $response ) ? $response : null );
+			$host     = Voice::HOSTS[ Voice::PROVIDER_OPENAI ];
+		} elseif ( Voice::PROVIDER_GEMINI === $provider ) {
+			$request  = Voice::geminiTokenRequest( $key, 60 * max( 1, (int) ( $args['max_minutes'] ?? $this->plugin->setting( 'voice_minutes' ) ) ), time() );
+			$response = $this->plugin->http()->postJson( $request['url'], $request['headers'], $request['body'], 15 );
+			$token    = Voice::geminiToken( is_array( $response ) ? $response : null );
+			$host     = Voice::HOSTS[ Voice::PROVIDER_GEMINI ];
+		} else {
+			$base     = rtrim( (string) $this->plugin->setting( 'base_url' ), '/' );
+			$response = $this->plugin->http()->postJson(
+				$base . '/realtime/client_secrets',
+				array( 'Authorization' => 'Bearer ' . $key ),
+				array( 'expires_after' => array( 'seconds' => 120 ) ),
+				15
+			);
+			$token = Voice::xaiToken( is_array( $response ) ? $response : null );
+			$host  = (string) wp_parse_url( $base, PHP_URL_HOST );
+		}
 		if ( ! self::voiceResultApplies( $identity, $this->voiceResultIdentity() ) ) {
 			return $token;
 		}
 		if ( null === $token ) {
-			$this->failed( new ProviderError( is_array( $response ) ? ( $response['status'] ?? null ) : null, is_array( $response ) ? (string) ( $response['body'] ?? '' ) : '', (string) wp_parse_url( $base, PHP_URL_HOST ) ), 'voice' );
+			$this->failed( new ProviderError( is_array( $response ) ? ( $response['status'] ?? null ) : null, is_array( $response ) ? (string) ( $response['body'] ?? '' ) : '', $host ), 'voice' );
 			return null;
 		}
 		$this->succeeded( 'voice' );
@@ -501,6 +528,50 @@ final class ProviderHealth {
 	}
 
 	/**
+	 * No chat key, but voice can still take calls on a key of its own: Deepgram, or OpenAI or Gemini voice with
+	 * their own key. The checks then ask voice instead of chat. xAI voice needs the chat key.
+	 */
+	private function voiceOnly( string $chatKey ): bool {
+		return self::voiceOnlyFor( $this->plugin->voiceProvider(), $chatKey, $this->plugin->voiceReady() );
+	}
+
+	private static function voiceOnlyFor( string $provider, string $chatKey, bool $voiceReady ): bool {
+		return '' === $chatKey && Voice::PROVIDER_XAI !== Voice::provider( $provider ) && $voiceReady;
+	}
+
+	/** OpenAI or Gemini voice with a key that isn't the chat key: its failures are voice's alone. */
+	private function voiceHasOwnKey(): bool {
+		return self::ownVoiceKey( $this->plugin->voiceProvider(), $this->plugin->voiceKey(), (string) $this->plugin->setting( 'api_key' ) );
+	}
+
+	private static function ownVoiceKey( string $provider, string $voiceKey, string $chatKey ): bool {
+		$provider = Voice::provider( $provider );
+		if ( Voice::PROVIDER_OPENAI !== $provider && Voice::PROVIDER_GEMINI !== $provider ) {
+			return false;
+		}
+		$voiceKey = trim( $voiceKey );
+		return '' !== $voiceKey && ! hash_equals( trim( $chatKey ), $voiceKey );
+	}
+
+	private static function voiceProviderName( string $provider ): string {
+		return match ( Voice::provider( $provider ) ) {
+			Voice::PROVIDER_DEEPGRAM => 'Deepgram',
+			Voice::PROVIDER_OPENAI   => 'OpenAI',
+			Voice::PROVIDER_GEMINI   => 'Gemini',
+			default                  => 'xAI',
+		};
+	}
+
+	/**
+	 * What an OpenAI client secret request checks besides the key: the model and the voice, exactly as they are
+	 * sent (with defaults applied, case kept). A result counts only for the model and voice it was asked with.
+	 */
+	private static function openaiMark( string $model, string $voice ): string {
+		$session = Voice::openaiSession( array( 'voice_model' => $model, 'voice_name' => $voice ) );
+		return '|' . (string) $session['model'] . '|' . (string) $session['audio']['output']['voice'];
+	}
+
+	/**
 	 * The voice configuration this request is using. Compared with a fresh database read after
 	 * the token request, so a result cannot clear an outage opened by the provider that replaced it.
 	 */
@@ -510,8 +581,13 @@ final class ProviderHealth {
 		if ( Voice::PROVIDER_DEEPGRAM === $provider ) {
 			return self::voiceIdentity( $provider, $enabled, (string) $this->plugin->setting( 'deepgram_api_key' ) );
 		}
-		$host = (string) wp_parse_url( (string) $this->plugin->setting( 'base_url' ), PHP_URL_HOST );
-		return self::voiceIdentity( $provider, $enabled, (string) $this->plugin->setting( 'api_key' ), $host );
+		$id = self::voiceIdentity( $provider, $enabled, $this->plugin->voiceKey(), self::voiceHost( $provider, (string) wp_parse_url( (string) $this->plugin->setting( 'base_url' ), PHP_URL_HOST ) ) );
+		return Voice::PROVIDER_OPENAI === $provider ? $id . self::openaiMark( $this->plugin->voiceModel(), $this->plugin->voiceName() ) : $id;
+	}
+
+	/** Where a speech-to-speech provider's token comes from: xAI keeps the chat host, the others their own. */
+	private static function voiceHost( string $provider, string $chatHost ): string {
+		return Voice::PROVIDER_XAI === $provider ? $chatHost : ( Voice::HOSTS[ $provider ] ?? $chatHost );
 	}
 
 	/** The voice configuration saved now, read past this request's settings cache. */
@@ -529,7 +605,14 @@ final class ProviderHealth {
 		}
 		$secret = null !== Plugin::apiKeyConstant() ? (string) constant( Plugin::apiKeyConstant() ) : (string) ( $settings['api_key'] ?? '' );
 		$host   = (string) wp_parse_url( (string) ( $settings['base_url'] ?? '' ), PHP_URL_HOST );
-		return self::voiceIdentity( $provider, $enabled, $secret, $host );
+		$own    = '';
+		if ( Voice::PROVIDER_OPENAI === $provider ) {
+			$own = defined( Voice::OPENAI_KEY_CONSTANT ) ? (string) constant( Voice::OPENAI_KEY_CONSTANT ) : (string) ( $settings['openai_api_key'] ?? '' );
+		} elseif ( Voice::PROVIDER_GEMINI === $provider ) {
+			$own = defined( Voice::GEMINI_KEY_CONSTANT ) ? (string) constant( Voice::GEMINI_KEY_CONSTANT ) : (string) ( $settings['gemini_api_key'] ?? '' );
+		}
+		$id = self::voiceIdentity( $provider, $enabled, Voice::realtimeKey( $provider, $host, $secret, $own ), self::voiceHost( $provider, $host ) );
+		return Voice::PROVIDER_OPENAI === $provider ? $id . self::openaiMark( (string) ( $settings['openai_voice_model'] ?? '' ), (string) ( $settings['openai_voice_name'] ?? '' ) ) : $id;
 	}
 
 	/** Identifies a voice configuration. The secret is hashed and is not recoverable from the result. */
@@ -765,13 +848,19 @@ final class ProviderHealth {
 	 * @param list<string> $caps
 	 */
 	private static function isolatesProvider( string $voiceProvider, string $cap, string $host, array $caps ): bool {
-		if ( Voice::PROVIDER_DEEPGRAM !== $voiceProvider ) {
+		// xAI voice shares the chat key and host. Deepgram, OpenAI and Gemini voice answer on their own host.
+		$voice_host = match ( Voice::provider( $voiceProvider ) ) {
+			Voice::PROVIDER_DEEPGRAM => 'api.deepgram.com',
+			Voice::PROVIDER_OPENAI, Voice::PROVIDER_GEMINI => Voice::HOSTS[ Voice::provider( $voiceProvider ) ],
+			default => '',
+		};
+		if ( '' === $voice_host ) {
 			return false;
 		}
-		if ( 'voice' === $cap && 'api.deepgram.com' !== $host && ! in_array( 'voice', $caps, true ) ) {
+		if ( 'voice' === $cap && $voice_host !== $host && ! in_array( 'voice', $caps, true ) ) {
 			return true;
 		}
-		return 'text' === $cap && 'api.deepgram.com' === $host && in_array( 'voice', $caps, true ) && ! in_array( 'text', $caps, true );
+		return 'text' === $cap && $voice_host === $host && in_array( 'voice', $caps, true ) && ! in_array( 'text', $caps, true );
 	}
 
 	/** `voice` for voice calls, `text` for everything that goes through chat. */

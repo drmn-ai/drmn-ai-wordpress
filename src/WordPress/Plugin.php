@@ -122,6 +122,12 @@ final class Plugin {
 			'voice_model'    => 'grok-voice-latest',
 			'voice_name'     => 'eve',
 			'voice_provider' => Voice::PROVIDER_XAI,
+			'openai_api_key' => '',
+			'openai_voice_model' => Voice::DEFAULT_OPENAI_MODEL,
+			'openai_voice_name' => Voice::DEFAULT_OPENAI_VOICE,
+			'gemini_api_key' => '',
+			'gemini_voice_model' => Voice::DEFAULT_GEMINI_MODEL,
+			'gemini_voice_name' => Voice::DEFAULT_GEMINI_VOICE,
 			'deepgram_api_key' => '',
 			'deepgram_listen_model' => Voice::DEFAULT_LISTEN,
 			'deepgram_think_provider' => Voice::DEFAULT_THINK_PROVIDER,
@@ -195,6 +201,12 @@ final class Plugin {
 		if ( 'deepgram_api_key' === $key && null !== Voice::constantName() ) {
 			return Voice::apiKey( (string) constant( Voice::constantName() ), '' );
 		}
+		if ( 'openai_api_key' === $key && defined( Voice::OPENAI_KEY_CONSTANT ) ) {
+			return (string) constant( Voice::OPENAI_KEY_CONSTANT );
+		}
+		if ( 'gemini_api_key' === $key && defined( Voice::GEMINI_KEY_CONSTANT ) ) {
+			return (string) constant( Voice::GEMINI_KEY_CONSTANT );
+		}
 		return $settings[ $key ] ?? null;
 	}
 
@@ -225,14 +237,44 @@ final class Plugin {
 			&& str_contains( $this->domain(), '.' );
 	}
 
-	/** `xai` (the default, including installs saved before this setting existed) or `deepgram`. */
+	/** `xai` (the default, including installs saved before this setting existed), `openai`, `gemini` or `deepgram`. */
 	public function voiceProvider(): string {
 		return Voice::provider( (string) $this->setting( 'voice_provider' ) );
 	}
 
+	/** The key the speech-to-speech voice provider uses: the chat key on the same provider, or its own. */
+	public function voiceKey(): string {
+		$provider = $this->voiceProvider();
+		$own      = match ( $provider ) {
+			Voice::PROVIDER_OPENAI => (string) $this->setting( 'openai_api_key' ),
+			Voice::PROVIDER_GEMINI => (string) $this->setting( 'gemini_api_key' ),
+			default                => '',
+		};
+		return Voice::realtimeKey( $provider, (string) wp_parse_url( (string) $this->setting( 'base_url' ), PHP_URL_HOST ), (string) $this->setting( 'api_key' ), $own );
+	}
+
+	/** The voice model for the chosen provider. xAI keeps the original voice_model setting. */
+	public function voiceModel(): string {
+		return match ( $this->voiceProvider() ) {
+			Voice::PROVIDER_OPENAI => (string) $this->setting( 'openai_voice_model' ),
+			Voice::PROVIDER_GEMINI => (string) $this->setting( 'gemini_voice_model' ),
+			default                => (string) $this->setting( 'voice_model' ),
+		};
+	}
+
+	/** The voice for the chosen provider. xAI keeps the original voice_name setting. */
+	public function voiceName(): string {
+		return match ( $this->voiceProvider() ) {
+			Voice::PROVIDER_OPENAI => (string) $this->setting( 'openai_voice_name' ),
+			Voice::PROVIDER_GEMINI => (string) $this->setting( 'gemini_voice_name' ),
+			default                => (string) $this->setting( 'voice_name' ),
+		};
+	}
+
 	/**
 	 * Voice is on, and the selected provider can take a call.
-	 * xAI needs the chat key and https://api.x.ai. Deepgram needs its own key. Chat is unchanged.
+	 * xAI needs the chat key and https://api.x.ai. OpenAI and Gemini use the chat key when chat is on
+	 * the same provider, and their own key otherwise. Deepgram needs its own key. Chat is unchanged.
 	 */
 	public function voiceReady(): bool {
 		$ready = Voice::ready(
@@ -240,7 +282,8 @@ final class Plugin {
 			(bool) $this->setting( 'voice_enabled' ),
 			(string) $this->setting( 'api_key' ),
 			(string) wp_parse_url( (string) $this->setting( 'base_url' ), PHP_URL_HOST ),
-			(string) $this->setting( 'deepgram_api_key' )
+			(string) $this->setting( 'deepgram_api_key' ),
+			$this->voiceKey()
 		);
 		return (bool) apply_filters( 'doorman_ai_voice_ready', $ready );
 	}

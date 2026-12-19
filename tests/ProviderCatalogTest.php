@@ -41,7 +41,12 @@ check( 'xai' === ProviderCatalog::chatProviderId( 'https://api.x.ai/v1/' ), 'a t
 check( 'openai' === ProviderCatalog::chatProviderId( 'HTTPS://api.openai.com/v1' ), 'the OpenAI preset ignores case' );
 check( 'custom' === ProviderCatalog::chatProviderId( 'https://api.x.ai/v2' ), 'a different path is not the xAI preset' );
 check( 'custom' === ProviderCatalog::chatProviderId( 'https://llm.example/v1' ), 'another host is a custom provider' );
-check( 'gpt-5.5' === ProviderCatalog::chatDefaultModel( 'openai' ), 'OpenAI selects its documented flagship' );
+check( 'gpt-6.2-sol' === ProviderCatalog::chatDefaultModel( 'openai' ), 'OpenAI selects its go-to model' );
+check( isset( ProviderCatalog::chatModels( 'openai' )['gpt-5.5'] ), 'gpt-5.5, the previous default, is still offered' );
+check( 'gemini' === ProviderCatalog::chatProviderId( 'https://generativelanguage.googleapis.com/v1beta/openai/' ), 'Google\'s OpenAI-compatible address is the Gemini preset' );
+check( 'gemini-3.8-flash' === ProviderCatalog::chatDefaultModel( 'gemini' ), 'Gemini selects its current Flash model' );
+check( 'gpt-realtime-2.1' === array_key_first( ProviderCatalog::openaiVoiceModels() ) && isset( ProviderCatalog::openaiVoices()['marin'] ), 'OpenAI voice defaults to gpt-realtime-2.1 with marin' );
+check( 'gemini-3.8-live' === array_key_first( ProviderCatalog::geminiVoiceModels() ) && isset( ProviderCatalog::geminiVoices()['Kore'] ), 'Gemini voice defaults to gemini-3.8-live with Kore' );
 check( array() === ProviderCatalog::chatModels( 'custom' ), 'a custom chat provider has no preset models' );
 
 $known = ProviderCatalog::match( 'grok-4.7', ProviderCatalog::chatModels( 'xai' ) );

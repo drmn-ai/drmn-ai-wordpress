@@ -20,7 +20,7 @@ final class ProviderCatalogTest extends TestCase {
 		$this->assertSame( Plugin::defaults()['base_url'], ProviderCatalog::XAI_BASE );
 		$this->assertSame( Plugin::defaults()['model'], ProviderCatalog::chatDefaultModel( ProviderCatalog::CHAT_XAI ) );
 		$this->assertSame( 'grok-4.7', ProviderCatalog::chatDefaultModel( ProviderCatalog::CHAT_XAI ) );
-		$this->assertSame( 'gpt-5.5', ProviderCatalog::chatDefaultModel( ProviderCatalog::CHAT_OPENAI ) );
+		$this->assertSame( 'gpt-6.2-sol', ProviderCatalog::chatDefaultModel( ProviderCatalog::CHAT_OPENAI ) );
 		$this->assertSame( '', ProviderCatalog::chatDefaultModel( ProviderCatalog::CHAT_CUSTOM ) );
 		$this->assertSame( array(), ProviderCatalog::chatModels( ProviderCatalog::CHAT_CUSTOM ) );
 		$this->assertArrayHasKey( 'grok-4.7', ProviderCatalog::chatModels( ProviderCatalog::CHAT_XAI ) );
