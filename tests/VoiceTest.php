@@ -160,9 +160,11 @@ check( 500 === mb_strlen( $custom['agent']['greeting'] ), 'a spoken greeting is 
 
 $long = str_repeat( 'a', Voice::PROMPT_LIMIT + 1 );
 $capped = Voice::settings( array( 'instructions' => $long ) );
-check( Voice::PROMPT_LIMIT === mb_strlen( $capped['agent']['think']['prompt'] ), 'a managed prompt is capped at Deepgram\'s limit' );
+check( Voice::PROMPT_LIMIT - Voice::NOTE_ROOM === mb_strlen( $capped['agent']['think']['prompt'] ), 'a managed prompt is capped under Deepgram\'s limit, with room for the widget\'s notes' );
+$fits = str_repeat( 'b', Voice::PROMPT_LIMIT - Voice::NOTE_ROOM );
+check( $fits === Voice::settings( array( 'instructions' => $fits ) )['agent']['think']['prompt'], 'a managed prompt that leaves the room is unchanged' );
 $with_note = Voice::settings( array( 'instructions' => $long . Voice::SEARCH_NOTE ) );
-check( str_ends_with( $with_note['agent']['think']['prompt'], Voice::SEARCH_NOTE ) && mb_strlen( $with_note['agent']['think']['prompt'] ) <= Voice::PROMPT_LIMIT, 'a capped prompt keeps the site-search note' );
+check( str_ends_with( $with_note['agent']['think']['prompt'], Voice::SEARCH_NOTE ) && mb_strlen( $with_note['agent']['think']['prompt'] ) <= Voice::PROMPT_LIMIT - Voice::NOTE_ROOM, 'a capped prompt keeps the site-search note' );
 $uncapped = Voice::settings( array( 'instructions' => $long, 'think_endpoint' => 'https://llm.example/v1/chat/completions' ) );
 check( Voice::PROMPT_LIMIT + 1 === mb_strlen( $uncapped['agent']['think']['prompt'] ), 'a custom endpoint keeps a longer prompt' );
 check( ! isset( $uncapped['agent']['think']['endpoint']['headers'] ), 'a custom endpoint without a chat key sends no authorization header' );

@@ -167,8 +167,11 @@ function setup( session ) {
 	await sleep( 10 );
 	const bye = ws.sent.filter( ( m ) => m.toolResponse ).pop();
 	check( !! bye && bye.toolResponse.functionResponses[ 0 ].id === 'fc2' && bye.toolResponse.functionResponses[ 0 ].response.result.ok === true, 'Gemini: end_call starts the hang-up' );
+	// The rest of the visitor's goodbye is transcribed late, after end_call: it isn't new speech.
+	ws.emit( { serverContent: { inputTranscription: { text: ' Thanks.' } } } );
 	ws.emit( { serverContent: { modelTurn: { parts: [ { inlineData: { data: VOICE_B64 } } ] }, outputTranscription: { text: 'Goodbye!' } } } );
 	ws.emit( { serverContent: { turnComplete: true } } );
+	check( env.lines().includes( 'me: No, that is all. Bye! Thanks.' ), 'Gemini: a late transcript joins the visitor\'s line' );
 	await sleep( 2500 );
 	check( env.live(), 'Gemini: the goodbye plays out before the line closes' );
 	await sleep( 1500 );
@@ -225,7 +228,8 @@ function setup( session ) {
 	const toolCall = env.posts.find( ( p ) => p.url === REST + 'tool' );
 	check( !! toolCall && JSON.parse( toolCall.init.body ).name === 'lookup_order' && JSON.parse( toolCall.init.body ).channel === 'voice', 'OpenAI: a site tool runs on the site' );
 	const output = dc.sent.find( ( m ) => m.item && m.item.type === 'function_call_output' && m.item.call_id === 'call_1' );
-	check( !! output && output.item.output === '{"status":"shipped"}', 'OpenAI: its result goes back without the page action' );
+	const result = output ? JSON.parse( output.item.output ) : {};
+	check( result.status === 'shipped' && ! ( 'action' in result ) && /No button can be shown/.test( result.message || '' ), 'OpenAI: its result goes back without the page action, and says no button was shown' );
 	dc.emit( { type: 'response.done' } );
 	const shown = env.lines();
 	const asked = shown.indexOf( 'me: Where is order 1001?' );

@@ -64,6 +64,9 @@ final class Voice {
 
 	/** Managed LLMs reject a longer system prompt. A custom endpoint does not. */
 	public const PROMPT_LIMIT   = 25000;
+	// The widget's notes for a Deepgram call: show_on_page (about 300) and the recap of the conversation so far
+	// (at most 1,500 of quoted text, plus labels and framing).
+	public const NOTE_ROOM      = 2500;
 	public const GREETING_LIMIT = 500;
 
 	/** Kept at the end of a capped prompt so the voice agent still knows it can search the site. */
@@ -161,16 +164,20 @@ final class Voice {
 		return self::httpsUrl( $url );
 	}
 
-	/** Caps a managed prompt and keeps the site-search note when it is already on the end. */
+	/**
+	 * Caps a managed prompt and keeps the site-search note when it is already on the end. It leaves NOTE_ROOM
+	 * free under Deepgram's limit, for what the widget adds: the show-on-page note and the conversation so far.
+	 */
 	public static function capPrompt( string $prompt, bool $managed ): string {
-		if ( ! $managed || mb_strlen( $prompt ) <= self::PROMPT_LIMIT ) {
+		$limit = self::PROMPT_LIMIT - self::NOTE_ROOM;
+		if ( ! $managed || mb_strlen( $prompt ) <= $limit ) {
 			return $prompt;
 		}
 		$note = self::SEARCH_NOTE;
-		if ( str_ends_with( $prompt, $note ) && mb_strlen( $note ) < self::PROMPT_LIMIT ) {
-			return rtrim( mb_substr( $prompt, 0, self::PROMPT_LIMIT - mb_strlen( $note ) ) ) . $note;
+		if ( str_ends_with( $prompt, $note ) && mb_strlen( $note ) < $limit ) {
+			return rtrim( mb_substr( $prompt, 0, $limit - mb_strlen( $note ) ) ) . $note;
 		}
-		return mb_substr( $prompt, 0, self::PROMPT_LIMIT );
+		return mb_substr( $prompt, 0, $limit );
 	}
 
 	/** An https URL with a host and no userinfo, or empty when it is not one. A fragment is dropped. */
