@@ -15,7 +15,7 @@ The assistant runs inside WordPress. It does not ship with a customer hostname, 
 | HTTPS | Required for voice and for personal agents. Chat works without it. |
 | Permalinks | Any structure other than Plain, for personal agents |
 | Domain name | A real hostname, not a bare IP address, for personal agents |
-| AI provider | An API key for an OpenAI-style chat completions API. Voice uses xAI, or Deepgram when that voice provider is selected. |
+| AI provider | An API key for xAI, OpenAI, Google Gemini, or another OpenAI-style chat completions API. Voice uses xAI by default, or OpenAI Realtime, Gemini Live, or Deepgram when that voice provider is selected. |
 | Database | The WordPress database user must be allowed to create and alter tables |
 | WooCommerce | Optional. Turns on read-only order lookup for a signed-in agent, and the deeper shop capability (guest order check, live price and stock, add to cart) |
 
@@ -59,7 +59,7 @@ These fields are on the **Chat & Voice** tab, under **Text Chat**. Turn off **En
 | Chat provider | xAI when the address is `https://api.x.ai/v1` | `xAI (Grok)`, `OpenAI`, `Google Gemini`, or `Custom OpenAI-compatible`. Choosing xAI, OpenAI or Gemini fills the chat model and the API address with that provider's documented default. Gemini chat uses Google's OpenAI-compatible address, `https://generativelanguage.googleapis.com/v1beta/openai`. Custom opens **Advanced** so you can paste another address. A saved address that is not one of those presets opens as Custom. |
 | API key | empty | The chat provider key. Stored in the database, or read from `DOORMAN_AI_API_KEY`. The field shows only the last four characters after it is saved. The link next to it opens the selected provider's console. With Voice provider set to xAI, this key also powers voice. |
 | Chat model | `grok-4.7` | A documented model for the selected provider, or **Custom…** for any other id. xAI's default is `grok-4.7`. OpenAI's default is `gpt-6.2-sol` (also `gpt-6.3-astra`, `gpt-6-luna`, `gpt-5.5`, `gpt-5.4-mini`). Gemini's default is `gemini-3.8-flash` (also `gemini-3.5-flash-lite`, `gemini-4-argon`). A saved id that is not in the list is shown as Custom and is not rewritten. |
-| API address | `https://api.x.ai/v1` | Under **Advanced**. Filled in for xAI and OpenAI. Any other HTTPS address is an OpenAI-style `POST {address}/chat/completions` endpoint. xAI voice needs `https://api.x.ai/v1`. An empty address is saved as the xAI default. |
+| API address | `https://api.x.ai/v1` | Under **Advanced**. Filled in for xAI, OpenAI, and Gemini. Any other HTTPS address is an OpenAI-style `POST {address}/chat/completions` endpoint. xAI voice needs `https://api.x.ai/v1`. An empty address is saved as the xAI default. |
 
 ### Assistant & Widget
 

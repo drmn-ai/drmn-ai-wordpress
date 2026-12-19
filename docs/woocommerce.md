@@ -21,7 +21,7 @@ This guide describes version 0.3.11. Install the plugin first: see [Installing D
 - WooCommerce active.
 - **Account sign-in** ticked under **Settings → Doorman.ai → For personal AI agents**. It is on by default.
 - **Signed-in order lookup** on under **Settings → Doorman.ai → Capabilities**. It is on by default when WooCommerce is active. Turning it off removes `orders:read` and leaves account sign-in on.
-- Customers with accounts on your shop. Orders placed as a guest are not visible to a signed-in agent, even with the same email address. A visitor in the chat or on a voice call (xAI or Deepgram) can check one order with **Deeper WooCommerce**, by giving its number and billing email. See [Which orders are visible](#which-orders-are-visible).
+- Customers with accounts on your shop. Orders placed as a guest are not visible to a signed-in agent, even with the same email address. A visitor in the chat or on a voice call (any voice provider) can check one order with **Deeper WooCommerce**, by giving its number and billing email. See [Which orders are visible](#which-orders-are-visible).
 - Your site can send email. WordPress sends each customer an email when an agent is connected. If your shop's other emails arrive, these will too.
 
 There is nothing else to install. When WooCommerce is active, signed-in order lookup and Deeper WooCommerce turn on by themselves. You can switch either one off under Capabilities.
@@ -128,7 +128,7 @@ Consider mentioning this in your shop's privacy policy, which WordPress manages 
 - **Block an agent** by adding its host to **Blocked agents**. Its requests are refused.
 - **Deactivating WooCommerce** removes order access: connected agents keep only account:read.
 
-Guest orders are still hidden from a signed-in agent. A separate capability, **Deeper WooCommerce**, lets a visitor in the chat or on a voice call (xAI or Deepgram) check one order by giving its number and the billing email. Both have to match. A wrong email looks the same as an unknown order. That check does not use the account connection above. The same capability looks up live price, sale price, stock, and variations, and shows a one-click add-to-cart button. See [Capabilities](capabilities.md).
+Guest orders are still hidden from a signed-in agent. A separate capability, **Deeper WooCommerce**, lets a visitor in the chat or on a voice call (any voice provider) check one order by giving its number and the billing email. Both have to match. A wrong email looks the same as an unknown order. That check does not use the account connection above. The same capability looks up live price, sale price, stock, and variations, and shows a one-click add-to-cart button. See [Capabilities](capabilities.md).
 
 **Lead capture and human handoff** is a third capability, on by default. It is not a live transfer to a person. When the assistant cannot answer, or a visitor asks for a person, a quote, or a follow-up, it collects a name, an email, and a short summary, and sends them only after the visitor confirms.
 
