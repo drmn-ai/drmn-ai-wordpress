@@ -68,6 +68,6 @@ window.addEventListener( 'doorman:action', ( event ) => {
 
 ## Limits
 
-- Voice works with both xAI and Deepgram, on WordPress and on the hosted server.
+- Voice works with xAI, OpenAI, Gemini, and Deepgram, on WordPress and on the hosted server.
 - In text chat, the assistant can show up to three targets with a reply, on WordPress and on the hosted server.
 - The usual voice limits still apply.

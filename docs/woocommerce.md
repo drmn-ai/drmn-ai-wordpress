@@ -21,7 +21,7 @@ This guide describes version 0.3.11. Install the plugin first: see [Installing D
 - WooCommerce active.
 - **Account sign-in** ticked under **Settings → Doorman.ai → For personal AI agents**. It is on by default.
 - **Signed-in order lookup** on under **Settings → Doorman.ai → Capabilities**. It is on by default when WooCommerce is active. Turning it off removes `orders:read` and leaves account sign-in on.
-- Customers with accounts on your shop. Orders placed as a guest are not visible to a signed-in agent, even with the same email address. A visitor in the chat or on a voice call (xAI or Deepgram) can check one order with **Deeper WooCommerce**, by giving its number and billing email. See [Which orders are visible](#which-orders-are-visible).
+- Customers with accounts on your shop. Orders placed as a guest are not visible to a signed-in agent, even with the same email address. A visitor in the chat or on a voice call (any voice provider) can check one order with **Deeper WooCommerce**, by giving its number and billing email. See [Which orders are visible](#which-orders-are-visible).
 - Your site can send email. WordPress sends each customer an email when an agent is connected. If your shop's other emails arrive, these will too.
 
 There is nothing else to install. When WooCommerce is active, signed-in order lookup and Deeper WooCommerce turn on by themselves. You can switch either one off under Capabilities.
@@ -115,9 +115,9 @@ Those agent actions aren't built. In the website chat and on a voice call, **Dee
 
 For a customer who connected an agent, each reply to that agent is written with the customer's name, email address, and orders (as listed above), sent to the chat provider you configured (xAI at `https://api.x.ai/v1` by default) together with the question. That account context is sent only for a customer who connected an agent.
 
-A visitor who is not signed in can still check one order in the chat or on a voice call, with **Deeper WooCommerce**, when they give its number and the billing email. A successful check sends a limited summary to the provider that is answering: the items, total, shipping summary, and tracking. It does not include the billing email, phone, or street address. On a voice call that summary goes to xAI or to Deepgram, whichever Voice provider is selected.
+A visitor who is not signed in can still check one order in the chat or on a voice call, with **Deeper WooCommerce**, when they give its number and the billing email. A successful check sends a limited summary to the provider that is answering: the items, total, shipping summary, and tracking. It does not include the billing email, phone, or street address. On a voice call that summary goes to whichever Voice provider is selected: xAI, OpenAI, Gemini, or Deepgram.
 
-Voice audio is separate from signed-in lookup. With Voice provider **xAI**, the visitor's browser sends microphone audio to xAI. With **Deepgram**, your server mints a short-lived token at `https://api.deepgram.com/v1/auth/grant` and the browser sends audio to the Voice Agent WebSocket for the region you picked. The Deepgram API key stays on the server (`DOORMAN_AI_DEEPGRAM_API_KEY`, or the settings field, which is masked on screen and stored as entered).
+Voice audio is separate from signed-in lookup. With Voice provider **xAI**, the visitor's browser sends microphone audio to xAI. With **OpenAI**, your server asks OpenAI for a client secret that lasts two minutes, and the browser sends audio to OpenAI over WebRTC. With **Gemini**, your server asks Google for a token that works for one call, and the browser sends audio to the Gemini Live WebSocket. Neither key reaches the browser. With **Deepgram**, your server mints a short-lived token at `https://api.deepgram.com/v1/auth/grant` and the browser sends audio to the Voice Agent WebSocket for the region you picked. The Deepgram API key stays on the server (`DOORMAN_AI_DEEPGRAM_API_KEY`, or the settings field, which is masked on screen and stored as entered).
 
 Consider mentioning this in your shop's privacy policy, which WordPress manages under **Settings → Privacy**.
 
@@ -128,7 +128,7 @@ Consider mentioning this in your shop's privacy policy, which WordPress manages 
 - **Block an agent** by adding its host to **Blocked agents**. Its requests are refused.
 - **Deactivating WooCommerce** removes order access: connected agents keep only account:read.
 
-Guest orders are still hidden from a signed-in agent. A separate capability, **Deeper WooCommerce**, lets a visitor in the chat or on a voice call (xAI or Deepgram) check one order by giving its number and the billing email. Both have to match. A wrong email looks the same as an unknown order. That check does not use the account connection above. The same capability looks up live price, sale price, stock, and variations, and shows a one-click add-to-cart button. See [Capabilities](capabilities.md).
+Guest orders are still hidden from a signed-in agent. A separate capability, **Deeper WooCommerce**, lets a visitor in the chat or on a voice call (any voice provider) check one order by giving its number and the billing email. Both have to match. A wrong email looks the same as an unknown order. That check does not use the account connection above. The same capability looks up live price, sale price, stock, and variations, and shows a one-click add-to-cart button. See [Capabilities](capabilities.md).
 
 **Lead capture and human handoff** is a third capability, on by default. It is not a live transfer to a person. When the assistant cannot answer, or a visitor asks for a person, a quote, or a follow-up, it collects a name, an email, and a short summary, and sends them only after the visitor confirms.
 
