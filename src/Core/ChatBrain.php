@@ -85,12 +85,16 @@ final class ChatBrain implements Brain {
 		$url      = rtrim( (string) $this->settings['base_url'], '/' ) . '/chat/completions';
 		$headers  = array( 'Authorization' => 'Bearer ' . $this->settings['api_key'] ) + $this->cacheHeaders( $context );
 		$rounds   = 0;
+		$answerNow = false;
 
 		while ( true ) {
 			$body     = $base + array( 'messages' => $working );
 			$extra    = $limits;
 			if ( $apiTools ) {
 				$extra['tools'] = $apiTools;
+				if ( $answerNow ) {
+					$extra['tool_choice'] = 'none';
+				}
 			}
 			$response = $this->http->postJson( $url, $headers, $body + $extra );
 			if ( $limits && null !== $response && 400 === $response['status'] ) {
@@ -99,6 +103,9 @@ final class ChatBrain implements Brain {
 				$retry    = $body;
 				if ( $apiTools ) {
 					$retry['tools'] = $apiTools;
+				}
+				if ( isset( $extra['tool_choice'] ) ) {
+					$retry['tool_choice'] = $extra['tool_choice'];
 				}
 				$response = $this->http->postJson( $url, $headers, $retry );
 			}
@@ -123,13 +130,17 @@ final class ChatBrain implements Brain {
 			$message = is_array( $choice['message'] ?? null ) ? $choice['message'] : array();
 			$text    = is_string( $message['content'] ?? null ) ? trim( $message['content'] ) : '';
 			$calls   = self::toolCalls( is_array( $message['tool_calls'] ?? null ) ? $message['tool_calls'] : array() );
-			if ( $calls && $apiTools && $rounds < 3 ) {
+			if ( $calls && $apiTools && ! $answerNow && $rounds < 3 ) {
 				++$rounds;
-				$working[] = array(
+				$turn = array(
 					'role'       => 'assistant',
 					'content'    => $text,
 					'tool_calls' => $calls,
 				);
+				if ( is_string( $message['anthropic_content'] ?? null ) ) {
+					$turn['anthropic_content'] = $message['anthropic_content']; // Claude's turn as sent, thinking included.
+				}
+				$working[] = $turn;
 				foreach ( $calls as $call ) {
 					$result  = ToolRunner::call( $tools, $call['function']['name'], ToolRunner::arguments( $call['function']['arguments'] ), $context, $actions );
 					$encoded = json_encode( $result ?? array( 'error' => 'Unknown tool.' ), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE );
@@ -141,9 +152,14 @@ final class ChatBrain implements Brain {
 				}
 				continue;
 			}
-			if ( $calls && $apiTools ) {
+			if ( $calls && $apiTools && ! $answerNow ) {
 				// Still calling tools after a few rounds: ask once more with the results and no tools, so it has to answer.
-				$apiTools = array();
+				// Claude refuses a history with tool calls once the tools are gone, so there the tools stay, switched off.
+				if ( 'api.anthropic.com' === $this->host() ) {
+					$answerNow = true;
+				} else {
+					$apiTools = array();
+				}
 				continue;
 			}
 			if ( '' === $text && 'length' !== ( $choice['finish_reason'] ?? '' ) ) {
@@ -188,9 +204,12 @@ final class ChatBrain implements Brain {
 		);
 	}
 
-	/** True for providers known to take a system message after the conversation has started. */
+	/**
+	 * True for providers known to take a system message after the conversation has started. On Anthropic
+	 * the preset models take it; Claude::request folds it into the instructions for any other model.
+	 */
 	private function takesLateSystem(): bool {
-		return in_array( $this->host(), array( 'api.x.ai', 'api.openai.com' ), true );
+		return in_array( $this->host(), array( 'api.x.ai', 'api.openai.com', 'api.anthropic.com' ), true );
 	}
 
 	private function host(): string {

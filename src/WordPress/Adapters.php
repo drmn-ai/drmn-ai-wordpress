@@ -95,7 +95,7 @@ final class WpHttp implements Http {
 		if ( $claude ) {
 			$url = ProviderCatalog::ANTHROPIC_BASE . '/messages';
 			$headers = array(
-				'x-api-key'         => substr( $headers['Authorization'], 7 ),
+				'x-api-key'         => (string) preg_replace( '/^Bearer\s+/i', '', (string) ( $headers['Authorization'] ?? '' ) ),
 				'anthropic-version' => '2026-10-21',
 			);
 			$json = Claude::request( $json );
@@ -116,7 +116,7 @@ final class WpHttp implements Http {
 		$body   = (string) wp_remote_retrieve_body( $response );
 		if ( $claude && 200 === $status ) {
 			$raw    = json_decode( $body, true );
-			$answer = is_array( $raw ) ? Claude::response( $raw ) : null;
+			$answer = is_array( $raw ) ? Claude::response( $raw, $body ) : null;
 			if ( null === $answer ) {
 				return null;
 			}
