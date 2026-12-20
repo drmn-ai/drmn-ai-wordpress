@@ -64,12 +64,9 @@ final class Shopper {
 		if ( 'POST' !== ( $_SERVER['REQUEST_METHOD'] ?? '' ) || ! current_user_can( 'manage_options' ) || ! check_ajax_referer( self::ACTION, 'nonce', false ) ) {
 			wp_send_json_error( 'denied', 403 );
 		}
-		$user = get_current_user_id();
-		$lock = 'doorman_ai_shopper_lock_' . $user;
-		if ( (int) get_option( $lock, 0 ) < time() ) {
-			delete_option( $lock );
-		}
-		if ( ! add_option( $lock, time() + 125, '', false ) ) {
+		$user  = get_current_user_id();
+		$owner = ShopperGuard::lock( $user );
+		if ( null === $owner ) {
 			wp_send_json_error( 'busy', 409 );
 		}
 		try {
@@ -78,7 +75,7 @@ final class Shopper {
 			// Never return a provider response, credential, stack trace or site settings.
 			$result = 'provider';
 		} finally {
-			delete_option( $lock );
+			ShopperGuard::unlock( $user, $owner );
 		}
 		if ( is_string( $result ) ) {
 			wp_send_json_error( $result, 400 );
@@ -115,7 +112,11 @@ final class Shopper {
 			return $result;
 		}
 		if ( 'clear' === $op ) {
-			delete_transient( $key );
+			// Only the visit this tab shows: a stale tab must not clear a visit started in another one.
+			$stored = get_transient( $key );
+			if ( is_array( $stored ) && is_string( $stored['id'] ?? null ) && hash_equals( $stored['id'], self::field( 'id' ) ) ) {
+				delete_transient( $key );
+			}
 			return array();
 		}
 		if ( '' === $token ) {
@@ -167,7 +168,7 @@ final class Shopper {
 			if ( isset( $run['report'] ) || (string) count( $run['turns'] ) !== self::field( 'step' ) ) {
 				return self::view( $run ); // Duplicate delivery or a lost reply.
 			}
-			if ( ! $this->plugin->limits()->allow( 'shopper_' . gmdate( 'Ymd' ), 100, DAY_IN_SECONDS ) ) {
+			if ( ! ShopperGuard::reserveStep() ) {
 				return 'limit';
 			}
 			$visit = new MysteryVisit( $this->plugin->http(), $this->plugin->knowledge(), $config );

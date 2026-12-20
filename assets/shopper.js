@@ -168,7 +168,7 @@
 	el( 'retry' ).onclick = () => run( false );
 	el( 'stop' ).onclick = () => { stopped = true; el( 'stop' ).disabled = true; };
 	el( 'clear' ).onclick = async () => {
-		try { await send( 'clear' ); reset(); status( '' ); } catch ( e ) { failed( e ); }
+		try { await send( 'clear', { id: visit ? visit.id : '' } ); reset(); status( '' ); } catch ( e ) { failed( e ); }
 	};
 	el( 'save' ).onclick = () => {
 		const lines = [ el( 'caption' ).textContent, visit.report.summary ];

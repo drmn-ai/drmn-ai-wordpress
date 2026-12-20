@@ -16,8 +16,8 @@ function doorman_ai_uninstall_site(): void {
 	}
 	delete_option( 'doorman_ai_settings' );
 	delete_option( 'doorman_ai_shopper' );
-	// Include the optional local credentials, unfinished visits and per-admin locks.
-	$wpdb->query( "DELETE FROM {$wpdb->options} WHERE option_name LIKE 'doorman\\_ai\\_shopper\\_lock\\_%' OR option_name LIKE '\\_transient\\_%dai\\_shopper\\_%'" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+	// Include the optional local credentials, unfinished visits, per-admin locks and daily step counters.
+	$wpdb->query( "DELETE FROM {$wpdb->options} WHERE option_name LIKE 'doorman\\_ai\\_shopper\\_lock\\_%' OR option_name LIKE 'doorman\\_ai\\_shopper\\_steps\\_%' OR option_name LIKE '\\_transient\\_%dai\\_shopper\\_%'" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 	delete_option( 'doorman_ai_db_version' );
 	delete_option( 'doorman_ai_migrated' );
 	delete_option( 'doorman_ai_visitor_requests' );

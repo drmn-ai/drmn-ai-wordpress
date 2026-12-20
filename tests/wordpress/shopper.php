@@ -10,6 +10,10 @@ use DoormanAi\WordPress\Shopper;
 if ( ! defined( 'DOORMAN_SHOPPER_TEST' ) ) {
 	exit;
 }
+// wp_send_json() ends the script with die outside AJAX mode, which would skip the handlers below.
+if ( ! defined( 'DOING_AJAX' ) ) {
+	define( 'DOING_AJAX', true );
+}
 require_once '/wordpress/wp-load.php';
 require_once WP_PLUGIN_DIR . '/doorman-ai/doorman-ai.php';
 function demand( bool $ok, string $name ): void {
@@ -119,7 +123,9 @@ foreach ( array( 'budget', 'returning', 'comparing', 'skeptic' ) as $profile ) {
 	demand( ! str_contains( wp_json_encode( $ai[0] ), 'PRIVATE CONFIG' ) && str_contains( wp_json_encode( $ai[1] ), 'PRIVATE CONFIG' ), 'separate contexts' );
 	demand( ( 'comparing' === $profile ) === str_contains( wp_json_encode( $ai[1] ), 'personal AI agent acting' ), 'agent channel' );
 }
-$ajax( 'clear' );
+$ajax( 'clear', array( 'id' => bin2hex( random_bytes( 16 ) ) ) );
+demand( $run['id'] === $ajax( 'restore' )['id'], 'a stale tab does not clear a newer visit' );
+$ajax( 'clear', array( 'id' => $run['id'] ) );
 demand( array() === $ajax( 'restore' ), 'cleared' );
 demand( $ajax( 'disconnect' )['removed'] && ! get_option( Shopper::OPTION ), 'disconnect' );
 demand( 'account' === $ajax( 'start', $start ) && get_option( Plugin::OPTION ) === $original, 'no change to live configuration' );
