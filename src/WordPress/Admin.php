@@ -18,6 +18,9 @@ use DoormanAi\Core\VisitorRequest;
 use DoormanAi\Core\Voice;
 
 final class Admin {
+	/** The chat host whose wp-config.php key was confirmed earlier in this request, if any. */
+	private static ?string $confirmedHost = null;
+
 
 	public const PAGE = 'doorman-ai';
 
@@ -112,7 +115,14 @@ final class Admin {
 		if ( $host_changed ) {
 			$constant = null !== Plugin::apiKeyConstant();
 			$reused   = '' !== $out['api_key'] && $out['api_key'] === $old['api_key'];
-			if ( $constant ? empty( $input['confirm_key_host'] ) : $reused ) {
+			$new_host = strtolower( (string) wp_parse_url( (string) $out['base_url'], PHP_URL_HOST ) );
+			if ( $constant && ! empty( $input['confirm_key_host'] ) ) {
+				// WordPress sanitizes a first save twice (update_option, then add_option), and the
+				// second pass no longer has the checkbox. Remember the host confirmed in this request.
+				self::$confirmedHost = $new_host;
+			}
+			$confirmed = $constant && ( ! empty( $input['confirm_key_host'] ) || self::$confirmedHost === $new_host );
+			if ( $constant ? ! $confirmed : $reused ) {
 				if ( function_exists( 'add_settings_error' ) ) {
 					add_settings_error( Plugin::OPTION, 'provider_key', __( 'Settings unchanged. Enter a new API key or confirm your wp-config.php key for the new chat provider.', 'doorman-ai' ) );
 				}
@@ -688,7 +698,7 @@ html[data-doorman-tab="shopper"] #doorman-ai-tabs ~ .submit{display:none}
 		if ( null !== Plugin::apiKeyConstant() ) {
 			/* translators: %s: constant name */
 			echo '<p>' . esc_html( sprintf( __( 'Set in wp-config.php with %s.', 'doorman-ai' ), Plugin::apiKeyConstant() ) ) . '</p>';
-			echo '<label><input type="checkbox" name="' . esc_attr( $name ) . '[confirm_key_host]" value="1"> ' . esc_html__( 'When switching providers, I confirm the wp-config.php key belongs to the new provider. Any key saved on this screen is cleared, so it can never reach the new provider.', 'doorman-ai' ) . '</label>';
+			echo '<label><input type="checkbox" name="' . esc_attr( $name ) . '[confirm_key_host]" value="1"> ' . esc_html__( 'When the chat API host changes, I confirm the wp-config.php key belongs to the new host. Any key saved on this screen is then cleared, so it can never reach the new host.', 'doorman-ai' ) . '</label>';
 		} else {
 			echo '<input id="fd-key" type="password" class="regular-text" autocomplete="off" name="' . esc_attr( $name ) . '[api_key]" value="' . esc_attr( '' !== $key ? str_repeat( '•', 12 ) . substr( $key, -4 ) : '' ) . '">';
 			echo '<p class="description" id="fd-key-note"><span id="fd-key-before">' . esc_html( $copy['before'] ) . '</span>';
