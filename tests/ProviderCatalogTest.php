@@ -45,6 +45,9 @@ check( 'gpt-6.2-sol' === ProviderCatalog::chatDefaultModel( 'openai' ), 'OpenAI 
 check( isset( ProviderCatalog::chatModels( 'openai' )['gpt-5.5'] ), 'gpt-5.5, the previous default, is still offered' );
 check( 'gemini' === ProviderCatalog::chatProviderId( 'https://generativelanguage.googleapis.com/v1beta/openai/' ), 'Google\'s OpenAI-compatible address is the Gemini preset' );
 check( 'gemini-3.8-flash' === ProviderCatalog::chatDefaultModel( 'gemini' ), 'Gemini selects its current Flash model' );
+check( 'meta' === ProviderCatalog::chatProviderId( 'https://api.meta.ai/v1/' ), 'Meta chat endpoint' );
+check( 'muse-spark-1.3' === ProviderCatalog::chatDefaultModel( 'meta' ), 'Meta defaults to Spark' );
+check( array( 'muse-spark-1.3', 'muse-spark-1.2', 'muse-spark-1.1', 'muse-ember-1.1', 'muse-ember-1.0', 'muse-wonder-1.0' ) === array_keys( ProviderCatalog::chatModels( 'meta' ) ), 'Hosted Muse models' );
 check( 'gpt-realtime-2.1' === array_key_first( ProviderCatalog::openaiVoiceModels() ) && isset( ProviderCatalog::openaiVoices()['marin'] ), 'OpenAI voice defaults to gpt-realtime-2.1 with marin' );
 check( 'gemini-3.8-live' === array_key_first( ProviderCatalog::geminiVoiceModels() ) && isset( ProviderCatalog::geminiVoices()['Kore'] ), 'Gemini voice defaults to gemini-3.8-live with Kore' );
 check( array() === ProviderCatalog::chatModels( 'custom' ), 'a custom chat provider has no preset models' );
