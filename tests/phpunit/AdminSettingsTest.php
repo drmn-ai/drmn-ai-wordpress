@@ -272,6 +272,31 @@ final class AdminSettingsTest extends TestCase {
 		$this->assertSame( 'site-model', $typed['model'] );
 	}
 
+	public function testAModelThatLeftTheListIsKeptOnTheSameProvider(): void {
+		// A refresh while the form was open dropped gpt-6.9-nova from the list; the form still posts it.
+		$this->save( array( 'base_url' => 'https://api.openai.com/v1', 'model' => 'gpt-6.9-nova' ) );
+		$same = $this->admin()->sanitize(
+			array(
+				'chat_provider' => 'openai',
+				'base_url'      => 'https://api.openai.com/v1',
+				'model_choice'  => 'gpt-6.9-nova',
+				'model'         => 'gpt-6.9-nova',
+			)
+		);
+		$this->assertSame( 'gpt-6.9-nova', $same['model'] );
+
+		$this->save( array( 'base_url' => 'https://api.x.ai/v1', 'model' => 'gpt-6.9-nova' ) );
+		$switched = $this->admin()->sanitize(
+			array(
+				'chat_provider' => 'openai',
+				'base_url'      => 'https://api.x.ai/v1',
+				'model_choice'  => 'grok-5',
+				'model'         => 'grok-5',
+			)
+		);
+		$this->assertSame( 'gpt-6.2-sol', $switched['model'], 'switching provider still picks its default' );
+	}
+
 	public function testSaveRedirectKeepsTheOpenTab(): void {
 		$admin    = $this->admin();
 		$settings = 'https://example.com/wp-admin/options-general.php?page=doorman-ai&settings-updated=1';
@@ -319,6 +344,36 @@ final class AdminSettingsTest extends TestCase {
 		$html = $this->formHtml( array() );
 		$this->assertStringContainsString( 'name="doorman_ai_settings[booking_url]"', $html );
 		$this->assertStringContainsString( 'name="doorman_ai_settings[booking_label]"', $html );
+	}
+
+	public function testEachVoiceListHasAPlayButtonAndTheRefreshLine(): void {
+		$GLOBALS['doorman_test_options']['doorman_ai_provider_lists'] = array(
+			'updated'   => time() - 7200,
+			'keys'      => '',
+			'providers' => array(
+				'deepgram' => array(
+					'at'    => time() - 7200,
+					'ok'    => true,
+					'error' => '',
+					'lists' => array( 'deepgram_speak' => array( 'flux-brandnew-en' => 'flux-brandnew-en — new (Flux v2)' ) ),
+				),
+			),
+		);
+		\DoormanAi\WordPress\ProviderLists::apply();
+		$html = $this->formHtml( array( 'api_key' => 'sk-live-1234', 'deepgram_api_key' => 'dg-1234' ) );
+		\DoormanAi\Core\ProviderCatalog::useFetched( array() );
+		unset( $GLOBALS['doorman_test_options']['doorman_ai_provider_lists'] );
+
+		foreach ( array( 'xai', 'openai', 'gemini', 'deepgram' ) as $provider ) {
+			$this->assertStringContainsString( 'class="button doorman-play" data-provider="' . $provider . '"', $html );
+		}
+		$this->assertSame( 4, substr_count( $html, 'class="button doorman-play"' ) );
+		$this->assertStringContainsString( '<option value="flux-brandnew-en">flux-brandnew-en — new (Flux v2)</option>', $html );
+		$this->assertStringContainsString( '<option value="flux-jordan-en">flux-jordan-en — male, American, featured (Flux v2)</option>', $html );
+		$this->assertStringContainsString( 'Model and voice lists were refreshed from the providers 2 hours ago.', $html );
+		$this->assertStringContainsString( 'action=doorman_ai_refresh_lists&_wpnonce=test-nonce', $html );
+		$this->assertStringContainsString( '"action":"doorman_ai_voice_preview"', $html );
+		$this->assertStringNotContainsString( 'dg-1234', $html );
 	}
 
 	public function testDefaultFormRendersEveryTabInsideOneForm(): void {
