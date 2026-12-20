@@ -218,6 +218,43 @@ for ( const how of [ 'close', 'escape', 'late' ] ) {
 	check( b.texts().length === before, 'a page that comes back to its own saved copy changes nothing' );
 }
 
+// A menu link to another website: a card to tap that opens a new tab, and the page doesn't move.
+{
+	const html = '<header><nav><a href="/blog/">Blog</a> <a href="https://photos.example/album?set=1">Before/After</a></nav></header><main><p>Hi</p></main>';
+	const env = setup( 'https://shop.example/', { html, reply: { reply: 'Here are the before and after photos.', actions: [ { type: 'show', target: 'link:before-after' } ] } } );
+	env.root.querySelector( '.launch' ).click();
+	await say( env, 'show me the before/afters' );
+	check( env.posts[ 0 ].page_actions.some( ( a ) => a.id === 'link:before-after' && a.label === 'Before/After (on photos.example)' ), 'external: the menu link goes with the message, by name' );
+	const card = env.root.querySelector( 'a.card' );
+	check( card && card.href === 'https://photos.example/album?set=1' && card.target === '_blank' && /noopener/.test( card.rel ), 'external: the card opens the album in a new tab' );
+	check( card && /photos\.example/.test( card.textContent ) && ! /set=1/.test( card.textContent ), 'external: the card names the other site, not its long address' );
+	await sleep( 1500 );
+	check( env.navigations.length === 0, 'external: this page stays where it is' );
+	env.leave();
+	const next = setup( 'https://shop.example/blog/', { storage: env.dump() } );
+	const back = next.root.querySelector( 'a.card' );
+	check( back && back.target === '_blank' && back.href === 'https://photos.example/album?set=1', 'external: the card comes back on the next page, still opening a new tab' );
+}
+{
+	const html = '<header><nav><a href="https://photos.example/album">Before/After</a></nav></header>';
+	const env = setup( 'https://shop.example/', { html } );
+	env.root.querySelector( '.launch' ).click();
+	env.root.querySelector( '.talk' ).click();
+	await sleep( 2000 );
+	const ws = env.sockets[ 0 ];
+	const update = ws.sent.find( ( m ) => m.type === 'session.update' );
+	const tool = update.session.tools.find( ( t ) => t.name === 'show_on_page' );
+	check( tool && tool.parameters.properties.target.enum.includes( 'link:before-after' ), 'voice: the album is a target' );
+	ws.emit( { type: 'response.function_call_arguments.done', name: 'show_on_page', call_id: 'x1', arguments: JSON.stringify( { target: 'link:before-after' } ) } );
+	const out = JSON.parse( ws.sent.find( ( m ) => m.item && m.item.type === 'function_call_output' ).item.output );
+	check( out.ok && /tap it/.test( out.message ) && /new tab/.test( out.message ), 'voice: the doorman is told to ask the visitor to tap the card' );
+	ws.emit( { type: 'response.created' } );
+	ws.emit( { type: 'response.done' } );
+	await sleep( 1000 );
+	check( env.navigations.length === 0 && env.root.querySelector( '.talk' ).classList.contains( 'live' ), 'voice: the call stays on this page' );
+	env.root.querySelector( '.talk' ).click();
+}
+
 // Old or odd saved copies are ignored.
 {
 	const old = JSON.parse( kept );

@@ -23,7 +23,7 @@ function constant( name ) {
 	return found[ 0 ];
 }
 
-const helpers = [ 'pageActions', 'sitePage', 'canPress', 'isToggle', 'hidden', 'shownOnScreen', 'sameOrigin', 'trimUrl', 'linkify', 'nameOf', 'textOf', 'clip', 'slug', 'showOnPageTool', 'promptFits', 'withShowOnPage', 'recapOf', 'withRecap' ];
+const helpers = [ 'pageActions', 'sitePage', 'canPress', 'isToggle', 'hidden', 'shownOnScreen', 'sameOrigin', 'trimUrl', 'linkify', 'nameOf', 'textOf', 'clip', 'slug', 'showOnPageTool', 'promptFits', 'withShowOnPage', 'recapOf', 'withRecap', 'otherSite' ];
 const lib = new Function( `${ [ 'MAX_ACTIONS', 'MAX_LABEL', 'SHOW_NOTE' ].map( constant ).join( '\n' ) }\n${ helpers.map( extract ).join( '\n' ) }\nreturn { ${ helpers.join( ', ' ) } };` )();
 
 let failed = 0;
@@ -102,7 +102,8 @@ if ( JSDOM ) {
 	check( found.filter( ( a ) => a.id === '/docs/wix' ).length === 1, 'the same page linked twice is offered once' );
 	check( byId[ '/docs/ai-install' ], 'a link in a closed menu is still offered' );
 	check( byId[ '/about' ] && byId[ '/about' ].label === 'About us', 'a picture link is named by its alt text' );
-	check( ! found.some( ( a ) => /other\.example/.test( a.url || '' ) ), 'links off the site are never offered' );
+	const elsewhere = found.filter( ( a ) => /other\.example/.test( a.url || '' ) );
+	check( elsewhere.length === 1 && elsewhere[ 0 ].external && elsewhere[ 0 ].id === 'link:elsewhere', 'a menu link off the site is offered only as an outside link, to tap' );
 
 	const declared = new JSDOM( html.replace( '<body>', '<head><meta name="doorman-actions" content="declared"></head><body>' ), { url: 'https://shop.example/' } );
 	check( lib.pageActions( declared.window.document, declared.window.location ).map( ( a ) => a.id ).join() === 'pricing', 'a site can keep only the targets it lists' );
@@ -154,6 +155,31 @@ if ( JSDOM ) {
 	check( own && ! own.target && other && other.target === '_blank' && other.rel === 'noopener', 'a link to this site opens in the same tab, so the conversation comes along; another site opens a new tab' );
 	delete globalThis.location;
 	delete globalThis.document;
+
+	// A menu can point to another website (a photo album, say): offered by name, as a card that opens a new tab.
+	const menu = new JSDOM( `<body><header><nav><a href="/blog/">Blog</a>
+		<a href="https://www.facebook.com/media/set/?set=a.1&amp;type=1">Before/After</a>
+		<a href="http://insecure.example/x">Old album</a>
+		<a href="https://user:pw@evil.example/">Sneaky</a></nav></header>
+		<main><p>See <a href="https://elsewhere.example/post">this article</a>.</p>
+		<a href="https://shop.example/x" data-doorman-show="shop" data-doorman-describe="Our shop">Shop</a>
+		<a href="https://partner.example/book" data-doorman-show="partner" data-doorman-describe="Book with our partner">Book</a>
+		<a href="https://files.example/price-list.pdf" download data-doorman-show="prices" data-doorman-describe="Price list">Prices</a></main>
+		<footer><nav aria-label="More"><a href="https://app.example/#/booking">Booking</a><a href="https://app.example/#/gallery">Gallery</a></nav></footer></body>`, { url: 'https://lena.example/' } );
+	const out = lib.pageActions( menu.window.document, menu.window.location );
+	const fb = out.find( ( a ) => a.id === 'link:before-after' );
+	check( fb && fb.external && fb.kind === 'open' && fb.url === 'https://www.facebook.com/media/set/?set=a.1&type=1', 'a menu link to another website is offered, with its full address' );
+	check( fb && fb.label === 'Before/After (on facebook.com)', 'its name says which website it is on' );
+	check( ! out.some( ( a ) => /elsewhere|insecure|evil/.test( a.url || '' ) ), 'links to other websites outside the menu, plain http links and links with a user name are not offered' );
+	const partner = out.find( ( a ) => a.id === 'partner' );
+	check( partner && partner.external && partner.url === 'https://partner.example/book', 'a site can name a link to another website itself' );
+	check( out.find( ( a ) => a.id === 'shop' ).external === true, 'a named link to another origin is marked external' );
+	const prices = out.find( ( a ) => a.id === 'prices' );
+	check( prices && ! prices.external && prices.kind === 'scroll', 'a named download on another site is not offered as a link' );
+	const booking = out.find( ( a ) => a.id === 'link:booking' );
+	const gallery = out.find( ( a ) => a.id === 'link:gallery' );
+	check( booking && booking.url === 'https://app.example/#/booking' && gallery && gallery.url === 'https://app.example/#/gallery', 'another site\'s links keep their fragment, so #/booking and #/gallery stay two destinations' );
+	check( lib.otherSite( '/blog/', menu.window.location ) === null && lib.otherSite( 'javascript:alert(1)', menu.window.location ) === null, 'this site and script links are never another website' );
 
 	const many = new JSDOM( `<body>${ Array.from( { length: 60 }, ( _, i ) => `<a href="/p${ i }">Page ${ i }</a>` ).join( '' ) }</body>`, { url: 'https://shop.example/' } );
 	check( lib.pageActions( many.window.document, many.window.location ).length === 40, 'the list is capped at 40 targets' );
