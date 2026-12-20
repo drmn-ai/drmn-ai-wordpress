@@ -90,6 +90,7 @@ final class Plugin {
 		add_action( 'init', array( $this, 'maybeInstall' ), 1 );
 		add_action( 'doorman_ai_tidy', array( $this, 'tidy' ) );
 		add_action( ProviderHealth::PROBE_HOOK, array( $this->health(), 'probe' ) );
+		add_action( ProviderLists::HOOK, array( $this->lists(), 'run' ) );
 		add_action( 'shutdown', array( $this, 'runJobs' ), 0 );
 
 		// After other plugins_loaded callbacks, so an add-on can hook
@@ -106,6 +107,7 @@ final class Plugin {
 		( new SignIn( $this ) )->register();
 		( new Widget( $this ) )->register();
 		if ( is_admin() ) {
+			$this->lists()->register();
 			( new Admin( $this ) )->register();
 			$this->health()->register();
 		}
@@ -339,6 +341,11 @@ final class Plugin {
 		);
 	}
 
+	/** Refreshes the model and voice lists daily, and plays voice samples in the settings. */
+	public function lists(): ProviderLists {
+		return $this->services['lists'] ??= new ProviderLists( $this );
+	}
+
 	/** Notices when the AI provider stops answering, and tells the site's admins. */
 	public function health(): ProviderHealth {
 		return $this->services['health'] ??= new ProviderHealth( $this );
@@ -489,6 +496,7 @@ final class Plugin {
 		if ( ! wp_next_scheduled( 'doorman_ai_tidy' ) ) {
 			wp_schedule_event( time() + HOUR_IN_SECONDS, 'daily', 'doorman_ai_tidy' );
 		}
+		ProviderLists::schedule();
 		self::instance()->health()->resume(); // Deactivating cleared the hourly check; an outage still needs it.
 		set_transient( 'doorman_ai_activated', 1, 60 );
 	}
@@ -496,6 +504,7 @@ final class Plugin {
 	public static function deactivate(): void {
 		wp_clear_scheduled_hook( 'doorman_ai_tidy' );
 		wp_clear_scheduled_hook( ProviderHealth::PROBE_HOOK );
+		ProviderLists::unschedule();
 	}
 
 	public function maybeInstall(): void {

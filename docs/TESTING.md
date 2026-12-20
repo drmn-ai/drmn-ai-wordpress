@@ -21,6 +21,7 @@ node tests/widget-page-actions.test.mjs
 node tests/widget-pages.test.mjs
 node tests/widget-request-form.test.mjs
 node tests/widget-invite.test.mjs
+node tests/settings-play.test.mjs
 scripts/build-zip.sh
 ```
 

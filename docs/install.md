@@ -112,14 +112,16 @@ The top of **Settings → Doorman.ai** is a checklist. A green check means that 
 | Color | The widget's color. Also used for the main button on the sign-in pages. |
 | Widget position | Where the chat button sits: bottom right (the default), bottom left, bottom center, middle right, or middle left. Use it to move the button clear of another chat bubble, such as WhatsApp or live chat. On a narrow screen the middle positions drop to the bottom of that side. |
 | Voice provider | `xAI` (the default), `OpenAI`, `Gemini`, or `Deepgram`. xAI uses the API key and address from Text Chat, and warns when that address is not `https://api.x.ai/v1`. OpenAI and Gemini use the chat key when Text Chat is on the same provider, and their own key otherwise. Deepgram uses its own key. Only the selected provider's fields show. |
-| Voice | xAI voices: `eve` (the default), `ara`, `rex`, `sal`, and `leo`. Custom keeps any other name. |
-| Voice model | Default `grok-voice-latest`. `grok-voice-3.0` is also listed. Custom keeps any other id. |
+| Voice | xAI voices: `eve` (the default), `ara`, `rex`, `sal`, and `leo`, plus any voice xAI lists. **Play** reads a short sample. Custom keeps any other name. |
+| Voice model | Default `grok-voice-latest`. `grok-voice-3.0` is also listed, with any newer voice model xAI lists. Custom keeps any other id. |
 | Deepgram API key | Minted into a short-lived token for each call. Stored as entered; the settings field is masked. Or set with `DOORMAN_AI_DEEPGRAM_API_KEY` in `wp-config.php`, which hides the field. |
 | Speech model | `nova-3` (the default), `nova-2`, or `flux-general-en`. A Flux model uses the v2 API. Custom keeps any other id. |
 | Think provider / Think model | Who answers during a Deepgram call. The model list follows the provider, and changing the provider selects its documented default (`gpt-4o-mini` for OpenAI). Custom keeps any other model id. |
-| Speak voice | Curated Aura-2 and Flux voices. Default `aura-2-thalia-en`. A Flux voice such as `flux-kit-en` uses the v2 API. Custom keeps any other Deepgram voice id. |
+| Speak voice | Aura-2 voices, then Deepgram's English Flux voices, with the featured American ones first (Jordan, Cole and Cliff, then Sienna, Jess, Heather and Hannah). Default `aura-2-thalia-en`. A Flux voice such as `flux-jordan-en` uses the v2 API. **Play** plays a sample of the chosen voice. Custom keeps any other Deepgram voice id. |
 | Voice region | Where the Deepgram call is processed. Global, United States, European Union, Australia, or India. The token is still minted at `https://api.deepgram.com/v1/auth/grant`. |
 | Custom model address | Optional OpenAI-compatible chat completions URL. Leave it empty to use the managed model. Deepgram calls it without your chat API key. A Deepgram think provider ignores this address. |
+
+The model and voice lists refresh from each provider once a day, once its key is saved, so new models and voices show up without a plugin update. **Refresh now**, at the top of **Chat & Voice**, refreshes them right away. **Play**, next to each voice list, reads a short sentence in that voice with your key, which the provider bills like any other request. The sample is kept for a week.
 
 **Deepgram regions.** Voice region chooses the Voice Agent WebSocket. Global is the default.
 

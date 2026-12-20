@@ -321,6 +321,36 @@ final class AdminSettingsTest extends TestCase {
 		$this->assertStringContainsString( 'name="doorman_ai_settings[booking_label]"', $html );
 	}
 
+	public function testEachVoiceListHasAPlayButtonAndTheRefreshLine(): void {
+		$GLOBALS['doorman_test_options']['doorman_ai_provider_lists'] = array(
+			'updated'   => time() - 7200,
+			'keys'      => '',
+			'providers' => array(
+				'deepgram' => array(
+					'at'    => time() - 7200,
+					'ok'    => true,
+					'error' => '',
+					'lists' => array( 'deepgram_speak' => array( 'flux-brandnew-en' => 'flux-brandnew-en — new (Flux v2)' ) ),
+				),
+			),
+		);
+		\DoormanAi\WordPress\ProviderLists::apply();
+		$html = $this->formHtml( array( 'api_key' => 'sk-live-1234', 'deepgram_api_key' => 'dg-1234' ) );
+		\DoormanAi\Core\ProviderCatalog::useFetched( array() );
+		unset( $GLOBALS['doorman_test_options']['doorman_ai_provider_lists'] );
+
+		foreach ( array( 'xai', 'openai', 'gemini', 'deepgram' ) as $provider ) {
+			$this->assertStringContainsString( 'class="button doorman-play" data-provider="' . $provider . '"', $html );
+		}
+		$this->assertSame( 4, substr_count( $html, 'class="button doorman-play"' ) );
+		$this->assertStringContainsString( '<option value="flux-brandnew-en">flux-brandnew-en — new (Flux v2)</option>', $html );
+		$this->assertStringContainsString( '<option value="flux-jordan-en">flux-jordan-en — male, American, featured (Flux v2)</option>', $html );
+		$this->assertStringContainsString( 'Model and voice lists were refreshed from the providers 2 hours ago.', $html );
+		$this->assertStringContainsString( 'action=doorman_ai_refresh_lists&_wpnonce=test-nonce', $html );
+		$this->assertStringContainsString( '"action":"doorman_ai_voice_preview"', $html );
+		$this->assertStringNotContainsString( 'dg-1234', $html );
+	}
+
 	public function testDefaultFormRendersEveryTabInsideOneForm(): void {
 		$html = $this->formHtml( array( 'api_key' => 'sk-live-1234' ) );
 

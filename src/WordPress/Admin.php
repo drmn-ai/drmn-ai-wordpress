@@ -19,7 +19,7 @@ use DoormanAi\Core\Voice;
 
 final class Admin {
 
-	private const PAGE = 'doorman-ai';
+	public const PAGE = 'doorman-ai';
 
 	/** @var array<int,string> */
 	public const TAB_IDS = array( 'assistant', 'chat', 'requests', 'alerts' );
@@ -290,6 +290,17 @@ final class Admin {
 			$catalog['chat'][ $id ]['keyAfter']    = $copy['after'];
 		}
 		$catalog['customLabel'] = __( 'Custom…', 'doorman-ai' );
+		$catalog['preview']     = array(
+			'url'     => admin_url( 'admin-ajax.php' ),
+			'action'  => ProviderLists::PREVIEW,
+			'nonce'   => wp_create_nonce( ProviderLists::PREVIEW ),
+			'loading' => __( 'Getting a sample…', 'doorman-ai' ),
+			'playing' => __( 'Playing', 'doorman-ai' ),
+			'stop'    => __( 'Stop', 'doorman-ai' ),
+			'play'    => __( 'Play', 'doorman-ai' ),
+			'failed'  => __( 'Couldn\'t play this voice.', 'doorman-ai' ),
+			'blocked' => __( 'The browser blocked playback. Click Play again.', 'doorman-ai' ),
+		);
 		$catalog['storedNote']  = __( 'It is stored in this site\'s database.', 'doorman-ai' );
 		return $catalog;
 	}
@@ -356,6 +367,7 @@ final class Admin {
 
 		echo '<div class="doorman-ai-panel doorman-ai-panel-chat" id="doorman-panel-chat">';
 		echo '<h2>' . esc_html__( 'Chat & Voice', 'doorman-ai' ) . '</h2>';
+		$this->listsLine();
 		echo '<h3>' . esc_html__( 'Text Chat', 'doorman-ai' ) . '</h3>';
 		echo '<div class="' . esc_attr( $chat_class ) . '">';
 		echo '<table class="form-table" role="presentation"><tbody>';
@@ -374,7 +386,7 @@ final class Admin {
 			'model',
 			__( 'Chat model', 'doorman-ai' ),
 			ProviderCatalog::chatModels( $chat_id ),
-			__( 'Documented models for the selected provider. Custom keeps any other model id.', 'doorman-ai' )
+			__( 'The selected provider\'s models: the documented ones first, then any new ones it lists, refreshed daily. Custom keeps any other model id.', 'doorman-ai' )
 		);
 		echo '</tbody></table>';
 		$advanced_open = ProviderCatalog::CHAT_CUSTOM === $chat_id ? ' open' : '';
@@ -409,14 +421,15 @@ final class Admin {
 			'voice_name',
 			__( 'Voice', 'doorman-ai' ),
 			ProviderCatalog::xaiVoices(),
-			__( 'Documented xAI voices. eve is the default.', 'doorman-ai' ),
+			__( 'xAI\'s voices, refreshed daily. eve is the default. Play reads a short sentence in the chosen voice with your xAI key.', 'doorman-ai' ),
+			'xai',
 			'xai'
 		);
 		$this->preset(
 			'voice_model',
 			__( 'Voice model', 'doorman-ai' ),
 			ProviderCatalog::xaiVoiceModels(),
-			__( 'grok-voice-latest is the default and tracks the current voice model.', 'doorman-ai' ),
+			__( 'grok-voice-latest is the default and tracks the current voice model. New voice models xAI lists show up here.', 'doorman-ai' ),
 			'xai'
 		);
 		foreach ( array( Voice::PROVIDER_OPENAI, Voice::PROVIDER_GEMINI ) as $voice_provider ) {
@@ -425,14 +438,15 @@ final class Admin {
 				$voice_provider . '_voice_name',
 				__( 'Voice', 'doorman-ai' ),
 				Voice::PROVIDER_OPENAI === $voice_provider ? ProviderCatalog::openaiVoices() : ProviderCatalog::geminiVoices(),
-				Voice::PROVIDER_OPENAI === $voice_provider ? __( 'Documented OpenAI Realtime voices. marin is the default.', 'doorman-ai' ) : __( 'A few of Gemini\'s 30 prebuilt voices. Kore is the default. Any other voice name can be entered as Custom.', 'doorman-ai' ),
+				Voice::PROVIDER_OPENAI === $voice_provider ? __( 'Documented OpenAI Realtime voices. marin is the default. OpenAI publishes no voice list, so this one comes with the plugin. Play reads a short sentence in the chosen voice with your OpenAI key.', 'doorman-ai' ) : __( 'Gemini\'s 30 prebuilt voices, and any new ones Gemini lists, refreshed daily. Kore is the default. Play reads a short sentence in the chosen voice with your Gemini key. Any other voice name can be entered as Custom.', 'doorman-ai' ),
+				$voice_provider,
 				$voice_provider
 			);
 			$this->preset(
 				$voice_provider . '_voice_model',
 				__( 'Voice model', 'doorman-ai' ),
 				Voice::PROVIDER_OPENAI === $voice_provider ? ProviderCatalog::openaiVoiceModels() : ProviderCatalog::geminiVoiceModels(),
-				Voice::PROVIDER_OPENAI === $voice_provider ? __( 'gpt-realtime-2.1 is the default. The call connects over WebRTC.', 'doorman-ai' ) : __( 'gemini-3.8-live is the default. Gemini ends a call after 15 minutes at most.', 'doorman-ai' ),
+				Voice::PROVIDER_OPENAI === $voice_provider ? __( 'gpt-realtime-2.1 is the default. New Realtime models OpenAI lists show up here. The call connects over WebRTC.', 'doorman-ai' ) : __( 'gemini-3.8-live is the default. New Live models Gemini lists show up here. Gemini ends a call after 15 minutes at most.', 'doorman-ai' ),
 				$voice_provider
 			);
 		}
@@ -441,7 +455,7 @@ final class Admin {
 			'deepgram_listen_model',
 			__( 'Speech model', 'doorman-ai' ),
 			ProviderCatalog::listenModels(),
-			__( 'Deepgram speech-to-text. nova-3 is the default. flux-general-en uses the v2 API.', 'doorman-ai' ),
+			__( 'Deepgram speech-to-text, refreshed daily. nova-3 is the default. flux-general-en uses the v2 API.', 'doorman-ai' ),
 			'deepgram'
 		);
 		$this->select(
@@ -462,14 +476,15 @@ final class Admin {
 			'deepgram_think_model',
 			__( 'Think model', 'doorman-ai' ),
 			ProviderCatalog::thinkModels( $think_id ),
-			__( 'Documented models for the think provider. The default for OpenAI is gpt-4o-mini. Custom keeps any other model id. Deepgram\'s think-fast model requires the Model Improvement Program.', 'doorman-ai' ),
+			__( 'Models Deepgram manages for the think provider, refreshed daily. The default for OpenAI is gpt-4o-mini. Custom keeps any other model id. Deepgram\'s think-fast model requires the Model Improvement Program.', 'doorman-ai' ),
 			'deepgram'
 		);
 		$this->preset(
 			'deepgram_speak_model',
 			__( 'Speak voice', 'doorman-ai' ),
 			ProviderCatalog::speakVoices(),
-			__( 'Documented Aura-2 and Flux voices. aura-2-thalia-en is the default. A Flux voice such as flux-kit-en uses the v2 API. Any other Deepgram voice id can be entered as Custom.', 'doorman-ai' ),
+			__( 'Aura-2 voices, then Deepgram\'s English Flux voices, and any new ones Deepgram lists, refreshed daily. aura-2-thalia-en is the default. The featured American Flux voices come first after Aura-2: Jordan, Cole and Cliff (male), then Sienna, Jess, Heather and Hannah (female). A Flux voice uses the v2 API. Play plays a sample of the chosen voice. Any other Deepgram voice id can be entered as Custom.', 'doorman-ai' ),
+			'deepgram',
 			'deepgram'
 		);
 		$this->select(
@@ -570,6 +585,9 @@ html[data-doorman-tab="alerts"] .doorman-ai-panel-alerts{display:block}
 .doorman-ai-js .doorman-custom{display:none}
 .doorman-ai-js tr.is-custom .doorman-custom{display:inline-block;margin-left:6px}
 .doorman-ai-settings .doorman-xai-warning{color:#b32d2e;font-weight:600}
+.doorman-ai-settings .doorman-play{vertical-align:middle}
+.doorman-ai-settings .doorman-play-status{margin-left:4px;color:#50575e}
+.doorman-ai-settings .doorman-play-status.is-error{color:#b32d2e}
 .doorman-ai-settings .nav-tab-wrapper{margin-top:1.2em}
 .doorman-ai-settings details.doorman-advanced{margin:0 0 1em}
 .doorman-ai-settings details.doorman-advanced summary{cursor:pointer}
@@ -580,8 +598,21 @@ html[data-doorman-tab="alerts"] .doorman-ai-panel-alerts{display:block}
 		echo '</script>';
 	}
 
+	/** When the model and voice lists were last refreshed, with a link to refresh them now. */
+	private function listsLine(): void {
+		$url = wp_nonce_url( admin_url( 'admin-post.php?action=' . ProviderLists::REFRESH ), ProviderLists::REFRESH );
+		echo '<p class="description doorman-lists">' . esc_html( $this->plugin->lists()->summary() );
+		if ( array() !== $this->plugin->lists()->keys() ) {
+			echo ' <a href="' . esc_url( $url ) . '">' . esc_html__( 'Refresh now', 'doorman-ai' ) . '</a>';
+		}
+		echo '</p>';
+		if ( isset( $_GET['lists'] ) && 'refreshed' === $_GET['lists'] ) { // phpcs:ignore WordPress.Security.NonceVerification
+			echo '<div class="notice notice-success inline"><p>' . esc_html__( 'Model and voice lists refreshed.', 'doorman-ai' ) . '</p></div>';
+		}
+	}
+
 	/** @param array<string,string> $options */
-	private function preset( string $key, string $label, array $options, string $help = '', string $provider = '' ): void {
+	private function preset( string $key, string $label, array $options, string $help = '', string $provider = '', string $preview = '' ): void {
 		$current = (string) $this->plugin->setting( $key );
 		$match   = ProviderCatalog::match( $current, $options );
 		$name    = Plugin::OPTION;
@@ -597,6 +628,10 @@ html[data-doorman-tab="alerts"] .doorman-ai-panel-alerts{display:block}
 		echo '</select>';
 		echo '<input type="hidden" class="doorman-preset-value" name="' . esc_attr( $name . '[' . $key . ']' ) . '" value="' . esc_attr( $current ) . '">';
 		echo '<input id="fd-' . esc_attr( $key ) . '-custom" type="text" class="regular-text doorman-custom" autocomplete="off" name="' . esc_attr( $name . '[' . $key . '_custom]' ) . '" value="' . esc_attr( $match['custom'] ) . '" placeholder="' . esc_attr__( 'Custom value', 'doorman-ai' ) . '">';
+		if ( '' !== $preview ) {
+			echo ' <button type="button" class="button doorman-play" data-provider="' . esc_attr( $preview ) . '" aria-describedby="fd-' . esc_attr( $key ) . '-play-status">' . esc_html__( 'Play', 'doorman-ai' ) . '</button>';
+			echo ' <span class="doorman-play-status" id="fd-' . esc_attr( $key ) . '-play-status" role="status" aria-live="polite"></span>';
+		}
 		if ( '' !== $help ) {
 			echo '<p class="description">' . esc_html( $help ) . '</p>';
 		}
@@ -800,6 +835,73 @@ html[data-doorman-tab="alerts"] .doorman-ai-panel-alerts{display:block}
 	if ( voiceSelect ) { voiceSelect.addEventListener( 'change', applyVoice ); }
 	applyVoice();
 
+	var preview = catalog.preview || null;
+	var playing = null;
+	function stopPlaying() {
+		if ( ! playing ) { return; }
+		playing.audio.pause();
+		playing.button.textContent = preview.play;
+		playing.status.textContent = '';
+		playing = null;
+	}
+	document.querySelectorAll( '.doorman-play' ).forEach( function ( button ) {
+		var row = button.closest( 'tr' );
+		var select = row ? row.querySelector( 'select' ) : null;
+		var status = row ? row.querySelector( '.doorman-play-status' ) : null;
+		if ( ! preview || ! select || ! status || ! window.fetch ) { button.hidden = true; return; }
+		function say( text, error ) {
+			status.textContent = text;
+			status.classList.toggle( 'is-error', !! error );
+		}
+		button.addEventListener( 'click', function () {
+			if ( playing && playing.button === button ) { stopPlaying(); return; }
+			stopPlaying();
+			var voice = String( currentChoice( select ) || '' ).trim();
+			if ( ! voice ) { say( preview.failed, true ); return; }
+			var body = new FormData();
+			body.append( 'action', preview.action );
+			body.append( '_ajax_nonce', preview.nonce );
+			body.append( 'provider', button.getAttribute( 'data-provider' ) || '' );
+			body.append( 'voice', voice );
+			button.disabled = true;
+			say( preview.loading, false );
+			fetch( preview.url, { method: 'POST', body: body, credentials: 'same-origin' } )
+				.then( function ( response ) { return response.json(); } )
+				.then( function ( answer ) {
+					button.disabled = false;
+					if ( ! answer || ! answer.success || ! answer.data ) {
+						say( ( answer && answer.data && answer.data.message ) || preview.failed, true );
+						return;
+					}
+					var source = answer.data.url ? answer.data.url : 'data:' + answer.data.type + ';base64,' + answer.data.audio;
+					var audio = new Audio( source );
+					playing = { audio: audio, button: button, status: status };
+					audio.addEventListener( 'ended', function () { if ( playing && playing.audio === audio ) { stopPlaying(); } } );
+					audio.addEventListener( 'error', function () {
+						if ( playing && playing.audio === audio ) { stopPlaying(); }
+						say( preview.failed, true );
+					} );
+					button.textContent = preview.stop;
+					say( preview.playing + ': ' + voice, false );
+					var started = audio.play();
+					if ( started && started.catch ) {
+						started.catch( function () {
+							if ( playing && playing.audio === audio ) { stopPlaying(); }
+							say( preview.blocked, true );
+						} );
+					}
+				} )
+				.catch( function () {
+					button.disabled = false;
+					say( preview.failed, true );
+				} );
+		} );
+		select.addEventListener( 'change', function () {
+			if ( playing && playing.button === button ) { stopPlaying(); }
+			if ( status.classList.contains( 'is-error' ) ) { say( '', false ); }
+		} );
+	} );
+
 	var tabs = [ 'assistant', 'chat', 'requests', 'alerts' ];
 	var tabInput = document.getElementById( 'doorman-ai-tab-input' );
 	function showTab( id, updateUrl ) {
@@ -835,6 +937,7 @@ JS;
 		if ( ! current_user_can( 'manage_options' ) ) {
 			return;
 		}
+		$this->plugin->lists()->maybeRefreshSoon();
 		?>
 		<div class="wrap doorman-ai-settings">
 			<h1>Doorman.ai</h1>
