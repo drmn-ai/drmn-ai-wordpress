@@ -11,7 +11,9 @@
  * - Deepgram: GET https://api.deepgram.com/v1/models (speak voices with a sample URL, speech models)
  *   and GET https://agent.deepgram.com/v1/agent/settings/think/models (managed think models).
  * - xAI: GET https://api.x.ai/v1/models and GET https://api.x.ai/v1/tts/voices.
- * - OpenAI: GET https://api.openai.com/v1/models. OpenAI publishes no voice list.
+ * - OpenAI: GET https://api.openai.com/v1/models. OpenAI publishes no voice list. The list doesn't
+ *   say which API a model answers on, so chat leaves out the families that answer only on the
+ *   Responses API (pro, codex, deep research, computer use): chat posts to /chat/completions.
  * - Gemini: GET https://generativelanguage.googleapis.com/v1beta/models and GET …/v1beta/voices.
  *
  * Copyright (C) 2026 Arnaud Budkiewicz
@@ -258,6 +260,10 @@ final class CatalogFeed {
 				continue;
 			}
 			if ( self::has( $id, array( 'audio', 'tts', 'transcribe', 'image', 'search', 'embedding', 'moderation', 'instruct', 'diarize', 'codex', 'computer-use', 'deep-research' ) ) ) {
+				continue;
+			}
+			// Pro models (gpt-5.2-pro, o3-pro) answer only on the Responses API, and chat posts to /chat/completions.
+			if ( preg_match( '/-pro(-|$)/', $id ) ) {
 				continue;
 			}
 			$chat[ $id ] = $id;

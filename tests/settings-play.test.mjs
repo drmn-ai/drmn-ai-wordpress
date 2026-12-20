@@ -68,33 +68,37 @@ function page( voice, provider ) {
 	return { row, select, button, status };
 }
 
-async function run( { answer, playFails = false, voice = 'flux-jordan-en', provider = 'deepgram' } ) {
-	const { row, select, button, status } = page( voice, provider );
+function harness( rows ) {
 	const sent = [];
 	const players = [];
+	const waiting = [];
 	const root = element( 'html' );
+	const voiceProvider = element( 'select', { value: 'deepgram' } );
 	const doc = {
 		documentElement: root,
-		getElementById: () => null,
+		getElementById: ( id ) => ( id === 'fd-voice_provider' ? voiceProvider : null ),
 		querySelector: () => null,
 		querySelectorAll: ( sel ) => {
-			if ( sel === '.doorman-play' ) { return [ button ]; }
-			if ( sel === '.doorman-preset select' ) { return [ select ]; }
+			if ( sel === '.doorman-play' ) { return rows.map( ( r ) => r.button ); }
+			if ( sel === '.doorman-preset select' ) { return rows.map( ( r ) => r.select ); }
 			return [];
 		},
 	};
 	class FakeAudio {
 		constructor( src ) { this.src = src; this.paused = true; this.listeners = {}; players.push( this ); }
 		addEventListener( type, fn ) { ( this.listeners[ type ] ||= [] ).push( fn ); }
-		play() { this.paused = false; return playFails ? Promise.reject( new Error( 'NotAllowed' ) ) : Promise.resolve(); }
+		play() { this.paused = false; return FakeAudio.fails ? Promise.reject( new Error( 'NotAllowed' ) ) : Promise.resolve(); }
 		pause() { this.paused = true; }
 		end() { ( this.listeners.ended || [] ).forEach( ( fn ) => fn() ); }
 	}
 	class FakeForm { constructor() { this.fields = {}; } append( k, v ) { this.fields[ k ] = v; } }
-	const fetch = async ( url, init ) => {
-		sent.push( { url, fields: init.body.fields } );
-		return { json: async () => answer };
-	};
+	class FakeAbort { constructor() { this.signal = { aborted: false }; } abort() { this.signal.aborted = true; } }
+	// Each request waits until the test answers it, so a late answer can be tried.
+	const fetch = ( url, init ) => new Promise( ( resolve, reject ) => {
+		const request = { url, fields: init.body.fields, signal: init.signal };
+		sent.push( request );
+		waiting.push( { request, answer: ( answer ) => ( request.signal && request.signal.aborted ? reject( new Error( 'AbortError' ) ) : resolve( { json: async () => answer } ) ) } );
+	} );
 	const catalog = {
 		custom: '__custom__',
 		chat: { xai: { baseUrl: 'https://api.x.ai/v1' } },
@@ -102,12 +106,25 @@ async function run( { answer, playFails = false, voice = 'flux-jordan-en', provi
 		preview: { url: '/wp-admin/admin-ajax.php', action: 'doorman_ai_voice_preview', nonce: 'n1', loading: 'Getting a sample…', playing: 'Playing', stop: 'Stop', play: 'Play', failed: 'Couldn\'t play this voice.', blocked: 'The browser blocked playback. Click Play again.' },
 	};
 	const location = { hash: '', search: '', pathname: '/wp-admin/options-general.php' };
-	new Function( 'window', 'document', 'doormanAiCatalog', 'fetch', 'FormData', 'Audio', 'location', 'history', 'URLSearchParams', script )(
-		{ doormanAiCatalog: catalog, fetch }, doc, catalog, fetch, FakeForm, FakeAudio, location, {}, URLSearchParams
+	const win = { doormanAiCatalog: catalog, fetch, AbortController: FakeAbort };
+	new Function( 'window', 'document', 'doormanAiCatalog', 'fetch', 'FormData', 'Audio', 'location', 'history', 'URLSearchParams', 'AbortController', script )(
+		win, doc, catalog, fetch, FakeForm, FakeAudio, location, {}, URLSearchParams, FakeAbort
 	);
-	await button.fire( 'click' );
-	await new Promise( ( r ) => setTimeout( r, 0 ) );
-	return { row, select, button, status, sent, players };
+	const settle = () => new Promise( ( r ) => setTimeout( r, 0 ) );
+	return {
+		sent, players, voiceProvider, FakeAudio,
+		async answer( i, answer ) { waiting[ i ].answer( answer ); await settle(); },
+		settle,
+	};
+}
+
+async function run( { answer, playFails = false, voice = 'flux-jordan-en', provider = 'deepgram' } ) {
+	const row = page( voice, provider );
+	const h = harness( [ row ] );
+	h.FakeAudio.fails = playFails;
+	await row.button.fire( 'click' );
+	await h.answer( 0, answer );
+	return { ...row, sent: h.sent, players: h.players };
 }
 
 {
@@ -136,6 +153,42 @@ async function run( { answer, playFails = false, voice = 'flux-jordan-en', provi
 {
 	const r = await run( { answer: { success: true, data: { audio: 'AA==', type: 'audio/mpeg' } }, voice: '__custom__' } );
 	check( r.sent[ 0 ].fields.voice === 'my-own-voice', 'a Custom voice plays the typed id' );
+}
+
+{
+	const jordan = page( 'flux-jordan-en', 'deepgram' );
+	const h = harness( [ jordan ] );
+	await jordan.button.fire( 'click' );
+	jordan.select.value = 'flux-cole-en';
+	await jordan.select.fire( 'change' );
+	await h.answer( 0, { success: true, data: { audio: 'AA==', type: 'audio/mpeg' } } );
+	check( h.players.length === 0 && ! jordan.button.disabled && jordan.status.textContent === '', 'a sample asked for before the voice changed never plays' );
+	check( h.sent[ 0 ].signal.aborted, 'the request for the old voice is cancelled' );
+	await jordan.button.fire( 'click' );
+	await h.answer( 1, { success: true, data: { audio: 'AQ==', type: 'audio/mpeg' } } );
+	check( h.sent[ 1 ].fields.voice === 'flux-cole-en' && h.players.length === 1 && h.players[ 0 ].src.endsWith( 'AQ==' ), 'Play then plays the newly chosen voice' );
+}
+{
+	const deepgram = page( 'flux-jordan-en', 'deepgram' );
+	const openai = page( 'marin', 'openai' );
+	const h = harness( [ deepgram, openai ] );
+	await deepgram.button.fire( 'click' );
+	await openai.button.fire( 'click' );
+	await h.answer( 1, { success: true, data: { audio: 'Ag==', type: 'audio/mpeg' } } );
+	await h.answer( 0, { success: true, data: { audio: 'AA==', type: 'audio/mpeg' } } );
+	check( h.players.length === 1 && h.players[ 0 ].src.endsWith( 'Ag==' ), 'pressing another Play drops the first request, so only one sample plays' );
+	check( ! deepgram.button.disabled && deepgram.status.textContent === '', 'the first Play button is ready again' );
+	await h.voiceProvider.fire( 'change' );
+	check( h.players[ 0 ].paused && openai.button.textContent === 'Play', 'changing the voice provider stops the sample' );
+}
+{
+	const a = page( 'flux-jordan-en', 'deepgram' );
+	const b = page( 'Kore', 'gemini' );
+	const h = harness( [ a, b ] );
+	await a.button.fire( 'click' );
+	await h.answer( 0, { success: true, data: { audio: 'AA==', type: 'audio/mpeg' } } );
+	await b.button.fire( 'click' );
+	check( h.players[ 0 ].paused && a.button.textContent === 'Play', 'starting another sample stops the one playing' );
 }
 
 if ( failed ) {

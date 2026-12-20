@@ -272,6 +272,31 @@ final class AdminSettingsTest extends TestCase {
 		$this->assertSame( 'site-model', $typed['model'] );
 	}
 
+	public function testAModelThatLeftTheListIsKeptOnTheSameProvider(): void {
+		// A refresh while the form was open dropped gpt-6.9-nova from the list; the form still posts it.
+		$this->save( array( 'base_url' => 'https://api.openai.com/v1', 'model' => 'gpt-6.9-nova' ) );
+		$same = $this->admin()->sanitize(
+			array(
+				'chat_provider' => 'openai',
+				'base_url'      => 'https://api.openai.com/v1',
+				'model_choice'  => 'gpt-6.9-nova',
+				'model'         => 'gpt-6.9-nova',
+			)
+		);
+		$this->assertSame( 'gpt-6.9-nova', $same['model'] );
+
+		$this->save( array( 'base_url' => 'https://api.x.ai/v1', 'model' => 'gpt-6.9-nova' ) );
+		$switched = $this->admin()->sanitize(
+			array(
+				'chat_provider' => 'openai',
+				'base_url'      => 'https://api.x.ai/v1',
+				'model_choice'  => 'grok-5',
+				'model'         => 'grok-5',
+			)
+		);
+		$this->assertSame( 'gpt-6.2-sol', $switched['model'], 'switching provider still picks its default' );
+	}
+
 	public function testSaveRedirectKeepsTheOpenTab(): void {
 		$admin    = $this->admin();
 		$settings = 'https://example.com/wp-admin/options-general.php?page=doorman-ai&settings-updated=1';

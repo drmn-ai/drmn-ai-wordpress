@@ -195,7 +195,11 @@ final class Admin {
 		$typed_model     = isset( $input['model_choice'] )
 			&& ProviderCatalog::CUSTOM === $this->cleanSetting( (string) $input['model_choice'], 0 )
 			&& '' !== (string) $out['model'];
-		if ( ! $typed_model && ! array_key_exists( (string) $out['model'], $spec['models'] ) ) {
+		// The default replaces the model only when the provider changes. On the same provider a
+		// model can drop out of the list after a refresh while the form is open, and the posted
+		// one is what the site owner chose, so it is kept.
+		$switching = ProviderCatalog::chatProviderId( (string) ( $old['base_url'] ?? '' ) ) !== $chosen;
+		if ( $switching && ! $typed_model && ! array_key_exists( (string) $out['model'], $spec['models'] ) ) {
 			$out['model'] = $spec['default_model'];
 		}
 	}
@@ -837,12 +841,26 @@ html[data-doorman-tab="alerts"] .doorman-ai-panel-alerts{display:block}
 
 	var preview = catalog.preview || null;
 	var playing = null;
+	var pending = null;
+	var previewRun = 0;
 	function stopPlaying() {
 		if ( ! playing ) { return; }
 		playing.audio.pause();
 		playing.button.textContent = preview.play;
 		playing.status.textContent = '';
 		playing = null;
+	}
+	// One sample at a time. Starting another, or changing a voice or the voice provider, stops the
+	// one playing and drops a request still on its way, so a late answer never plays.
+	function cancelPreview() {
+		++previewRun;
+		if ( pending ) {
+			if ( pending.controller ) { pending.controller.abort(); }
+			pending.button.disabled = false;
+			pending.status.textContent = '';
+			pending = null;
+		}
+		stopPlaying();
 	}
 	document.querySelectorAll( '.doorman-play' ).forEach( function ( button ) {
 		var row = button.closest( 'tr' );
@@ -854,8 +872,9 @@ html[data-doorman-tab="alerts"] .doorman-ai-panel-alerts{display:block}
 			status.classList.toggle( 'is-error', !! error );
 		}
 		button.addEventListener( 'click', function () {
-			if ( playing && playing.button === button ) { stopPlaying(); return; }
-			stopPlaying();
+			if ( playing && playing.button === button ) { cancelPreview(); return; }
+			cancelPreview();
+			var run = previewRun;
 			var voice = String( currentChoice( select ) || '' ).trim();
 			if ( ! voice ) { say( preview.failed, true ); return; }
 			var body = new FormData();
@@ -863,11 +882,15 @@ html[data-doorman-tab="alerts"] .doorman-ai-panel-alerts{display:block}
 			body.append( '_ajax_nonce', preview.nonce );
 			body.append( 'provider', button.getAttribute( 'data-provider' ) || '' );
 			body.append( 'voice', voice );
+			var controller = window.AbortController ? new AbortController() : null;
+			pending = { button: button, status: status, controller: controller };
 			button.disabled = true;
 			say( preview.loading, false );
-			fetch( preview.url, { method: 'POST', body: body, credentials: 'same-origin' } )
+			fetch( preview.url, { method: 'POST', body: body, credentials: 'same-origin', signal: controller ? controller.signal : undefined } )
 				.then( function ( response ) { return response.json(); } )
 				.then( function ( answer ) {
+					if ( run !== previewRun ) { return; }
+					pending = null;
 					button.disabled = false;
 					if ( ! answer || ! answer.success || ! answer.data ) {
 						say( ( answer && answer.data && answer.data.message ) || preview.failed, true );
@@ -878,7 +901,8 @@ html[data-doorman-tab="alerts"] .doorman-ai-panel-alerts{display:block}
 					playing = { audio: audio, button: button, status: status };
 					audio.addEventListener( 'ended', function () { if ( playing && playing.audio === audio ) { stopPlaying(); } } );
 					audio.addEventListener( 'error', function () {
-						if ( playing && playing.audio === audio ) { stopPlaying(); }
+						if ( ! playing || playing.audio !== audio ) { return; }
+						stopPlaying();
 						say( preview.failed, true );
 					} );
 					button.textContent = preview.stop;
@@ -886,21 +910,28 @@ html[data-doorman-tab="alerts"] .doorman-ai-panel-alerts{display:block}
 					var started = audio.play();
 					if ( started && started.catch ) {
 						started.catch( function () {
-							if ( playing && playing.audio === audio ) { stopPlaying(); }
+							if ( ! playing || playing.audio !== audio ) { return; }
+							stopPlaying();
 							say( preview.blocked, true );
 						} );
 					}
 				} )
 				.catch( function () {
+					if ( run !== previewRun ) { return; }
+					pending = null;
 					button.disabled = false;
 					say( preview.failed, true );
 				} );
 		} );
-		select.addEventListener( 'change', function () {
-			if ( playing && playing.button === button ) { stopPlaying(); }
+		function voiceChanged() {
+			if ( ( playing && playing.button === button ) || ( pending && pending.button === button ) ) { cancelPreview(); }
 			if ( status.classList.contains( 'is-error' ) ) { say( '', false ); }
-		} );
+		}
+		select.addEventListener( 'change', voiceChanged );
+		var custom = row.querySelector( '.doorman-custom' );
+		if ( custom ) { custom.addEventListener( 'input', voiceChanged ); }
 	} );
+	if ( voiceSelect ) { voiceSelect.addEventListener( 'change', cancelPreview ); }
 
 	var tabs = [ 'assistant', 'chat', 'requests', 'alerts' ];
 	var tabInput = document.getElementById( 'doorman-ai-tab-input' );

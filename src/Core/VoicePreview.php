@@ -5,7 +5,8 @@
  * own key; a Deepgram voice that has a published sample plays that recording instead.
  *
  * Endpoints (checked December 20, 2026):
- * - xAI: POST https://api.x.ai/v1/tts, answers JSON with base64 `audio` and `content_type`.
+ * - xAI: POST https://api.x.ai/v1/tts, answers the audio itself, or JSON with base64 `audio` and
+ *   `content_type` when timestamps are asked for.
  * - OpenAI: POST https://api.openai.com/v1/audio/speech, answers mp3 bytes.
  * - Gemini: POST …/v1beta/models/{tts model}:generateContent with responseModalities AUDIO,
  *   answers base64 audio in candidates[0].content.parts[].inlineData (WAV, or headerless
@@ -129,7 +130,8 @@ final class VoicePreview {
 			);
 		}
 		$type = strtolower( trim( explode( ';', $contentType )[0] ) );
-		if ( 'xai' === $provider ) {
+		if ( 'xai' === $provider && ! str_starts_with( $type, 'audio/' ) ) {
+			// Raw audio unless timestamps were asked for, which wraps it in JSON. Both are read.
 			$json  = json_decode( $body, true );
 			$audio = is_array( $json ) && is_string( $json['audio'] ?? null ) ? base64_decode( $json['audio'], true ) : false;
 			$type  = is_array( $json ) && is_string( $json['content_type'] ?? null ) ? $json['content_type'] : 'audio/mpeg';

@@ -106,6 +106,9 @@ $openai = CatalogFeed::parse(
 				array( 'id' => 'gpt-realtime-2.2' ),
 				array( 'id' => 'gpt-realtime-2.1-2026-10-01' ),
 				array( 'id' => 'o9' ),
+				array( 'id' => 'gpt-5.2-pro' ),
+				array( 'id' => 'o3-pro' ),
+				array( 'id' => 'gpt-6-pro-preview' ),
 				array( 'id' => 'text-embedding-3-large' ),
 				array( 'id' => 'tts-1' ),
 				array( 'id' => 'whisper-1' ),
@@ -113,7 +116,7 @@ $openai = CatalogFeed::parse(
 		),
 	)
 );
-check( array( 'o9', 'gpt-6.4', 'gpt-6.2-sol' ) === array_keys( $openai['chat_openai'] ?? array() ), 'OpenAI chat models skip snapshots, audio, images and embeddings' );
+check( array( 'o9', 'gpt-6.4', 'gpt-6.2-sol' ) === array_keys( $openai['chat_openai'] ?? array() ), 'OpenAI chat models skip snapshots, audio, images, embeddings and Responses-only pro models' );
 check( array( 'gpt-realtime-2.2' ) === array_keys( $openai['openai_voice_models'] ?? array() ), 'OpenAI Realtime models skip dated snapshots' );
 check( array( 'gpt-4o-mini-tts' ) === array_keys( $openai['openai_tts_model'] ?? array() ), 'the OpenAI model that reads samples is found' );
 
@@ -210,8 +213,10 @@ check( VoicePreview::validVoice( 'flux-jordan-en' ) && VoicePreview::validVoice(
 
 $mp3 = VoicePreview::audio( 'deepgram', 200, 'audio/mpeg', 'ID3data' );
 check( $mp3['ok'] && 'audio/mpeg' === $mp3['type'] && 'ID3data' === $mp3['data'], 'Deepgram and OpenAI audio is passed through' );
+$xraw = VoicePreview::audio( 'xai', 200, 'audio/mpeg', 'ID3raw' );
+check( $xraw['ok'] && 'audio/mpeg' === $xraw['type'] && 'ID3raw' === $xraw['data'], 'xAI\'s plain audio answer plays as it is' );
 $xa = VoicePreview::audio( 'xai', 200, 'application/json', (string) json_encode( array( 'audio' => base64_encode( 'MP3' ), 'content_type' => 'audio/mpeg' ) ) );
-check( $xa['ok'] && 'MP3' === $xa['data'], 'xAI\'s base64 audio is decoded' );
+check( $xa['ok'] && 'MP3' === $xa['data'], 'xAI\'s JSON envelope with base64 audio is decoded too' );
 $pcm = str_repeat( "\x01\x00", 10 );
 $ga  = VoicePreview::audio( 'gemini', 200, 'application/json', (string) json_encode( array( 'candidates' => array( array( 'content' => array( 'parts' => array( array( 'inlineData' => array( 'mimeType' => 'audio/L16;codec=pcm;rate=24000', 'data' => base64_encode( $pcm ) ) ) ) ) ) ) ) ) );
 check( $ga['ok'] && 'audio/wav' === $ga['type'] && str_starts_with( $ga['data'], 'RIFF' ) && str_ends_with( $ga['data'], $pcm ) && 44 + strlen( $pcm ) === strlen( $ga['data'] ), 'Gemini\'s raw PCM gets a WAV header' );

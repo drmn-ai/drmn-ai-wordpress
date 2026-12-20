@@ -5,8 +5,8 @@
  * Once a day WP-Cron asks each provider whose key is saved for its models and voices (see
  * Core\CatalogFeed). New ones show up after the bundled entries the next time the settings page
  * opens. A provider that can't be reached keeps what it published last time, and the bundled
- * lists stay either way. The settings page can also refresh on demand, and starts a refresh in
- * the background when a key was added or changed since the last one.
+ * lists stay either way. The settings page can also refresh on demand, and queues a refresh for
+ * WordPress's scheduler when a key was added or changed since the last one.
  *
  * The Play button next to each voice list asks the provider to read a short sentence in that
  * voice with the site's own key (a Deepgram voice with a published recording plays that instead).
@@ -209,7 +209,7 @@ final class ProviderLists {
 	}
 
 	/**
-	 * When the settings page opens: refresh in the background if the lists are more than a day
+	 * When the settings page opens: queue a refresh if the lists are more than a day
 	 * old (WP-Cron runs only on visits, so a quiet site can miss its daily run), or if a key was
 	 * added, changed or removed since the last refresh. The new lists show on the next visit.
 	 */
@@ -217,11 +217,10 @@ final class ProviderLists {
 		$stored = self::stored();
 		$stale  = $stored['updated'] < time() - DAY_IN_SECONDS - HOUR_IN_SECONDS;
 		if ( ( $stale && array() !== $this->keys() ) || $stored['keys'] !== $this->keysMark() ) {
+			// WordPress's own cron runner, or the site's external scheduler when DISABLE_WP_CRON
+			// is set, picks this up. It isn't started from here.
 			if ( ! wp_next_scheduled( self::HOOK, array( 'soon' ) ) ) {
 				wp_schedule_single_event( time(), self::HOOK, array( 'soon' ) );
-				if ( function_exists( 'spawn_cron' ) ) {
-					spawn_cron();
-				}
 			}
 		}
 	}
