@@ -52,7 +52,7 @@ define( 'DOORMAN_AI_DEEPGRAM_API_KEY', 'your-deepgram-key' );
 
 ### AI provider
 
-**Meta Muse** uses [Meta Model API](https://dev.meta.ai/docs/models) at `https://api.meta.ai/v1` for chat and personal agents. Choose Spark 1.3 (the preset), Spark 1.2 or 1.1, Ember 1.1 or 1.0, or Wonder 1.0. These choices ship with the plugin. Enter a new key when changing providers. If you use wp-config.php, update the key and confirm the change. Choose OpenAI, Gemini or Deepgram separately for voice, or leave voice off.
+**Meta Muse** uses [Meta Model API](https://dev.meta.ai/docs/models) at `https://api.meta.ai/v1` for chat and personal agents. Choose Spark 1.3 (the preset), Spark 1.2 or 1.1, Ember 1.1 or 1.0, or Wonder 1.0. These choices ship with the plugin. Enter a new key when changing providers. If you use wp-config.php, update the key and confirm the change. Confirming also clears any key saved on the settings screen, so keep a copy if you might switch back. Between the wp-config.php edit and the save, chat still goes to the old provider with the new key, so turn off **Enable chat** and **Personal Agent Protocol** first and turn them back on after saving. Choose OpenAI, Gemini or Deepgram separately for voice, or leave voice off.
 
 These fields are on the **Chat & Voice** tab, under **Text Chat**. Turn off **Enable chat** to hide the rest of this section. The values stay saved.
 

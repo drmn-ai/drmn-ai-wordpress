@@ -675,7 +675,7 @@ html[data-doorman-tab="alerts"] .doorman-ai-panel-alerts{display:block}
 		if ( null !== Plugin::apiKeyConstant() ) {
 			/* translators: %s: constant name */
 			echo '<p>' . esc_html( sprintf( __( 'Set in wp-config.php with %s.', 'doorman-ai' ), Plugin::apiKeyConstant() ) ) . '</p>';
-			echo '<label><input type="checkbox" name="' . esc_attr( $name ) . '[confirm_key_host]" value="1"> ' . esc_html__( 'When switching providers, I confirm the wp-config.php key belongs to the new provider.', 'doorman-ai' ) . '</label>';
+			echo '<label><input type="checkbox" name="' . esc_attr( $name ) . '[confirm_key_host]" value="1"> ' . esc_html__( 'When switching providers, I confirm the wp-config.php key belongs to the new provider. Any key saved on this screen is cleared, so it can never reach the new provider.', 'doorman-ai' ) . '</label>';
 		} else {
 			echo '<input id="fd-key" type="password" class="regular-text" autocomplete="off" name="' . esc_attr( $name ) . '[api_key]" value="' . esc_attr( '' !== $key ? str_repeat( '•', 12 ) . substr( $key, -4 ) : '' ) . '">';
 			echo '<p class="description" id="fd-key-note"><span id="fd-key-before">' . esc_html( $copy['before'] ) . '</span>';
