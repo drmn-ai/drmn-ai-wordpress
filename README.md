@@ -1,10 +1,10 @@
 # Doorman.ai for WordPress
 
-This plugin connects a WordPress site to a [Doorman.ai server](https://github.com/drmn-ai/drmn-ai-server). Visitors get a chat and voice assistant. Voice uses xAI by default, or OpenAI Realtime, Google Gemini Live, or Deepgram's Voice Agent API when **Voice provider** is `openai`, `gemini` or `deepgram`. Their personal AI agents get a Personal Agent Protocol endpoint on the same site, at `/.well-known/poppy.json`. With WooCommerce, a customer can connect their own agent to their account so it can look up that customer's orders. Lookup is read-only. Extra behavior (lead capture, signed-in orders, guest orders, live price, add to cart) is a capability an add-on can extend with `doorman_ai_register_capabilities`.
+This free plugin runs on your WordPress site. There is no mandatory Doorman fee or account. Your host, AI provider and optional integrations may charge. See [pricing](https://drmn.ai/pricing). Visitors get a chat and voice assistant. Voice uses xAI by default, or OpenAI Realtime, Google Gemini Live, or Deepgram's Voice Agent API when **Voice provider** is `openai`, `gemini` or `deepgram`. Their personal AI agents get a Personal Agent Protocol endpoint on the same site, at `/.well-known/poppy.json`. With WooCommerce, a customer can connect their own agent to their account so it can look up that customer's orders. Lookup is read-only. Extra behavior (lead capture, signed-in orders, guest orders, live price, add to cart) is a capability an add-on can extend with `doorman_ai_register_capabilities`.
 
 The assistant runs inside WordPress. It does not ship with a customer hostname, an API key, or a private server URL. Every key and every provider address comes from **Settings → Doorman.ai**, or from a constant in `wp-config.php`. The default provider address is xAI's public API (`https://api.x.ai/v1`), which you can change.
 
-[doorman-server](https://github.com/drmn-ai/drmn-ai-server) is the Doorman.ai server for a site that does not run this plugin. It answers on its own host. This plugin does not call that process; it is the WordPress way to run the assistant, including WordPress accounts and WooCommerce. Install guides for both are at [https://drmn.ai/docs](https://drmn.ai/docs).
+[doorman-server](https://github.com/drmn-ai/drmn-ai-server) is the Doorman.ai server for a site that does not run this plugin. It answers on its own host. The plugin handles visitor requests inside WordPress, including WordPress accounts and WooCommerce. Install guides for both are at [https://drmn.ai/docs](https://drmn.ai/docs).
 
 ## Requirements
 
@@ -32,6 +32,20 @@ The zip contains a single folder, `doorman-ai/`. Do not rename it: WordPress use
 A copy from before this updater cannot see those releases. Upload one zip that includes the updater and choose **Replace current with uploaded**. After that, WordPress checks [GitHub Releases](https://github.com/drmn-ai/drmn-ai-wordpress/releases) for a newer `doorman-ai.zip`. A new version shows the usual notice on the Plugins screen and on Dashboard → Updates, and updates with one click. **Enable auto-updates** on the Plugins screen uses WordPress's own updater. That check also runs during WP-Cron, so an automatic update can install when nobody is in wp-admin. Uploading a newer zip yourself still works. Settings and data are kept.
 
 WordPress then opens **Settings → Doorman.ai**. The **Settings** link on the Plugins screen goes to the same page.
+
+## Optional Mystery shopper
+
+Only this feature needs a free drmn.ai account. Under **Settings → Doorman.ai → Mystery shopper**, connect with GitHub, compare the code, approve and return within ten minutes. Any site administrator with the manage_options capability can then run visits. Disconnect in the tab to remove the site link before uninstalling. [Manage the account](https://app.drmn.ai/wordpress) to revoke every link, including one left behind after an offline disconnect.
+
+Choose one of four profiles, edit the goal and start a visit. Use fictional data. Your site runs two questions, two answers and a review with the saved chat model. This is a text simulation, including the personal agent profile. It uses public knowledge without customer tools, orders or live delivery. The separate limit is 100 AI steps per site per UTC day. Your provider can bill these calls and retries. Review the suggestions yourself. Nothing is published automatically.
+
+WordPress keeps the current visit in an administrator-specific transient for up to 15 minutes. Save the report, clear the visit or replace it with another. The credential is stored as a site option. Protect the database and backups. The optional profile service receives a random credential and routine network metadata. It stores a connection fingerprint, numeric GitHub ID, creation time and confirmation status. No customer messages, AI keys, settings, test goals, transcripts or reports go to the profile library.
+
+## Visitor data
+
+Website chat goes through WordPress to your configured provider. The browser can restore recent messages for 30 minutes in the same tab. There is no default permanent website chat archive. Voice uses the configured voice service. Personal agent history is stored in the WordPress database. Daily upkeep closes conversations after one idle day and removes closed ones after 90 days.
+
+**Take requests** attempts email delivery and keeps the latest 50 entries locally. Under **Recent requests from visitors**, export one as JSON or choose Delete and confirm. No drmn.ai account is required. **Lead capture** keeps a separate local table with individual deletion and CSV export of up to 5,000 recent entries. Check mail, webhook destinations, backups, integrations and your providers separately. Local deletion does not recall copies there. See [data and retention](https://drmn.ai/docs/data).
 
 ## Configuration
 

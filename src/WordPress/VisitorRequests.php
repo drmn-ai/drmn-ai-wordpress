@@ -40,15 +40,52 @@ final class VisitorRequests {
 		$request['at']     = gmdate( 'c' );
 		$request['mailed'] = $this->mail( $request ) ? '1' : '0';
 
-		$all = (array) get_option( self::OPTION, array() );
-		array_unshift( $all, $request );
-		$kept = update_option( self::OPTION, array_slice( $all, 0, self::KEEP ), false );
+		$kept = false;
+		for ( $attempt = 0; $attempt < 3 && ! $kept; ++$attempt ) {
+			$all  = $this->recent();
+			$kept = $this->replace( $all, array_slice( array_merge( array( $request ), $all ), 0, self::KEEP ) );
+		}
 		return $kept || '1' === $request['mailed']; // Kept nowhere: don't tell the visitor it was passed on.
 	}
 
 	/** @return array<int,array<string,string>> Newest first. */
 	public function recent(): array {
 		return array_values( array_filter( (array) get_option( self::OPTION, array() ), 'is_array' ) );
+	}
+
+	/** Compare the whole list so a stale submission cannot resurrect a deleted request. */
+	private function replace( array $old, array $next ): bool {
+		global $wpdb;
+		if ( ! $old && add_option( self::OPTION, $next, '', false ) ) {
+			return true;
+		}
+		$written = $wpdb->query(
+			$wpdb->prepare(
+				"UPDATE {$wpdb->options} SET option_value = %s WHERE option_name = %s AND BINARY option_value = %s",
+				maybe_serialize( $next ),
+				self::OPTION,
+				maybe_serialize( $old )
+			)
+		);
+		wp_cache_delete( self::OPTION, 'options' );
+		return 1 === $written;
+	}
+
+	/** A row cannot silently change identity when a new request arrives. */
+	public static function token( array $row ): string {
+		return wp_hash( get_current_blog_id() . '|' . maybe_serialize( $row ) );
+	}
+
+	public function record( string $token, bool $remove ): ?array {
+		$rows = $this->recent();
+		foreach ( $rows as $index => $row ) {
+			if ( hash_equals( self::token( $row ), $token ) ) {
+				$before = $rows;
+				unset( $rows[ $index ] );
+				return ! $remove || $this->replace( $before, array_values( $rows ) ) ? $row : null;
+			}
+		}
+		return null;
 	}
 
 	/** @param array<string,string> $r */
