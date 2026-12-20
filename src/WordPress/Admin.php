@@ -22,11 +22,13 @@ final class Admin {
 	public const PAGE = 'doorman-ai';
 
 	/** @var array<int,string> */
-	public const TAB_IDS = array( 'assistant', 'chat', 'requests', 'alerts' );
+	public const TAB_IDS = array( 'assistant', 'chat', 'requests', 'alerts', 'shopper' );
 
 	public function __construct( private Plugin $plugin ) {}
 
 	public function register(): void {
+		( new Shopper( $this->plugin ) )->register();
+		add_action( 'admin_post_doorman_request_record', array( $this, 'requestRecord' ) );
 		add_action( 'admin_menu', array( $this, 'menu' ) );
 		add_action( 'admin_init', array( $this, 'init' ) );
 		add_filter( 'plugin_action_links_' . plugin_basename( DOORMAN_AI_FILE ), array( $this, 'links' ) );
@@ -271,6 +273,7 @@ final class Admin {
 			'chat'      => __( 'Chat & Voice', 'doorman-ai' ),
 			'requests'  => __( 'Requests & Agents', 'doorman-ai' ),
 			'alerts'    => __( 'Alerts & Limits', 'doorman-ai' ),
+			'shopper'   => __( 'Mystery shopper', 'doorman-ai' ),
 			default     => $id,
 		};
 	}
@@ -576,6 +579,7 @@ final class Admin {
 		echo '</table></div>';
 		submit_button();
 		echo '</form>';
+		( new Shopper( $this->plugin ) )->panel();
 	}
 
 	private function chatProviderLabel( string $id ): string {
@@ -592,14 +596,16 @@ final class Admin {
 	private function tabBoot(): void {
 		$ids = wp_json_encode( self::TAB_IDS );
 		if ( ! is_string( $ids ) ) {
-			$ids = '["assistant","chat","requests","alerts"]';
+			$ids = '["assistant","chat","requests","alerts","shopper"]';
 		}
 		echo '<style>
 .doorman-ai-js .doorman-ai-panel{display:none}
 html[data-doorman-tab="assistant"] .doorman-ai-panel-assistant,
 html[data-doorman-tab="chat"] .doorman-ai-panel-chat,
 html[data-doorman-tab="requests"] .doorman-ai-panel-requests,
-html[data-doorman-tab="alerts"] .doorman-ai-panel-alerts{display:block}
+html[data-doorman-tab="alerts"] .doorman-ai-panel-alerts,
+html[data-doorman-tab="shopper"] .doorman-ai-panel-shopper{display:block}
+html[data-doorman-tab="shopper"] #doorman-ai-tabs ~ .submit{display:none}
 .doorman-ai-js tr[data-voice-for]{display:none}
 .doorman-ai-js .doorman-voice.is-xai tr[data-voice-for="xai"],
 .doorman-ai-js .doorman-voice.is-openai tr[data-voice-for="openai"],
@@ -957,7 +963,7 @@ html[data-doorman-tab="alerts"] .doorman-ai-panel-alerts{display:block}
 	} );
 	if ( voiceSelect ) { voiceSelect.addEventListener( 'change', cancelPreview ); }
 
-	var tabs = [ 'assistant', 'chat', 'requests', 'alerts' ];
+	var tabs = [ 'assistant', 'chat', 'requests', 'alerts', 'shopper' ];
 	var tabInput = document.getElementById( 'doorman-ai-tab-input' );
 	function showTab( id, updateUrl ) {
 		if ( tabs.indexOf( id ) === -1 ) { id = 'assistant'; }
@@ -1419,26 +1425,52 @@ JS;
 		);
 	}
 
+	/** Local operations on one request. Never accept a caller-supplied site or row offset. */
+	public function requestRecord(): void {
+		if ( 'POST' !== ( $_SERVER['REQUEST_METHOD'] ?? '' ) || ! current_user_can( 'manage_options' ) ) {
+			wp_die( esc_html__( 'Not allowed.', 'doorman-ai' ), '', array( 'response' => 403 ) );
+		}
+		$key = isset( $_POST['record'] ) && is_string( $_POST['record'] ) ? sanitize_key( wp_unslash( $_POST['record'] ) ) : '';
+		check_admin_referer( 'doorman_request_' . $key, 'request_' . $key );
+		$delete = 'delete' === ( $_POST['operation'] ?? '' ) && 'yes' === ( $_POST['confirmed'] ?? '' );
+		if ( ! $delete && 'export' !== ( $_POST['operation'] ?? '' ) ) {
+			wp_die( esc_html__( 'Confirm deletion first.', 'doorman-ai' ) );
+		}
+		$row = ( new VisitorRequests( $this->plugin ) )->record( $key, $delete );
+		if ( null === $row ) {
+			wp_die( esc_html__( 'The list changed. Reload the page and try again.', 'doorman-ai' ), '', array( 'response' => 409 ) );
+		}
+		nocache_headers();
+		if ( $delete ) {
+			wp_safe_redirect( admin_url( 'options-general.php?page=' . self::PAGE . '#doorman-requests' ) );
+			exit;
+		}
+		header( 'Content-Disposition: attachment; filename="visitor-request.json"' );
+		header( 'X-Content-Type-Options: nosniff' );
+		wp_send_json( $row );
+	}
+
 	/** The latest requests visitors passed on through the chat. */
 	private function visitorRequests(): void {
 		$rows = ( new VisitorRequests( $this->plugin ) )->recent();
 		if ( ! $rows && ! $this->plugin->setting( 'requests_enabled' ) ) {
 			return;
 		}
-		echo '<h2>' . esc_html__( 'Recent requests from visitors', 'doorman-ai' ) . '</h2>';
+		echo '<h2 id="doorman-requests">' . esc_html__( 'Recent requests from visitors', 'doorman-ai' ) . '</h2>';
+		echo '<p>' . esc_html__( 'The latest 50 are stored on this WordPress site. Deletion does not remove emails, backups or data held by your providers.', 'doorman-ai' ) . '</p>';
 		if ( ! $rows ) {
 			echo '<p>' . esc_html__( 'None yet.', 'doorman-ai' ) . '</p>';
 			return;
 		}
 		echo '<table class="widefat striped" style="max-width:900px"><thead><tr>';
-		foreach ( array( __( 'When asked', 'doorman-ai' ), __( 'Name', 'doorman-ai' ), __( 'Contact', 'doorman-ai' ), __( 'About', 'doorman-ai' ), __( 'Preferred time', 'doorman-ai' ), __( 'Emailed', 'doorman-ai' ) ) as $head ) {
+		foreach ( array( __( 'When asked', 'doorman-ai' ), __( 'Name', 'doorman-ai' ), __( 'Contact', 'doorman-ai' ), __( 'About', 'doorman-ai' ), __( 'Preferred time', 'doorman-ai' ), __( 'Emailed', 'doorman-ai' ), __( 'Manage', 'doorman-ai' ) ) as $head ) {
 			echo '<th>' . esc_html( $head ) . '</th>';
 		}
 		echo '</tr></thead><tbody>';
 		foreach ( $rows as $r ) {
 			$at = strtotime( (string) ( $r['at'] ?? '' ) );
 			printf(
-				'<tr><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td></tr>',
+				'<tr><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>',
 				esc_html( $at ? wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), $at ) : '' ),
 				esc_html( (string) ( $r['name'] ?? '' ) ),
 				esc_html( (string) ( $r['contact'] ?? '' ) ),
@@ -1446,6 +1478,20 @@ JS;
 				esc_html( (string) ( $r['when'] ?? '' ) ),
 				'1' === ( $r['mailed'] ?? '' ) ? esc_html__( 'Yes', 'doorman-ai' ) : esc_html__( 'No: check your site\'s email sending', 'doorman-ai' )
 			);
+			$token = VisitorRequests::token( $r );
+			?>
+			<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+				<input type="hidden" name="action" value="doorman_request_record" />
+				<input type="hidden" name="record" value="<?php echo esc_attr( $token ); ?>" />
+				<?php wp_nonce_field( 'doorman_request_' . $token, 'request_' . $token, false ); ?>
+				<button type="submit" class="button" name="operation" value="export"><?php esc_html_e( 'Export JSON', 'doorman-ai' ); ?></button>
+				<details>
+					<summary><?php esc_html_e( 'Delete', 'doorman-ai' ); ?></summary>
+					<label><input type="checkbox" name="confirmed" value="yes" /><?php esc_html_e( 'Permanently remove from this site', 'doorman-ai' ); ?></label>
+					<button type="submit" class="button-link-delete" name="operation" value="delete"><?php esc_html_e( 'Confirm deletion', 'doorman-ai' ); ?></button>
+				</details>
+			</form></td></tr>
+			<?php
 		}
 		echo '</tbody></table>';
 	}

@@ -1,0 +1,30 @@
+#dai-shop{max-width:960px;margin:18px 0 32px;color:#18213a;font-size:14px}
+#dai-shop [hidden]{display:none!important}
+#dai-shop .dai-card{box-sizing:border-box;margin:0 0 14px;background:#fff;border:1px solid #d8deea;border-radius:12px;padding:clamp(15px,3vw,26px);overflow-wrap:anywhere;min-width:0}
+#dai-shop h2,#dai-shop h3{margin:8px 0 12px;color:#18213a}
+#dai-shop h2{font:600 28px/1.25 Georgia,serif}
+#dai-shop p{max-width:84ch;line-height:1.65}
+#dai-shop .dai-tag{color:#835b0b;font-size:11px;letter-spacing:.08em;text-transform:uppercase;font-weight:600}
+#dai-shop .button-primary{background:#19223b;color:#fff5df;border-color:#19223b;border-radius:6px;padding:4px 16px}
+#dai-shop .button-primary:hover{background:#2d3e62}
+#dai-shop label,#dai-shop legend{font-weight:600}
+#dai-shop fieldset{margin:20px 0 8px}
+#dai-shop textarea{display:block;margin-top:8px;width:100%;padding:10px}
+#dai-shop .dai-profiles,#dai-shop .dai-columns{display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr))}
+#dai-shop .dai-profiles{grid-template-columns:repeat(4,minmax(0,1fr));margin:12px 0 18px}
+#dai-shop [data-profile]{color:inherit;font:inherit;text-align:left;padding:14px;border-radius:8px;cursor:pointer;background:#f7f9fc;border:1px solid #d0d7e0;overflow-wrap:anywhere}
+#dai-shop [aria-pressed=true]{border-color:#a97721;box-shadow:inset 0 0 0 1px #a97721;background:#fff8e8}
+#dai-shop [data-profile] span{display:block;font-size:12px;margin-top:6px;color:#515d72}
+#dai-shop #dai-status{margin-bottom:0;font-weight:600}
+#dai-shop #dai-status:empty{display:none}
+#dai-shop #dai-results{scroll-margin:120px}
+#dai-turns article{padding:14px;background:#f0f4fa;border-radius:10px;margin:12px 4% 0 0}
+#dai-turns .doorman{background:#faf4e8;margin:12px 0 0 4%}
+#dai-turns p,#dai-review details p{white-space:pre-wrap;margin:6px 0}
+#dai-review article{border-top:1px solid #dce0ea;padding:15px 0}
+#dai-review summary{cursor:pointer;color:#1b5f98}
+#dai-review .clear{color:#11673f}
+#dai-review .partial{color:#805309}
+#dai-review .missing{color:#a33b33}
+@media(max-width:950px){#dai-shop .dai-profiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:650px){#dai-shop .dai-columns{grid-template-columns:minmax(0,1fr)}}

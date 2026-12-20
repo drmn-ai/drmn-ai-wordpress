@@ -271,6 +271,55 @@ if ( ! function_exists( 'update_option' ) ) {
 	}
 }
 
+if ( ! function_exists( 'add_option' ) ) {
+	function add_option( string $option, $value = '', $deprecated = '', $autoload = null ): bool {
+		if ( array_key_exists( $option, $GLOBALS['doorman_test_options'] ) ) {
+			return false;
+		}
+		$GLOBALS['doorman_test_options'][ $option ] = $value;
+		return true;
+	}
+}
+
+if ( ! function_exists( 'maybe_serialize' ) ) {
+	function maybe_serialize( $data ) {
+		return is_array( $data ) || is_object( $data ) ? serialize( $data ) : $data;
+	}
+}
+
+if ( ! function_exists( 'maybe_unserialize' ) ) {
+	function maybe_unserialize( $data ) {
+		if ( ! is_string( $data ) ) {
+			return $data;
+		}
+		$value = @unserialize( $data, array( 'allowed_classes' => false ) ); // phpcs:ignore
+		return false === $value && 'b:0;' !== $data ? $data : $value;
+	}
+}
+
+if ( ! function_exists( 'wp_cache_delete' ) ) {
+	/** Records each call. The updater tests read the record; github-updater-wp.php holds its site-transient store. */
+	function wp_cache_delete( $key, $group = '' ): bool {
+		$GLOBALS['doorman_cache_deleted'][] = array( (string) $key, (string) $group );
+		if ( 'site-transient' === $group && function_exists( 'wp_using_ext_object_cache' ) && wp_using_ext_object_cache() ) {
+			unset( $GLOBALS['doorman_site_transients'][ (string) $key ], $GLOBALS['doorman_local_cache'][ (string) $key ] );
+		}
+		return true;
+	}
+}
+
+if ( ! function_exists( 'wp_hash' ) ) {
+	function wp_hash( $data, string $scheme = 'auth' ): string {
+		return hash_hmac( 'md5', (string) $data, 'test-salt' );
+	}
+}
+
+if ( ! function_exists( 'get_current_blog_id' ) ) {
+	function get_current_blog_id(): int {
+		return 1;
+	}
+}
+
 if ( ! function_exists( 'delete_option' ) ) {
 	function delete_option( string $option ): bool {
 		unset( $GLOBALS['doorman_test_options'][ $option ] );
@@ -396,43 +445,90 @@ if ( ! function_exists( 'esc_html__' ) ) {
 	}
 }
 
-/** The options table, for the booking lock. Only the three statements the lock sends are understood. */
+/**
+ * The options table, for the booking and Mystery shopper locks, the shopper's daily step counter and
+ * the visitor requests' compare-and-swap. Only the statements those send are understood.
+ */
 final class DoormanTestWpdb {
 	public string $options = 'wp_options';
 	public string $prefix  = 'wp_';
-	/** @var array<string,string> */
+	/** @var array<string,string> Lock and counter rows, which the plugin reads only through SQL. */
 	public array $rows = array();
+	/** @var array<string,array<int,string>> The arguments of each prepared statement, unescaped. */
+	private array $prepared = array();
 
 	public function prepare( string $sql, ...$args ): string {
-		$args = isset( $args[0] ) && is_array( $args[0] ) ? $args[0] : $args;
-		return vsprintf( str_replace( '%s', "'%s'", $sql ), array_map( 'addslashes', array_map( 'strval', $args ) ) );
+		$args  = isset( $args[0] ) && is_array( $args[0] ) ? $args[0] : $args;
+		$args  = array_map( 'strval', $args );
+		$query = vsprintf( str_replace( '%s', "'%s'", $sql ), array_map( 'addslashes', $args ) );
+		$this->prepared[ $query ] = $args;
+		return $query;
+	}
+
+	public function esc_like( string $text ): string {
+		return addcslashes( $text, '_%\\' );
 	}
 
 	public function query( string $sql ) {
-		if ( preg_match( "/^INSERT IGNORE INTO \S+ \(option_name, option_value, autoload\) VALUES \('([^']*)', '([^']*)'/", $sql, $m ) ) {
-			if ( isset( $this->rows[ $m[1] ] ) ) {
+		$args = $this->prepared[ $sql ] ?? array();
+		if ( str_starts_with( $sql, 'INSERT IGNORE INTO ' ) ) {
+			if ( isset( $this->rows[ $args[0] ] ) ) {
 				return 0;
 			}
-			$this->rows[ $m[1] ] = $m[2];
+			$this->rows[ $args[0] ] = $args[1];
 			return 1;
 		}
-		if ( preg_match( "/^UPDATE \S+ SET option_value = '([^']*)' WHERE option_name = '([^']*)' AND option_value = '([^']*)'/", $sql, $m ) ) {
-			if ( ( $this->rows[ $m[2] ] ?? null ) !== $m[3] ) {
+		if ( str_contains( $sql, 'AND BINARY option_value = ' ) ) {
+			// Visitor requests live in the same store that get_option() reads.
+			list( $next, $name, $old ) = $args;
+			$options =& $GLOBALS['doorman_test_options'];
+			if ( ! array_key_exists( $name, $options ) || maybe_serialize( $options[ $name ] ) !== $old ) {
 				return 0;
 			}
-			$this->rows[ $m[2] ] = $m[1];
+			$options[ $name ] = maybe_unserialize( $next );
 			return 1;
 		}
-		if ( preg_match( "/^DELETE FROM \S+ WHERE option_name = '([^']*)'/", $sql, $m ) ) {
-			$had = isset( $this->rows[ $m[1] ] );
-			unset( $this->rows[ $m[1] ] );
-			return $had ? 1 : 0;
+		if ( str_contains( $sql, 'SET option_value = CAST(option_value AS UNSIGNED) + 1' ) ) {
+			$name = $args[0];
+			if ( ! isset( $this->rows[ $name ] ) || (int) $this->rows[ $name ] >= (int) $args[1] ) {
+				return 0;
+			}
+			$this->rows[ $name ] = (string) ( (int) $this->rows[ $name ] + 1 );
+			return 1;
+		}
+		if ( str_starts_with( $sql, 'UPDATE ' ) && str_contains( $sql, 'AND option_value = ' ) ) {
+			list( $value, $name, $held ) = $args;
+			if ( ( $this->rows[ $name ] ?? null ) !== $held ) {
+				return 0;
+			}
+			$this->rows[ $name ] = $value;
+			return 1;
+		}
+		if ( str_starts_with( $sql, 'DELETE FROM ' ) && str_contains( $sql, 'option_name LIKE ' ) ) {
+			$prefix  = stripslashes( rtrim( $args[0], '%' ) );
+			$deleted = 0;
+			foreach ( array_keys( $this->rows ) as $name ) {
+				if ( str_starts_with( $name, $prefix ) && $name !== $args[1] ) {
+					unset( $this->rows[ $name ] );
+					++$deleted;
+				}
+			}
+			return $deleted;
+		}
+		if ( str_starts_with( $sql, 'DELETE FROM ' ) ) {
+			$name = $args[0];
+			if ( ! isset( $this->rows[ $name ] ) || ( isset( $args[1] ) && $this->rows[ $name ] !== $args[1] ) ) {
+				return 0;
+			}
+			unset( $this->rows[ $name ] );
+			return 1;
 		}
 		return false;
 	}
 
 	public function get_var( string $sql ) {
-		return preg_match( "/WHERE option_name = '([^']*)'/", $sql, $m ) ? ( $this->rows[ $m[1] ] ?? null ) : null;
+		$args = $this->prepared[ $sql ] ?? array();
+		return isset( $args[0] ) ? ( $this->rows[ $args[0] ] ?? null ) : null;
 	}
 }
 

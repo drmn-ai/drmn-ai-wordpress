@@ -21,11 +21,16 @@ Doorman.ai gives your site a concierge desk that is open to people and to their 
 * Account sign-in for AI agents: a customer can connect their agent to their account, and the assistant then answers questions about their own orders (status, items, totals, shipping, and tracking) with WooCommerce. Read-only: agents can't change, cancel, or place orders.
 * Capabilities under Settings → Doorman.ai. Turn each module on or off: signed-in order lookup, lead capture and human handoff (a name, an email, and a short summary, sent only after the visitor confirms), and, with WooCommerce, Deeper WooCommerce (guest order check by order number and billing email, live price, stock, and variations, and a one-click add to cart). An add-on registers another capability with the doorman_ai_register_capabilities hook.
 
-Install, activate, paste an API key.
+Install, activate, paste an API key. The plugin is free. No mandatory Doorman fees. Your host and AI provider may charge. Voice is optional.
+
+* Mystery shopper is optional. Connect a free drmn.ai account with GitHub under Settings → Doorman.ai → Mystery shopper. Match the code and return within ten minutes. Pick a profile and run a two-question visit with your saved model. Save or clear the report. All other plugin features work without a drmn.ai account.
+* Manage individual team requests under Recent requests from visitors. Export JSON or confirm deletion. WordPress stores the latest 50 requests and attempts email delivery. Lead capture has separate CSV export and deletion controls. Local deletion does not affect email, other services or backups.
 
 Copyright (C) 2026 Arnaud Budkiewicz.
 
 == External services ==
+
+Optional Mystery shopper uses https://app.drmn.ai/wordpress to connect with GitHub and fetch profiles. Only after you opt in, the plugin sends a random credential for connection checks, profile requests and disconnect. The service stores a numeric GitHub ID, connection fingerprint, creation time and confirmation status. Network requests can reveal IP addresses. Disconnect before uninstalling or remove the account at the link above. The profile service receives no AI key, site settings, visitor messages, goals, test transcript or report. Your AI provider processes the five test steps and may bill you. The current visit is available locally for up to 15 minutes per administrator. See https://drmn.ai/docs/data for data handling and https://drmn.ai/pricing for costs.
 
 This plugin sends data to the AI provider you configure, by default xAI (https://x.ai).
 
@@ -70,6 +75,8 @@ Personal agents find the new endpoint through /.well-known/poppy.json on their n
 == Changelog ==
 
 = Unreleased =
+* Optional Mystery shopper with four profiles, a test exchange and suggested improvements. A free drmn.ai account is required only for this feature.
+* Export or delete a team request locally without an account.
 * Chat provider can be Google Gemini (gemini-3.8-flash by default, also gemini-3.5-flash-lite and gemini-4-argon), through Google's OpenAI-compatible address. OpenAI's default chat model is now gpt-6.2-sol, with gpt-6.3-astra, gpt-6-luna, gpt-5.5 and gpt-5.4-mini also listed. GPT-5, GPT-6 and Gemini 3 and later reason at low effort, like Grok.
 * Voice provider can be OpenAI Realtime (gpt-realtime-2.1 by default, voice marin) or Google Gemini Live (gemini-3.8-live by default, voice Kore). Both hear and speak in one model. OpenAI connects over WebRTC; Gemini over its Live WebSocket with a single-use token. The API key never reaches the browser.
 * OpenAI and Gemini voice use the chat key when chat is on the same provider. Otherwise they use a key of their own, saved under Voice Calls or set as DOORMAN_AI_OPENAI_API_KEY or DOORMAN_AI_GEMINI_API_KEY in wp-config.php.

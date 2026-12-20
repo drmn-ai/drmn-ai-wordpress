@@ -66,6 +66,7 @@ final class VisitorRequestEndpointTest extends TestCase {
 		}
 		$this->assertSame( 429, $this->send( $this->form() )->get_status() );
 		$this->assertCount( 3, $GLOBALS['doorman_test_mail'] );
+		$this->assertCount( 3, ( new VisitorRequests( new Plugin() ) )->recent(), 'later requests are added to the kept list' );
 	}
 
 	/** @param array<string,string> $fields */
