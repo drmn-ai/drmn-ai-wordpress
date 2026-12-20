@@ -12,6 +12,8 @@ namespace DoormanAi\WordPress;
 defined( 'ABSPATH' ) || exit;
 
 use DoormanAi\Core\Brain;
+use DoormanAi\Core\Claude;
+use DoormanAi\Core\ProviderCatalog;
 use DoormanAi\Core\Cache;
 use DoormanAi\Core\Db;
 use DoormanAi\Core\Http;
@@ -88,18 +90,39 @@ final class WpHttp implements Http {
 	}
 
 	public function postJson( string $url, array $headers, array $json, int $timeout = 40 ): ?array {
+		// The same transport handles the chat widget, personal agents and Mystery shopper.
+		$claude = ProviderCatalog::ANTHROPIC_BASE . '/chat/completions' === $url;
+		if ( $claude ) {
+			$url = ProviderCatalog::ANTHROPIC_BASE . '/messages';
+			$headers = array(
+				'x-api-key'         => substr( $headers['Authorization'], 7 ),
+				'anthropic-version' => '2026-10-21',
+			);
+			$json = Claude::request( $json );
+		}
 		$response = wp_remote_post(
 			$url,
 			array(
 				'timeout' => $timeout,
+				'redirection' => 0,
 				'headers' => $headers + array( 'Content-Type' => 'application/json' ),
 				'body'    => wp_json_encode( $json ),
 			)
 		);
-		return is_wp_error( $response ) ? null : array(
-			'status' => (int) wp_remote_retrieve_response_code( $response ),
-			'body'   => (string) wp_remote_retrieve_body( $response ),
-		);
+		if ( is_wp_error( $response ) ) {
+			return null;
+		}
+		$status = (int) wp_remote_retrieve_response_code( $response );
+		$body   = (string) wp_remote_retrieve_body( $response );
+		if ( $claude && 200 === $status ) {
+			$raw    = json_decode( $body, true );
+			$answer = is_array( $raw ) ? Claude::response( $raw ) : null;
+			if ( null === $answer ) {
+				return null;
+			}
+			$body = wp_json_encode( $answer );
+		}
+		return array( 'status' => $status, 'body' => $body );
 	}
 }
 

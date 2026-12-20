@@ -283,6 +283,12 @@ final class Admin {
 				'after'  => __( '. It powers chat. When Voice provider is OpenAI, it powers voice too.', 'doorman-ai' ),
 			);
 		}
+		if ( ProviderCatalog::CHAT_ANTHROPIC === $provider ) {
+			return array(
+				'before' => __( 'An Anthropic API key from ', 'doorman-ai' ),
+				'after'  => __( '. Claude handles chat and personal agents. For voice, choose OpenAI, Gemini or Deepgram with its own key.', 'doorman-ai' ),
+			);
+		}
 		if ( ProviderCatalog::CHAT_META === $provider ) {
 			return array(
 				'before' => __( 'A Meta Model API key from ', 'doorman-ai' ),
@@ -405,7 +411,7 @@ final class Admin {
 			echo '<option value="' . esc_attr( $id ) . '"' . selected( $chat_id, $id, false ) . '>' . esc_html( $this->chatProviderLabel( $id ) ) . '</option>';
 		}
 		echo '</select>';
-		echo '<p class="description">' . esc_html__( 'Fills the chat model and the API address. xAI defaults to grok-4.7 at https://api.x.ai/v1. OpenAI defaults to gpt-6.2-sol at https://api.openai.com/v1. Google Gemini defaults to gemini-3.8-flash at Google\'s OpenAI-compatible address. Meta Muse defaults to muse-spark-1.3. Custom keeps any OpenAI-compatible address. When changing hosts, supply a key for the new provider.', 'doorman-ai' ) . '</p>';
+		echo '<p class="description">' . esc_html__( 'Fills the chat model and the API address. xAI defaults to grok-4.7 at https://api.x.ai/v1. OpenAI defaults to gpt-6.2-sol at https://api.openai.com/v1. Google Gemini defaults to gemini-3.8-flash at Google\'s OpenAI-compatible address. Meta Muse defaults to muse-spark-1.3. Anthropic defaults to Claude Haiku 5.5. Custom keeps any OpenAI-compatible address. When changing hosts, supply a key for the new provider.', 'doorman-ai' ) . '</p>';
 		echo '</td></tr>';
 		$this->chatKey( $chat_id );
 		$this->preset(
@@ -419,7 +425,7 @@ final class Admin {
 		echo '<details id="fd-chat-advanced" class="doorman-advanced doorman-chat-config"' . $advanced_open . '>';
 		echo '<summary>' . esc_html__( 'Advanced', 'doorman-ai' ) . '</summary>';
 		echo '<table class="form-table" role="presentation">';
-		$this->text( 'base_url', __( 'API address', 'doorman-ai' ), __( 'Filled in for xAI, OpenAI, Gemini and Meta Muse. For a custom provider, paste the OpenAI-style base URL. xAI voice needs https://api.x.ai/v1. HTTPS only. An empty address is saved as the xAI default.', 'doorman-ai' ) );
+		$this->text( 'base_url', __( 'API address', 'doorman-ai' ), __( 'Filled in for xAI, OpenAI, Gemini, Meta Muse and Anthropic Claude. For a custom provider, paste the OpenAI-style base URL. xAI voice needs https://api.x.ai/v1. HTTPS only. An empty address is saved as the xAI default.', 'doorman-ai' ) );
 		echo '</table></details></div>';
 
 		echo '<h3>' . esc_html__( 'Voice Calls', 'doorman-ai' ) . '</h3>';
@@ -582,6 +588,7 @@ final class Admin {
 		return match ( $id ) {
 			ProviderCatalog::CHAT_XAI    => __( 'xAI (Grok)', 'doorman-ai' ),
 			ProviderCatalog::CHAT_OPENAI => __( 'OpenAI', 'doorman-ai' ),
+			ProviderCatalog::CHAT_ANTHROPIC => __( 'Anthropic Claude', 'doorman-ai' ),
 			ProviderCatalog::CHAT_META   => __( 'Meta Muse', 'doorman-ai' ),
 			ProviderCatalog::CHAT_GEMINI => __( 'Google Gemini', 'doorman-ai' ),
 			ProviderCatalog::CHAT_CUSTOM => __( 'Custom OpenAI-compatible', 'doorman-ai' ),
