@@ -16,8 +16,9 @@ It does this with one tool, `show_on_page`. The tool lists only the targets on t
 | A link to a spot on the page (`href="#early"`) | `#early` | Scrolls to that spot |
 | A tab (`role="tab"`), a button in a `role="tablist"`, or a button with `aria-pressed` in a `role="group"` with an `aria-label` | `tab:sample-businesses-boutique-hotel` | Scrolls to it and presses it |
 | A link to another page on the same site | `/docs/wix` | Opens that page in the same tab |
+| A link in the site's menu to another website | `link:before-after` | Shows a card the visitor taps; it opens in a new tab |
 
-Hidden sections, tabs and spots (including ones set to `display: none`) are left out. Links in closed menus are kept, so a guide in a dropdown can still be shown. Links found this way go to the assistant without their query string. Links to other sites, script links and downloads are never offered. The widget never presses a link, a field, or a button that belongs to a form, even one you name yourself; it scrolls to it instead. The list stops at 40 targets.
+Hidden sections, tabs and spots (including ones set to `display: none`) are left out. Links in closed menus are kept, so a guide in a dropdown can still be shown. Links found this way go to the assistant without their query string. Links to other websites are offered only from the site's own menus (`nav`, `header`, or `role="navigation"`), named after the link with the other site's name added, such as `link:before-after` for "Before/After (on facebook.com)". Those show as a card the visitor taps, and open in a new tab, because a browser only opens another site on a tap and the conversation can't follow there. Other links to other websites, non-https links, script links and downloads are never offered. The widget never presses a link, a field, or a button that belongs to a form, even one you name yourself; it scrolls to it instead. The list stops at 40 targets.
 
 With reduced motion turned on, the page jumps instead of scrolling smoothly.
 
