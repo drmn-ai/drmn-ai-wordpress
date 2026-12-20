@@ -303,6 +303,24 @@ if ( ! function_exists( 'admin_url' ) ) {
 	}
 }
 
+if ( ! function_exists( 'wp_nonce_url' ) ) {
+	function wp_nonce_url( string $url, $action = -1, string $name = '_wpnonce' ): string {
+		return $url . ( str_contains( $url, '?' ) ? '&' : '?' ) . $name . '=test-nonce';
+	}
+}
+
+if ( ! function_exists( 'wp_create_nonce' ) ) {
+	function wp_create_nonce( $action = -1 ): string {
+		return 'test-nonce';
+	}
+}
+
+if ( ! function_exists( 'human_time_diff' ) ) {
+	function human_time_diff( int $from, int $to = 0 ): string {
+		return max( 1, (int) round( ( ( $to ?: time() ) - $from ) / 3600 ) ) . ' hours';
+	}
+}
+
 if ( ! function_exists( 'wp_parse_url' ) ) {
 	function wp_parse_url( string $url, int $component = -1 ) {
 		return parse_url( $url, $component );

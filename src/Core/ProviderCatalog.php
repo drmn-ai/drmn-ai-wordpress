@@ -13,6 +13,10 @@
  * and speak choices are the documented Voice Agent listen models and a curated set of
  * Aura-2 and Flux voices. xAI voices are the five documented realtime voices.
  *
+ * These are the bundled lists. Once a day the plugin also asks each provider whose key is saved
+ * for its current models and voices (see CatalogFeed), and useFetched() adds the new ones after
+ * the bundled entries. A provider that can't be reached keeps the bundled list.
+ *
  * Copyright (C) 2026 Arnaud Budkiewicz
  *
  * @package DoormanAi
@@ -28,6 +32,58 @@ final class ProviderCatalog {
 
 	/** Sentinel posted by the Custom… option. It is never stored as a model id. */
 	public const CUSTOM = '__custom__';
+
+	/**
+	 * Lists a provider refresh can add to, keyed by name, as CatalogFeed returns them.
+	 *
+	 * @var array<string,array<string,string>>
+	 */
+	private static array $fetched = array();
+
+	/**
+	 * Adds the lists the providers published on the last refresh. Entries the bundled list
+	 * already has keep their bundled label; new ones follow, in the provider's order.
+	 *
+	 * @param array<string,mixed> $lists
+	 */
+	public static function useFetched( array $lists ): void {
+		$clean = array();
+		foreach ( $lists as $name => $list ) {
+			if ( ! is_string( $name ) || ! is_array( $list ) ) {
+				continue;
+			}
+			foreach ( $list as $id => $label ) {
+				if ( is_string( $id ) || is_int( $id ) ) {
+					$clean[ $name ][ (string) $id ] = is_string( $label ) && '' !== $label ? $label : (string) $id;
+				}
+			}
+		}
+		self::$fetched = $clean;
+	}
+
+	/** @return array<string,string> one fetched list, empty when nothing was fetched */
+	public static function fetched( string $name ): array {
+		return self::$fetched[ $name ] ?? array();
+	}
+
+	/**
+	 * @param array<string,string> $bundled
+	 * @return array<string,string>
+	 */
+	private static function withFetched( array $bundled, string $name ): array {
+		return $bundled + self::fetched( $name );
+	}
+
+	/** The id of a published TTS model to read a voice sample with, or $fallback. */
+	public static function previewModel( string $name, string $fallback ): string {
+		$id = array_key_first( self::fetched( $name ) );
+		return is_string( $id ) && '' !== $id ? $id : $fallback;
+	}
+
+	/** Deepgram's own recorded sample for a voice, when it published one. */
+	public static function deepgramSample( string $voice ): string {
+		return self::fetched( 'deepgram_samples' )[ $voice ] ?? '';
+	}
 
 	public const CHAT_XAI    = 'xai';
 	public const CHAT_OPENAI = 'openai';
@@ -53,8 +109,11 @@ final class ProviderCatalog {
 				'console'        => self::XAI_CONSOLE,
 				'console_label'  => 'console.x.ai',
 				'default_model'  => 'grok-4.7',
-				'models'         => array(
-					'grok-4.7' => 'grok-4.7 — flagship chat model',
+				'models'         => self::withFetched(
+					array(
+						'grok-4.7' => 'grok-4.7 — flagship chat model',
+					),
+					'chat_xai'
 				),
 			),
 			self::CHAT_OPENAI => array(
@@ -63,12 +122,15 @@ final class ProviderCatalog {
 				'console'        => self::OPENAI_CONSOLE,
 				'console_label'  => 'platform.openai.com',
 				'default_model'  => 'gpt-6.2-sol',
-				'models'         => array(
-					'gpt-6.2-sol'   => 'gpt-6.2-sol — go-to model for everyday work',
-					'gpt-6.3-astra' => 'gpt-6.3-astra — flagship, for the hardest questions',
-					'gpt-6-luna'    => 'gpt-6-luna — for cost-sensitive, high-volume use',
-					'gpt-5.5'       => 'gpt-5.5 — previous default',
-					'gpt-5.4-mini'  => 'gpt-5.4-mini — mini',
+				'models'         => self::withFetched(
+					array(
+						'gpt-6.2-sol'   => 'gpt-6.2-sol — go-to model for everyday work',
+						'gpt-6.3-astra' => 'gpt-6.3-astra — flagship, for the hardest questions',
+						'gpt-6-luna'    => 'gpt-6-luna — for cost-sensitive, high-volume use',
+						'gpt-5.5'       => 'gpt-5.5 — previous default',
+						'gpt-5.4-mini'  => 'gpt-5.4-mini — mini',
+					),
+					'chat_openai'
 				),
 			),
 			self::CHAT_GEMINI => array(
@@ -77,10 +139,13 @@ final class ProviderCatalog {
 				'console'        => self::GEMINI_CONSOLE,
 				'console_label'  => 'aistudio.google.com',
 				'default_model'  => 'gemini-3.8-flash',
-				'models'         => array(
-					'gemini-3.8-flash'      => 'gemini-3.8-flash — most capable Flash',
-					'gemini-3.5-flash-lite' => 'gemini-3.5-flash-lite — fastest, lowest cost',
-					'gemini-4-argon'        => 'gemini-4-argon — flagship reasoning',
+				'models'         => self::withFetched(
+					array(
+						'gemini-3.8-flash'      => 'gemini-3.8-flash — most capable Flash',
+						'gemini-3.5-flash-lite' => 'gemini-3.5-flash-lite — fastest, lowest cost',
+						'gemini-4-argon'        => 'gemini-4-argon — flagship reasoning',
+					),
+					'chat_gemini'
 				),
 			),
 			self::CHAT_CUSTOM => array(
@@ -120,31 +185,40 @@ final class ProviderCatalog {
 		return $providers[ $providerId ]['default_model'] ?? '';
 	}
 
-	/** @return array<string,string> Documented xAI realtime voices. `eve` is the default. */
+	/** @return array<string,string> Documented xAI realtime voices, then the ones xAI lists. `eve` is the default. */
 	public static function xaiVoices(): array {
-		return array(
-			'eve' => 'eve — energetic, upbeat',
-			'ara' => 'ara — warm, friendly',
-			'rex' => 'rex — confident, clear',
-			'sal' => 'sal — smooth, balanced',
-			'leo' => 'leo — authoritative, strong',
+		return self::withFetched(
+			array(
+				'eve' => 'eve — energetic, upbeat',
+				'ara' => 'ara — warm, friendly',
+				'rex' => 'rex — confident, clear',
+				'sal' => 'sal — smooth, balanced',
+				'leo' => 'leo — authoritative, strong',
+			),
+			'xai_voices'
 		);
 	}
 
 	/** @return array<string,string> `grok-voice-latest` is the default. */
 	public static function xaiVoiceModels(): array {
-		return array(
-			'grok-voice-latest' => 'grok-voice-latest — default, tracks the current voice model',
-			'grok-voice-3.0'    => 'grok-voice-3.0 — Grok Voice 3.0',
+		return self::withFetched(
+			array(
+				'grok-voice-latest' => 'grok-voice-latest — default, tracks the current voice model',
+				'grok-voice-3.0'    => 'grok-voice-3.0 — Grok Voice 3.0',
+			),
+			'xai_voice_models'
 		);
 	}
 
 	/** @return array<string,string> OpenAI Realtime models. `gpt-realtime-2.1` is the default. */
 	public static function openaiVoiceModels(): array {
-		return array(
-			'gpt-realtime-2.1'      => 'gpt-realtime-2.1 — default, reasoning with tool use',
-			'gpt-realtime-2.1-mini' => 'gpt-realtime-2.1-mini — lower cost',
-			'gpt-realtime-1.5'      => 'gpt-realtime-1.5 — audio in, audio out',
+		return self::withFetched(
+			array(
+				'gpt-realtime-2.1'      => 'gpt-realtime-2.1 — default, reasoning with tool use',
+				'gpt-realtime-2.1-mini' => 'gpt-realtime-2.1-mini — lower cost',
+				'gpt-realtime-1.5'      => 'gpt-realtime-1.5 — audio in, audio out',
+			),
+			'openai_voice_models'
 		);
 	}
 
@@ -159,34 +233,69 @@ final class ProviderCatalog {
 
 	/** @return array<string,string> Gemini Live models. `gemini-3.8-live` is the default. */
 	public static function geminiVoiceModels(): array {
-		return array(
-			'gemini-3.8-live'                   => 'gemini-3.8-live — default, low-latency voice agent',
-			'gemini-3.8-live-extended-thinking' => 'gemini-3.8-live-extended-thinking — more reasoning',
+		return self::withFetched(
+			array(
+				'gemini-3.8-live'                   => 'gemini-3.8-live — default, low-latency voice agent',
+				'gemini-3.8-live-extended-thinking' => 'gemini-3.8-live-extended-thinking — more reasoning',
+			),
+			'gemini_voice_models'
 		);
 	}
 
-	/** @return array<string,string> Gemini prebuilt voices. `Kore` is the default. */
+	/**
+	 * Gemini's 30 prebuilt voices, from the speech generation page, then any Gemini lists. `Kore` is the default.
+	 *
+	 * @return array<string,string>
+	 */
 	public static function geminiVoices(): array {
-		return array(
-			'Kore'     => 'Kore — firm (default)',
-			'Puck'     => 'Puck — upbeat',
-			'Zephyr'   => 'Zephyr — bright',
-			'Charon'   => 'Charon — informative',
-			'Aoede'    => 'Aoede — breezy',
-			'Leda'     => 'Leda — youthful',
-			'Achird'   => 'Achird — friendly',
-			'Sulafat'  => 'Sulafat — warm',
-			'Despina'  => 'Despina — smooth',
-			'Iapetus'  => 'Iapetus — clear',
+		$styles = array(
+			'Kore'          => 'firm (default)',
+			'Puck'          => 'upbeat',
+			'Zephyr'        => 'bright',
+			'Charon'        => 'informative',
+			'Fenrir'        => 'excitable',
+			'Leda'          => 'youthful',
+			'Orus'          => 'firm',
+			'Aoede'         => 'breezy',
+			'Callirrhoe'    => 'easy-going',
+			'Autonoe'       => 'bright',
+			'Enceladus'     => 'breathy',
+			'Iapetus'       => 'clear',
+			'Umbriel'       => 'easy-going',
+			'Algieba'       => 'smooth',
+			'Despina'       => 'smooth',
+			'Erinome'       => 'clear',
+			'Algenib'       => 'gravelly',
+			'Rasalgethi'    => 'informative',
+			'Laomedeia'     => 'upbeat',
+			'Achernar'      => 'soft',
+			'Alnilam'       => 'firm',
+			'Schedar'       => 'even',
+			'Gacrux'        => 'mature',
+			'Pulcherrima'   => 'forward',
+			'Achird'        => 'friendly',
+			'Zubenelgenubi' => 'casual',
+			'Sadachbia'     => 'lively',
+			'Sadaltager'    => 'knowledgeable',
+			'Vindemiatrix'  => 'gentle',
+			'Sulafat'       => 'warm',
 		);
+		$out = array();
+		foreach ( $styles as $voice => $style ) {
+			$out[ $voice ] = $voice . ' — ' . $style;
+		}
+		return self::withFetched( $out, 'gemini_voices' );
 	}
 
 	/** @return array<string,string> Deepgram listen models. `nova-3` is the default. */
 	public static function listenModels(): array {
-		return array(
-			'nova-3'          => 'nova-3 — default speech model',
-			'nova-2'          => 'nova-2',
-			'flux-general-en' => 'flux-general-en — Flux, uses the v2 API',
+		return self::withFetched(
+			array(
+				'nova-3'          => 'nova-3 — default speech model',
+				'nova-2'          => 'nova-2',
+				'flux-general-en' => 'flux-general-en — Flux, uses the v2 API',
+			),
+			'deepgram_listen'
 		);
 	}
 
@@ -197,7 +306,7 @@ final class ProviderCatalog {
 	 * @return array<string,array{default:string,models:array<string,string>}>
 	 */
 	public static function think(): array {
-		return array(
+		return self::thinkWithFetched( array(
 			'open_ai'   => array(
 				'default' => 'gpt-4o-mini',
 				'models'  => array(
@@ -259,7 +368,7 @@ final class ProviderCatalog {
 					'phonellm-mini-alpha-2-fp8' => 'PhoneLLM Mini (phonellm-mini-alpha-2-fp8)',
 				),
 			),
-		);
+		) );
 	}
 
 	/** @return array<string,string> */
@@ -269,6 +378,19 @@ final class ProviderCatalog {
 		return $think[ $id ]['models'];
 	}
 
+	/**
+	 * think() with the models Deepgram lists for each provider added.
+	 *
+	 * @param array<string,array{default:string,models:array<string,string>}> $bundled
+	 * @return array<string,array{default:string,models:array<string,string>}>
+	 */
+	private static function thinkWithFetched( array $bundled ): array {
+		foreach ( $bundled as $id => $provider ) {
+			$bundled[ $id ]['models'] = self::withFetched( $provider['models'], 'think_' . $id );
+		}
+		return $bundled;
+	}
+
 	public static function thinkDefault( string $provider ): string {
 		$think = self::think();
 		$id    = Voice::thinkProvider( $provider );
@@ -276,13 +398,17 @@ final class ProviderCatalog {
 	}
 
 	/**
-	 * Curated Aura-2 and Flux speak voices. `aura-2-thalia-en` is the default.
-	 * Any other Deepgram voice id is still accepted through Custom.
+	 * Aura-2 voices, then Deepgram's English Flux voices, then any voice Deepgram lists.
+	 * `aura-2-thalia-en` is the default. Any other Deepgram voice id is still accepted through Custom.
+	 *
+	 * The Flux voices follow Deepgram's Flux TTS voices page (checked December 20, 2026): its featured
+	 * voices first, American male voices at the top, then the other American voices, then the rest.
+	 * A Flux voice uses the v2 API, in the Voice Agent too.
 	 *
 	 * @return array<string,string>
 	 */
 	public static function speakVoices(): array {
-		return array(
+		$out = array(
 			'aura-2-thalia-en'    => 'aura-2-thalia-en — clear, confident, energetic',
 			'aura-2-andromeda-en' => 'aura-2-andromeda-en — casual, expressive',
 			'aura-2-apollo-en'    => 'aura-2-apollo-en — confident, comfortable',
@@ -294,8 +420,152 @@ final class ProviderCatalog {
 			'aura-2-aries-en'     => 'aura-2-aries-en — warm, energetic',
 			'aura-2-athena-en'    => 'aura-2-athena-en — calm, smooth, professional',
 			'aura-2-orpheus-en'   => 'aura-2-orpheus-en — professional, clear, confident',
-			'flux-kit-en'         => 'flux-kit-en — friendly, energetic, British (Flux v2)',
-			'flux-alexis-en'      => 'flux-alexis-en — clear, professional, American (Flux v2)',
+		);
+		$described = array(
+			'kit'    => 'friendly, energetic, British',
+			'alexis' => 'clear, professional, American',
+		);
+		foreach ( self::fluxVoices() as $name => $voice ) {
+			$id          = 'flux-' . $name . '-en';
+			$words       = $described[ $name ] ?? ( 'M' === $voice[0] ? 'male' : 'female' ) . ', ' . $voice[1] . ( $voice[2] ? ', featured' : '' );
+			$out[ $id ]  = $id . ' — ' . $words . ' (Flux v2)';
+		}
+		return self::withFetched( $out, 'deepgram_speak' );
+	}
+
+	/**
+	 * Deepgram's English Flux voices: name => [gender, accent, featured].
+	 *
+	 * @return array<string,array{0:string,1:string,2:bool}>
+	 */
+	public static function fluxVoices(): array {
+		return array(
+			'jordan' => array( 'M', 'American', true ),
+			'cole' => array( 'M', 'American', true ),
+			'cliff' => array( 'M', 'American', true ),
+			'sienna' => array( 'F', 'American', true ),
+			'jess' => array( 'F', 'American', true ),
+			'heather' => array( 'F', 'American', true ),
+			'hannah' => array( 'F', 'American', true ),
+			'warren' => array( 'M', 'British', true ),
+			'sean' => array( 'M', 'British', true ),
+			'florence' => array( 'F', 'British', true ),
+			'sasha' => array( 'F', 'American (AAVE)', true ),
+			'ross' => array( 'M', 'Australian', true ),
+			'tegan' => array( 'F', 'Australian', true ),
+			'kai' => array( 'M', 'Singaporean', true ),
+			'maeve' => array( 'F', 'Irish', true ),
+			'rohan' => array( 'M', 'Indian', true ),
+			'alexis' => array( 'F', 'American', false ),
+			'alicia' => array( 'F', 'American (Southern)', false ),
+			'bree' => array( 'F', 'American', false ),
+			'brittany' => array( 'F', 'American', false ),
+			'brooke' => array( 'F', 'American', false ),
+			'bruce' => array( 'M', 'American', false ),
+			'clark' => array( 'M', 'American', false ),
+			'denise' => array( 'F', 'American', false ),
+			'dennis' => array( 'M', 'American', false ),
+			'devon' => array( 'M', 'American (AAVE)', false ),
+			'diane' => array( 'F', 'American', false ),
+			'donovan' => array( 'M', 'American', false ),
+			'drew' => array( 'M', 'American', false ),
+			'elijah' => array( 'M', 'American', false ),
+			'elise' => array( 'F', 'American', false ),
+			'gina' => array( 'F', 'American (Northeast)', false ),
+			'haley' => array( 'F', 'American', false ),
+			'holly' => array( 'F', 'American', false ),
+			'kelsey' => array( 'F', 'American', false ),
+			'marcus' => array( 'M', 'American', false ),
+			'meghan' => array( 'F', 'American', false ),
+			'miles' => array( 'M', 'American', false ),
+			'paige' => array( 'F', 'American', false ),
+			'russ' => array( 'M', 'American', false ),
+			'steve' => array( 'M', 'American', false ),
+			'tara' => array( 'F', 'American', false ),
+			'vanessa' => array( 'F', 'American (AAVE)', false ),
+			'wade' => array( 'M', 'American', false ),
+			'wes' => array( 'M', 'American', false ),
+			'aisha' => array( 'F', 'Hausa accent', false ),
+			'alma' => array( 'F', 'Bosnian accent', false ),
+			'ama' => array( 'F', 'Twi accent', false ),
+			'aruzhan' => array( 'F', 'Kazakh accent', false ),
+			'ayana' => array( 'F', 'Kazakh accent', false ),
+			'bukola' => array( 'F', 'Yoruba accent', false ),
+			'claire' => array( 'F', 'British', false ),
+			'colin' => array( 'M', 'British', false ),
+			'conor' => array( 'M', 'Irish', false ),
+			'dawit' => array( 'M', 'Amharic accent', false ),
+			'deepak' => array( 'M', 'Hindi accent', false ),
+			'drita' => array( 'F', 'Albanian accent', false ),
+			'elmarie' => array( 'F', 'Afrikaans accent', false ),
+			'farah' => array( 'F', 'Haitian Creole accent', false ),
+			'gemma' => array( 'F', 'British', false ),
+			'giorgio' => array( 'M', 'Italian accent', false ),
+			'gunel' => array( 'F', 'Azerbaijani accent', false ),
+			'hal' => array( 'M', 'Canadian', false ),
+			'hao' => array( 'M', 'Mandarin accent', false ),
+			'harpreet' => array( 'F', 'Punjabi accent', false ),
+			'harriet' => array( 'F', 'British', false ),
+			'hendrik' => array( 'M', 'South African', false ),
+			'hoa' => array( 'F', 'Vietnamese accent', false ),
+			'ingrid' => array( 'F', 'German accent', false ),
+			'jack' => array( 'M', 'British', false ),
+			'jamila' => array( 'F', 'Hausa accent', false ),
+			'jiayi' => array( 'F', 'Singaporean', false ),
+			'kamran' => array( 'M', 'Farsi accent', false ),
+			'karim' => array( 'M', 'Arabic accent', false ),
+			'katya' => array( 'F', 'Russian accent', false ),
+			'kit' => array( 'M', 'British', false ),
+			'klara' => array( 'F', 'Czech accent', false ),
+			'kofi' => array( 'M', 'Twi accent', false ),
+			'leon' => array( 'M', 'Mandarin accent', false ),
+			'levan' => array( 'M', 'Georgian accent', false ),
+			'lorena' => array( 'F', 'Spanish accent', false ),
+			'lucie' => array( 'F', 'French accent', false ),
+			'madhura' => array( 'F', 'Marathi accent', false ),
+			'manzi' => array( 'M', 'Kinyarwanda accent', false ),
+			'marcelo' => array( 'M', 'Filipino', false ),
+			'meena' => array( 'F', 'Indian', false ),
+			'mikel' => array( 'M', 'Basque accent', false ),
+			'modou' => array( 'M', 'Wolof accent', false ),
+			'nandini' => array( 'F', 'Kannada accent', false ),
+			'nasreen' => array( 'F', 'British', false ),
+			'naveen' => array( 'M', 'Indian', false ),
+			'omar' => array( 'M', 'Hausa accent', false ),
+			'pascal' => array( 'M', 'French accent', false ),
+			'priya' => array( 'F', 'Indian', false ),
+			'raffaele' => array( 'M', 'Italian accent', false ),
+			'rajesh' => array( 'M', 'Kannada accent', false ),
+			'ramon' => array( 'M', 'Spanish accent', false ),
+			'ray' => array( 'M', 'Cantonese accent', false ),
+			'reza' => array( 'M', 'Indonesian accent', false ),
+			'ricardo' => array( 'M', 'Portuguese accent', false ),
+			'rina' => array( 'F', 'Indonesian accent', false ),
+			'riya' => array( 'F', 'Bengali accent', false ),
+			'roya' => array( 'F', 'Farsi accent', false ),
+			'rufus' => array( 'M', 'British', false ),
+			'rukundo' => array( 'M', 'Kinyarwanda accent', false ),
+			'saima' => array( 'F', 'Urdu accent', false ),
+			'sandip' => array( 'M', 'Nepali accent', false ),
+			'sandy' => array( 'F', 'Singaporean', false ),
+			'selma' => array( 'F', 'Bosnian accent', false ),
+			'sergei' => array( 'M', 'Russian accent', false ),
+			'sharon' => array( 'F', 'Australian', false ),
+			'siya' => array( 'M', 'Zulu accent', false ),
+			'smriti' => array( 'F', 'Nepali accent', false ),
+			'sora' => array( 'F', 'Japanese accent', false ),
+			'steph' => array( 'F', 'British', false ),
+			'tamara' => array( 'F', 'Macedonian accent', false ),
+			'tanner' => array( 'M', 'British', false ),
+			'tekla' => array( 'F', 'Georgian accent', false ),
+			'thandi' => array( 'F', 'Xhosa accent', false ),
+			'tiago' => array( 'M', 'Portuguese accent', false ),
+			'tobi' => array( 'M', 'Yoruba accent', false ),
+			'werner' => array( 'M', 'German accent', false ),
+			'yared' => array( 'M', 'Amharic accent', false ),
+			'yue' => array( 'F', 'Mandarin accent', false ),
+			'zoe' => array( 'F', 'Cantonese accent', false ),
+			'zoran' => array( 'M', 'Macedonian accent', false ),
 		);
 	}
 
