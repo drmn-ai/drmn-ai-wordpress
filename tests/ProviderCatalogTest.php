@@ -69,7 +69,7 @@ check( 'gpt-4o-mini' === $script['think']['open_ai']['defaultModel'], 'the scrip
 $speak_ids = array_column( $script['speak'], 'id' );
 check( in_array( 'flux-kit-en', $speak_ids, true ) && in_array( 'aura-2-thalia-en', $speak_ids, true ), 'the script lists the default Aura voice and a Flux voice' );
 
-check( array( 'assistant', 'chat', 'requests', 'alerts' ) === Admin::TAB_IDS, 'the settings page has the four tabs' );
+check( array( 'assistant', 'chat', 'requests', 'alerts', 'shopper' ) === Admin::TAB_IDS, 'the optional shopper has its own settings tab' );
 $admin = (string) file_get_contents( dirname( __DIR__ ) . '/src/WordPress/Admin.php' );
 check( str_contains( $admin, 'nav-tab-wrapper' ), 'the tabs use the WordPress nav' );
 foreach ( array( 'Assistant & Widget', 'Chat & Voice', 'Requests & Agents', 'Alerts & Limits' ) as $label ) {
