@@ -163,7 +163,9 @@ if ( JSDOM ) {
 		<a href="https://user:pw@evil.example/">Sneaky</a></nav></header>
 		<main><p>See <a href="https://elsewhere.example/post">this article</a>.</p>
 		<a href="https://shop.example/x" data-doorman-show="shop" data-doorman-describe="Our shop">Shop</a>
-		<a href="https://partner.example/book" data-doorman-show="partner" data-doorman-describe="Book with our partner">Book</a></main></body>`, { url: 'https://lena.example/' } );
+		<a href="https://partner.example/book" data-doorman-show="partner" data-doorman-describe="Book with our partner">Book</a>
+		<a href="https://files.example/price-list.pdf" download data-doorman-show="prices" data-doorman-describe="Price list">Prices</a></main>
+		<footer><nav aria-label="More"><a href="https://app.example/#/booking">Booking</a><a href="https://app.example/#/gallery">Gallery</a></nav></footer></body>`, { url: 'https://lena.example/' } );
 	const out = lib.pageActions( menu.window.document, menu.window.location );
 	const fb = out.find( ( a ) => a.id === 'link:before-after' );
 	check( fb && fb.external && fb.kind === 'open' && fb.url === 'https://www.facebook.com/media/set/?set=a.1&type=1', 'a menu link to another website is offered, with its full address' );
@@ -172,6 +174,11 @@ if ( JSDOM ) {
 	const partner = out.find( ( a ) => a.id === 'partner' );
 	check( partner && partner.external && partner.url === 'https://partner.example/book', 'a site can name a link to another website itself' );
 	check( out.find( ( a ) => a.id === 'shop' ).external === true, 'a named link to another origin is marked external' );
+	const prices = out.find( ( a ) => a.id === 'prices' );
+	check( prices && ! prices.external && prices.kind === 'scroll', 'a named download on another site is not offered as a link' );
+	const booking = out.find( ( a ) => a.id === 'link:booking' );
+	const gallery = out.find( ( a ) => a.id === 'link:gallery' );
+	check( booking && booking.url === 'https://app.example/#/booking' && gallery && gallery.url === 'https://app.example/#/gallery', 'another site\'s links keep their fragment, so #/booking and #/gallery stay two destinations' );
 	check( lib.otherSite( '/blog/', menu.window.location ) === null && lib.otherSite( 'javascript:alert(1)', menu.window.location ) === null, 'this site and script links are never another website' );
 
 	const many = new JSDOM( `<body>${ Array.from( { length: 60 }, ( _, i ) => `<a href="/p${ i }">Page ${ i }</a>` ).join( '' ) }</body>`, { url: 'https://shop.example/' } );

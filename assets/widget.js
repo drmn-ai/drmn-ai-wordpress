@@ -2014,7 +2014,8 @@ form svg { width: 18px; height: 18px; }
 			}
 			const label = clip( el.getAttribute( 'data-doorman-describe' ) || nameOf( el ) );
 			const link = el.matches( 'a[href]' ) ? sitePage( el.getAttribute( 'href' ), here ) : null;
-			const away = el.matches( 'a[href]' ) && ! link ? otherSite( el.getAttribute( 'href' ), here ) : null;
+			// A download to another site is never offered as a link; it falls back to scrolling to it, as before.
+			const away = el.matches( 'a[href]' ) && ! link && ! el.hasAttribute( 'download' ) ? otherSite( el.getAttribute( 'href' ), here ) : null;
 			if ( away ) {
 				add( { id: name, kind: 'open', label: label, url: away.url, external: true } );
 			} else if ( link && ! link.hash ) {
@@ -2093,7 +2094,8 @@ form svg { width: 18px; height: 18px; }
 		return list;
 	}
 
-	// A link to another website over https: { url, host }. Null for this site, other schemes, or a bad address.
+	// A link to another website over https: { url, host }, the url with its query and fragment. Null for this site,
+	// other schemes, an address with a user name, or a bad address.
 	function otherSite( href, here ) {
 		let url;
 		try {
@@ -2104,7 +2106,8 @@ form svg { width: 18px; height: 18px; }
 		if ( url.protocol !== 'https:' || url.origin === here.origin || url.username || url.password ) {
 			return null;
 		}
-		return { url: url.origin + url.pathname + url.search, host: url.hostname.replace( /^www\./, '' ) };
+		// The fragment stays: a single-page site routes on it (#/booking, #/gallery).
+		return { url: url.origin + url.pathname + url.search + url.hash, host: url.hostname.replace( /^www\./, '' ) };
 	}
 
 	// A link to this site: another page ({ url, path }) or a spot on this page ({ hash }). Null otherwise.
