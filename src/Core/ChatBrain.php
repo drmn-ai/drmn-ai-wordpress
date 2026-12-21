@@ -274,6 +274,7 @@ final class ChatBrain implements Brain {
 	public static function lowEffort( string $host, string $model ): bool {
 		$model = strtolower( $model );
 		return match ( $host ) {
+			'api.meta.ai'                       => 1 === preg_match( '/^muse-(ember|spark|wonder)-/', $model ),
 			'api.x.ai'                          => str_starts_with( $model, 'grok-' ),
 			'api.openai.com'                    => 1 === preg_match( '/^gpt-[56](\.|-|$)/', $model ),
 			'generativelanguage.googleapis.com' => 1 === preg_match( '/^gemini-([3-9]|\d\d)/', $model ),

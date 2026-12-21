@@ -18,6 +18,9 @@ use DoormanAi\Core\VisitorRequest;
 use DoormanAi\Core\Voice;
 
 final class Admin {
+	/** The chat host whose wp-config.php key was confirmed earlier in this request, if any. */
+	private static ?string $confirmedHost = null;
+
 
 	public const PAGE = 'doorman-ai';
 
@@ -106,6 +109,29 @@ final class Admin {
 			$this->assignChoice( $input, $out, $field, (string) Plugin::defaults()[ $field ], false, false, 0 );
 		}
 		$this->applyChatProvider( $input, $old, $out );
+		// Never forward an existing chat credential to a different provider.
+		$host_changed = strtolower( (string) wp_parse_url( (string) $old['base_url'], PHP_URL_HOST ) )
+			!== strtolower( (string) wp_parse_url( (string) $out['base_url'], PHP_URL_HOST ) );
+		if ( $host_changed ) {
+			$constant = null !== Plugin::apiKeyConstant();
+			$reused   = '' !== $out['api_key'] && $out['api_key'] === $old['api_key'];
+			$new_host = strtolower( (string) wp_parse_url( (string) $out['base_url'], PHP_URL_HOST ) );
+			if ( $constant && ! empty( $input['confirm_key_host'] ) ) {
+				// WordPress sanitizes a first save twice (update_option, then add_option), and the
+				// second pass no longer has the checkbox. Remember the host confirmed in this request.
+				self::$confirmedHost = $new_host;
+			}
+			$confirmed = $constant && ( ! empty( $input['confirm_key_host'] ) || self::$confirmedHost === $new_host );
+			if ( $constant ? ! $confirmed : $reused ) {
+				if ( function_exists( 'add_settings_error' ) ) {
+					add_settings_error( Plugin::OPTION, 'provider_key', __( 'Settings unchanged. Enter a new API key or confirm your wp-config.php key for the new chat provider.', 'doorman-ai' ) );
+				}
+				return $old;
+			}
+			if ( $constant ) {
+				$out['api_key'] = '';
+			}
+		}
 		$this->assignChoice( $input, $out, 'assistant_name', '', false, true, 0 );
 		foreach ( array( 'deepgram_listen_model', 'deepgram_think_model', 'deepgram_speak_model', 'openai_voice_model', 'openai_voice_name', 'gemini_voice_model', 'gemini_voice_name' ) as $field ) {
 			$this->assignChoice( $input, $out, $field, (string) Plugin::defaults()[ $field ], true, false, 120 );
@@ -270,6 +296,12 @@ final class Admin {
 				'after'  => __( '. It powers chat. When Voice provider is OpenAI, it powers voice too.', 'doorman-ai' ),
 			);
 		}
+		if ( ProviderCatalog::CHAT_META === $provider ) {
+			return array(
+				'before' => __( 'A Meta Model API key from ', 'doorman-ai' ),
+				'after'  => __( '. Muse powers text chat and personal agents. For voice, choose OpenAI, Gemini or Deepgram with its own key.', 'doorman-ai' ),
+			);
+		}
 		if ( ProviderCatalog::CHAT_GEMINI === $provider ) {
 			return array(
 				'before' => __( 'A Gemini key from ', 'doorman-ai' ),
@@ -386,7 +418,7 @@ final class Admin {
 			echo '<option value="' . esc_attr( $id ) . '"' . selected( $chat_id, $id, false ) . '>' . esc_html( $this->chatProviderLabel( $id ) ) . '</option>';
 		}
 		echo '</select>';
-		echo '<p class="description">' . esc_html__( 'Fills the chat model and the API address. xAI defaults to grok-4.7 at https://api.x.ai/v1. OpenAI defaults to gpt-6.2-sol at https://api.openai.com/v1. Google Gemini defaults to gemini-3.8-flash at Google\'s OpenAI-compatible address. Custom keeps any OpenAI-compatible address.', 'doorman-ai' ) . '</p>';
+		echo '<p class="description">' . esc_html__( 'Fills the chat model and the API address. xAI defaults to grok-4.7 at https://api.x.ai/v1. OpenAI defaults to gpt-6.2-sol at https://api.openai.com/v1. Google Gemini defaults to gemini-3.8-flash at Google\'s OpenAI-compatible address. Meta Muse defaults to muse-spark-1.3. Custom keeps any OpenAI-compatible address. When changing hosts, supply a key for the new provider.', 'doorman-ai' ) . '</p>';
 		echo '</td></tr>';
 		$this->chatKey( $chat_id );
 		$this->preset(
@@ -400,7 +432,7 @@ final class Admin {
 		echo '<details id="fd-chat-advanced" class="doorman-advanced doorman-chat-config"' . $advanced_open . '>';
 		echo '<summary>' . esc_html__( 'Advanced', 'doorman-ai' ) . '</summary>';
 		echo '<table class="form-table" role="presentation">';
-		$this->text( 'base_url', __( 'API address', 'doorman-ai' ), __( 'Filled in for xAI, OpenAI and Gemini. For a custom provider, paste the OpenAI-style base URL. xAI voice needs https://api.x.ai/v1. HTTPS only. An empty address is saved as the xAI default.', 'doorman-ai' ) );
+		$this->text( 'base_url', __( 'API address', 'doorman-ai' ), __( 'Filled in for xAI, OpenAI, Gemini and Meta Muse. For a custom provider, paste the OpenAI-style base URL. xAI voice needs https://api.x.ai/v1. HTTPS only. An empty address is saved as the xAI default.', 'doorman-ai' ) );
 		echo '</table></details></div>';
 
 		echo '<h3>' . esc_html__( 'Voice Calls', 'doorman-ai' ) . '</h3>';
@@ -564,6 +596,7 @@ final class Admin {
 		return match ( $id ) {
 			ProviderCatalog::CHAT_XAI    => __( 'xAI (Grok)', 'doorman-ai' ),
 			ProviderCatalog::CHAT_OPENAI => __( 'OpenAI', 'doorman-ai' ),
+			ProviderCatalog::CHAT_META   => __( 'Meta Muse', 'doorman-ai' ),
 			ProviderCatalog::CHAT_GEMINI => __( 'Google Gemini', 'doorman-ai' ),
 			ProviderCatalog::CHAT_CUSTOM => __( 'Custom OpenAI-compatible', 'doorman-ai' ),
 			default                      => $id,
@@ -658,6 +691,7 @@ html[data-doorman-tab="shopper"] #doorman-ai-tabs ~ .submit{display:none}
 		if ( null !== Plugin::apiKeyConstant() ) {
 			/* translators: %s: constant name */
 			echo '<p>' . esc_html( sprintf( __( 'Set in wp-config.php with %s.', 'doorman-ai' ), Plugin::apiKeyConstant() ) ) . '</p>';
+			echo '<label><input type="checkbox" name="' . esc_attr( $name ) . '[confirm_key_host]" value="1"> ' . esc_html__( 'When the chat API host changes, I confirm the wp-config.php key belongs to the new host. Any key saved on this screen is then cleared, so it can never reach the new host.', 'doorman-ai' ) . '</label>';
 		} else {
 			echo '<input id="fd-key" type="password" class="regular-text" autocomplete="off" name="' . esc_attr( $name ) . '[api_key]" value="' . esc_attr( '' !== $key ? str_repeat( '•', 12 ) . substr( $key, -4 ) : '' ) . '">';
 			echo '<p class="description" id="fd-key-note"><span id="fd-key-before">' . esc_html( $copy['before'] ) . '</span>';

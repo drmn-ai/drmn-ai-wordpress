@@ -233,6 +233,17 @@ final class AdminSettingsTest extends TestCase {
 		$this->assertSame( $saved, $out['capabilities'] );
 	}
 
+	public function testMuseRequiresItsOwnKeyOnSwitch(): void {
+		$this->save( array( 'api_key' => 'old-key', 'base_url' => 'https://api.x.ai/v1' ) );
+		$input = array( 'chat_provider' => 'meta', 'api_key' => '••••-key' );
+		$this->assertSame( 'https://api.x.ai/v1', $this->admin()->sanitize( $input )['base_url'] );
+		$input['api_key'] = 'new-key';
+		$out = $this->admin()->sanitize( $input );
+		$this->assertSame( 'https://api.meta.ai/v1', $out['base_url'] );
+		$this->assertSame( 'muse-spark-1.3', $out['model'] );
+		$this->assertSame( 'new-key', $out['api_key'] );
+	}
+
 	public function testChatProviderChoiceAppliesWithoutJavaScript(): void {
 		$this->save( array( 'base_url' => 'https://api.x.ai/v1', 'model' => 'grok-4.7' ) );
 		$openai = $this->admin()->sanitize(

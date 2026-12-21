@@ -6,7 +6,7 @@
  * and the Custom escape hatch stay in one place. A saved value that is not in the
  * list is kept: the screen selects Custom and shows the saved text.
  *
- * Chat presets follow the xAI, OpenAI and Gemini model pages (checked December 18, 2026). Gemini
+ * Chat presets follow the xAI, OpenAI, Meta and Gemini model pages. Gemini
  * chat uses Google's OpenAI-compatible address. OpenAI and Gemini voice models and voices follow
  * the Realtime client secret reference and the Live API and speech generation pages. Deepgram think models are the managed
  * ids published at https://agent.deepgram.com/v1/agent/settings/think/models . Speech
@@ -87,15 +87,18 @@ final class ProviderCatalog {
 
 	public const CHAT_XAI    = 'xai';
 	public const CHAT_OPENAI = 'openai';
+	public const CHAT_META = 'meta';
 	public const CHAT_GEMINI = 'gemini';
 	public const CHAT_CUSTOM = 'custom';
 
 	public const XAI_BASE    = 'https://api.x.ai/v1';
 	public const OPENAI_BASE = 'https://api.openai.com/v1';
+	public const META_BASE = 'https://api.meta.ai/v1';
 	public const GEMINI_BASE = 'https://generativelanguage.googleapis.com/v1beta/openai';
 
 	public const XAI_CONSOLE    = 'https://console.x.ai/';
 	public const OPENAI_CONSOLE = 'https://platform.openai.com/api-keys';
+	public const META_CONSOLE = 'https://dev.meta.ai/';
 	public const GEMINI_CONSOLE = 'https://aistudio.google.com/apikey';
 
 	/**
@@ -146,6 +149,21 @@ final class ProviderCatalog {
 						'gemini-4-argon'        => 'gemini-4-argon — flagship reasoning',
 					),
 					'chat_gemini'
+				),
+			),
+			self::CHAT_META => array(
+				'label'          => 'Meta Muse',
+				'base_url'       => self::META_BASE,
+				'console'        => self::META_CONSOLE,
+				'console_label'  => 'dev.meta.ai',
+				'default_model'  => 'muse-spark-1.3',
+				'models'         => array(
+					'muse-spark-1.3'  => 'muse-spark-1.3 — default',
+					'muse-spark-1.2'  => 'muse-spark-1.2',
+					'muse-spark-1.1'  => 'muse-spark-1.1',
+					'muse-ember-1.1'  => 'muse-ember-1.1 — lightweight',
+					'muse-ember-1.0'  => 'muse-ember-1.0',
+					'muse-wonder-1.0' => 'muse-wonder-1.0 — complex reasoning',
 				),
 			),
 			self::CHAT_CUSTOM => array(
