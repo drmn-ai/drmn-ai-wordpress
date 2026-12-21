@@ -130,6 +130,9 @@ final class Plugin {
 			'gemini_api_key' => '',
 			'gemini_voice_model' => Voice::DEFAULT_GEMINI_MODEL,
 			'gemini_voice_name' => Voice::DEFAULT_GEMINI_VOICE,
+			'vapi_api_key' => '',
+			'vapi_voice_model' => Voice::DEFAULT_VAPI_MODEL,
+			'vapi_voice_name' => Voice::DEFAULT_VAPI_VOICE,
 			'deepgram_api_key' => '',
 			'deepgram_listen_model' => Voice::DEFAULT_LISTEN,
 			'deepgram_think_provider' => Voice::DEFAULT_THINK_PROVIDER,
@@ -203,6 +206,9 @@ final class Plugin {
 		if ( 'deepgram_api_key' === $key && null !== Voice::constantName() ) {
 			return Voice::apiKey( (string) constant( Voice::constantName() ), '' );
 		}
+		if ( 'vapi_api_key' === $key && defined( Voice::VAPI_KEY_CONSTANT ) ) {
+			return (string) constant( Voice::VAPI_KEY_CONSTANT );
+		}
 		if ( 'openai_api_key' === $key && defined( Voice::OPENAI_KEY_CONSTANT ) ) {
 			return (string) constant( Voice::OPENAI_KEY_CONSTANT );
 		}
@@ -250,6 +256,7 @@ final class Plugin {
 		$own      = match ( $provider ) {
 			Voice::PROVIDER_OPENAI => (string) $this->setting( 'openai_api_key' ),
 			Voice::PROVIDER_GEMINI => (string) $this->setting( 'gemini_api_key' ),
+			Voice::PROVIDER_VAPI   => (string) $this->setting( 'vapi_api_key' ),
 			default                => '',
 		};
 		return Voice::realtimeKey( $provider, (string) wp_parse_url( (string) $this->setting( 'base_url' ), PHP_URL_HOST ), (string) $this->setting( 'api_key' ), $own );
@@ -260,6 +267,7 @@ final class Plugin {
 		return match ( $this->voiceProvider() ) {
 			Voice::PROVIDER_OPENAI => (string) $this->setting( 'openai_voice_model' ),
 			Voice::PROVIDER_GEMINI => (string) $this->setting( 'gemini_voice_model' ),
+			Voice::PROVIDER_VAPI   => (string) $this->setting( 'vapi_voice_model' ),
 			default                => (string) $this->setting( 'voice_model' ),
 		};
 	}
@@ -269,6 +277,7 @@ final class Plugin {
 		return match ( $this->voiceProvider() ) {
 			Voice::PROVIDER_OPENAI => (string) $this->setting( 'openai_voice_name' ),
 			Voice::PROVIDER_GEMINI => (string) $this->setting( 'gemini_voice_name' ),
+			Voice::PROVIDER_VAPI   => (string) $this->setting( 'vapi_voice_name' ),
 			default                => (string) $this->setting( 'voice_name' ),
 		};
 	}

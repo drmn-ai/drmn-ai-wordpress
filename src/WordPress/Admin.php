@@ -91,7 +91,7 @@ final class Admin {
 		if ( ! empty( $input['forget_deepgram_key'] ) ) {
 			$out['deepgram_api_key'] = '';
 		}
-		foreach ( array( 'openai', 'gemini' ) as $voice_key ) {
+		foreach ( array( 'openai', 'gemini', 'vapi' ) as $voice_key ) {
 			$posted = isset( $input[ $voice_key . '_api_key' ] ) ? trim( sanitize_text_field( (string) $input[ $voice_key . '_api_key' ] ) ) : '';
 			if ( '' !== $posted && ! str_contains( $posted, '•' ) ) {
 				$out[ $voice_key . '_api_key' ] = $posted; // An empty or masked field keeps the saved key.
@@ -135,6 +135,15 @@ final class Admin {
 		$this->assignChoice( $input, $out, 'assistant_name', '', false, true, 0 );
 		foreach ( array( 'deepgram_listen_model', 'deepgram_think_model', 'deepgram_speak_model', 'openai_voice_model', 'openai_voice_name', 'gemini_voice_model', 'gemini_voice_name' ) as $field ) {
 			$this->assignChoice( $input, $out, $field, (string) Plugin::defaults()[ $field ], true, false, 120 );
+		}
+		// Vapi offers fixed lists. Anything else keeps the saved choice, or the default on a first save.
+		if ( isset( $input['vapi_voice_model'] ) ) {
+			$model                   = sanitize_text_field( (string) $input['vapi_voice_model'] );
+			$out['vapi_voice_model'] = isset( Voice::VAPI_MODELS[ $model ] ) ? $model : (string) ( $old['vapi_voice_model'] ?? Voice::DEFAULT_VAPI_MODEL );
+		}
+		if ( isset( $input['vapi_voice_name'] ) ) {
+			$voice                  = sanitize_text_field( (string) $input['vapi_voice_name'] );
+			$out['vapi_voice_name'] = in_array( $voice, Voice::VAPI_VOICES, true ) ? $voice : (string) ( $old['vapi_voice_name'] ?? Voice::DEFAULT_VAPI_VOICE );
 		}
 		if ( isset( $input['deepgram_think_provider'] ) ) {
 			$out['deepgram_think_provider'] = Voice::thinkProvider( sanitize_text_field( (string) $input['deepgram_think_provider'] ) );
@@ -454,8 +463,9 @@ final class Admin {
 				'openai'   => __( 'OpenAI (Realtime)', 'doorman-ai' ),
 				'gemini'   => __( 'Google Gemini (Live)', 'doorman-ai' ),
 				'deepgram' => __( 'Deepgram', 'doorman-ai' ),
+				'vapi'     => __( 'Vapi', 'doorman-ai' ),
 			),
-			__( 'xAI, OpenAI and Gemini voice models hear and speak in one model, and visitors can type during a call. xAI uses the API key and address from Text Chat. OpenAI and Gemini use the Text Chat key when chat is on the same provider, or a key of their own. Deepgram uses its own key. Chat stays on the provider above either way, and a call picks up what was typed before it.', 'doorman-ai' )
+			__( 'xAI, OpenAI and Gemini voice models hear and speak in one model, and visitors can type during a call. xAI uses the API key and address from Text Chat. OpenAI and Gemini use the Text Chat key when chat is on the same provider, or a key of their own. Deepgram and Vapi use their own key. A Vapi call answers from the site overview and instructions, with no live search or actions. Chat stays on the provider above either way, and a call picks up what was typed before it.', 'doorman-ai' )
 		);
 		$xai_base_ok = ProviderCatalog::CHAT_XAI === ProviderCatalog::chatProviderId( $base );
 		echo '<tr' . $this->voiceAttr( 'xai' ) . '><th scope="row">' . esc_html__( 'xAI voice', 'doorman-ai' ) . '</th><td>';
@@ -495,6 +505,21 @@ final class Admin {
 				$voice_provider
 			);
 		}
+		$this->voiceKeyRow( Voice::PROVIDER_VAPI, $chat_id );
+		$this->select(
+			'vapi_voice_model',
+			__( 'Voice model', 'doorman-ai' ),
+			array_combine( array_keys( Voice::VAPI_MODELS ), array_keys( Voice::VAPI_MODELS ) ),
+			__( 'The language model that answers during a Vapi call. gpt-4.1-mini is the default. Provider fees apply.', 'doorman-ai' ),
+			'vapi'
+		);
+		$this->select(
+			'vapi_voice_name',
+			__( 'Voice', 'doorman-ai' ),
+			array_combine( Voice::VAPI_VOICES, Voice::VAPI_VOICES ),
+			__( 'Vapi\'s voices. Clara is the default. Play is not available for Vapi.', 'doorman-ai' ),
+			'vapi'
+		);
 		$this->deepgramKey();
 		$this->preset(
 			'deepgram_listen_model',
@@ -627,7 +652,8 @@ html[data-doorman-tab="shopper"] #doorman-ai-tabs ~ .submit{display:none}
 .doorman-ai-js .doorman-voice.is-xai tr[data-voice-for="xai"],
 .doorman-ai-js .doorman-voice.is-openai tr[data-voice-for="openai"],
 .doorman-ai-js .doorman-voice.is-gemini tr[data-voice-for="gemini"],
-.doorman-ai-js .doorman-voice.is-deepgram tr[data-voice-for="deepgram"]{display:table-row}
+.doorman-ai-js .doorman-voice.is-deepgram tr[data-voice-for="deepgram"],
+.doorman-ai-js .doorman-voice.is-vapi tr[data-voice-for="vapi"]{display:table-row}
 .doorman-ai-js .doorman-voice-only{display:none}
 .doorman-ai-js .doorman-voice.is-deepgram .doorman-voice-only-deepgram{display:block}
 .doorman-ai-js .doorman-chat.is-off .doorman-chat-config,
@@ -878,7 +904,7 @@ html[data-doorman-tab="shopper"] #doorman-ai-tabs ~ .submit{display:none}
 	function applyVoice() {
 		if ( ! voiceRoot ) { return; }
 		var chosen = voiceSelect ? voiceSelect.value : 'xai';
-		[ 'xai', 'openai', 'gemini', 'deepgram' ].forEach( function ( id ) {
+		[ 'xai', 'openai', 'gemini', 'deepgram', 'vapi' ].forEach( function ( id ) {
 			voiceRoot.classList.toggle( 'is-' + id, id === chosen );
 		} );
 		updateXaiWarning();
@@ -1347,9 +1373,21 @@ JS;
 		$p        = $this->plugin;
 		$name     = Plugin::OPTION;
 		$key      = (string) $p->setting( $provider . '_api_key' );
-		$constant = Voice::PROVIDER_OPENAI === $provider ? Voice::OPENAI_KEY_CONSTANT : Voice::GEMINI_KEY_CONSTANT;
-		$label    = Voice::PROVIDER_OPENAI === $provider ? __( 'OpenAI API key', 'doorman-ai' ) : __( 'Gemini API key', 'doorman-ai' );
-		$console  = Voice::PROVIDER_OPENAI === $provider ? ProviderCatalog::OPENAI_CONSOLE : ProviderCatalog::GEMINI_CONSOLE;
+		$constant = match ( $provider ) {
+			Voice::PROVIDER_OPENAI => Voice::OPENAI_KEY_CONSTANT,
+			Voice::PROVIDER_VAPI   => Voice::VAPI_KEY_CONSTANT,
+			default                => Voice::GEMINI_KEY_CONSTANT,
+		};
+		$label    = match ( $provider ) {
+			Voice::PROVIDER_OPENAI => __( 'OpenAI API key', 'doorman-ai' ),
+			Voice::PROVIDER_VAPI   => __( 'Vapi private key', 'doorman-ai' ),
+			default                => __( 'Gemini API key', 'doorman-ai' ),
+		};
+		$console  = match ( $provider ) {
+			Voice::PROVIDER_OPENAI => ProviderCatalog::OPENAI_CONSOLE,
+			Voice::PROVIDER_VAPI   => 'https://dashboard.vapi.ai/',
+			default                => ProviderCatalog::GEMINI_CONSOLE,
+		};
 		echo '<tr' . $this->voiceAttr( $provider ) . '><th scope="row"><label for="fd-' . esc_attr( $provider ) . '-key">' . esc_html( $label ) . '</label></th><td>';
 		if ( defined( $constant ) ) {
 			/* translators: %s: constant name */

@@ -470,7 +470,9 @@ final class Rest {
 			),
 			$this->plugin->capabilities()->voiceSchema( array( 'channel' => 'voice' ) )
 		);
-		$instructions = $this->plugin->chatBrain()->system( array( 'channel' => 'voice' ) ) . Voice::SEARCH_NOTE;
+		// A Vapi call has no tools, so it is not told about the search tool. Its own note covers that.
+		$instructions = $this->plugin->chatBrain()->system( array( 'channel' => 'voice' ) )
+			. ( Voice::PROVIDER_VAPI === $this->plugin->voiceProvider() ? '' : Voice::SEARCH_NOTE );
 		$greeting = trim( (string) $this->plugin->setting( 'greeting' ) );
 		if ( '' === $greeting ) {
 			/* translators: %s: site name */
