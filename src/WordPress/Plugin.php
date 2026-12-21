@@ -565,5 +565,6 @@ final class Plugin {
 	public function tidy(): void {
 		$this->conversations()->tidy( DAY_IN_SECONDS, 90 * DAY_IN_SECONDS );
 		$this->authServer()->tidy();
+		( new Privacy( $this ) )->tidy();
 	}
 }

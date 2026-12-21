@@ -158,7 +158,6 @@ final class LeadCapture extends PluginCapability {
 	}
 
 	public function boot(): void {
-		add_action( 'admin_post_doorman_ai_lead_delete', array( $this, 'deleteLead' ) );
 		add_action( 'admin_post_doorman_ai_leads_export', array( $this, 'exportLeads' ) );
 	}
 
@@ -329,62 +328,6 @@ final class LeadCapture extends PluginCapability {
 		return array( 'message' => 'The lead could not be saved just now. Apologize and point them to the contact page. Do not say it was passed on.' );
 	}
 
-	public function adminAfter(): void {
-		if ( ! current_user_can( 'manage_options' ) ) {
-			return;
-		}
-		$rows = $this->recent();
-		if ( ! $rows && ! $this->wantsEnabled() ) {
-			return;
-		}
-		echo '<h2>' . esc_html__( 'Recent leads', 'doorman-ai' ) . '</h2>';
-		echo '<p>' . esc_html__( 'Name, email, and summary collected by the assistant after the visitor confirmed. At most 5 per visitor and 50 for the whole site each day.', 'doorman-ai' );
-		if ( $rows ) {
-			$url = wp_nonce_url( admin_url( 'admin-post.php?action=doorman_ai_leads_export' ), 'doorman_ai_leads_export' );
-			echo ' <a href="' . esc_url( $url ) . '">' . esc_html__( 'Export CSV', 'doorman-ai' ) . '</a>';
-		}
-		echo '</p>';
-		if ( ! $rows ) {
-			echo '<p>' . esc_html__( 'None yet.', 'doorman-ai' ) . '</p>';
-			return;
-		}
-		echo '<table class="widefat striped" style="max-width:900px"><thead><tr>';
-		foreach ( array( __( 'When', 'doorman-ai' ), __( 'Name', 'doorman-ai' ), __( 'Email', 'doorman-ai' ), __( 'Summary', 'doorman-ai' ), __( 'Page', 'doorman-ai' ), __( 'Emailed', 'doorman-ai' ), '' ) as $head ) {
-			echo '<th>' . esc_html( $head ) . '</th>';
-		}
-		echo '</tr></thead><tbody>';
-		foreach ( $rows as $row ) {
-			$at   = (int) ( $row['created_at'] ?? 0 );
-			$page = Lead::page( (string) ( $row['page'] ?? '' ) );
-			$id   = (int) ( $row['id'] ?? 0 );
-			$drop = wp_nonce_url( admin_url( 'admin-post.php?action=doorman_ai_lead_delete&id=' . $id ), 'doorman_ai_lead_delete_' . $id );
-			echo '<tr>';
-			echo '<td>' . esc_html( $at ? wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), $at ) : '' ) . '</td>';
-			echo '<td>' . esc_html( (string) ( $row['name'] ?? '' ) ) . '</td>';
-			echo '<td>' . esc_html( (string) ( $row['email'] ?? '' ) ) . '</td>';
-			echo '<td>' . esc_html( (string) ( $row['summary'] ?? '' ) ) . '</td>';
-			echo '<td>' . ( '' !== $page ? '<a href="' . esc_url( $page ) . '">' . esc_html( $page ) . '</a>' : '' ) . '</td>';
-			echo '<td>' . esc_html( '1' === (string) ( $row['mailed'] ?? '' ) ? __( 'Yes', 'doorman-ai' ) : __( 'No', 'doorman-ai' ) ) . '</td>';
-			echo '<td><a href="' . esc_url( $drop ) . '">' . esc_html__( 'Delete', 'doorman-ai' ) . '</a></td>';
-			echo '</tr>';
-		}
-		echo '</tbody></table>';
-	}
-
-	public function deleteLead(): void {
-		if ( ! current_user_can( 'manage_options' ) ) {
-			wp_die( esc_html__( 'Sorry, you are not allowed to do that.', 'doorman-ai' ) );
-		}
-		// The id is part of the nonce action, so it is read first and the nonce then binds it.
-		$id = isset( $_REQUEST['id'] ) ? absint( wp_unslash( $_REQUEST['id'] ) ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-		check_admin_referer( 'doorman_ai_lead_delete_' . $id );
-		if ( $id > 0 ) {
-			$this->plugin->db()->run( 'DELETE FROM ' . $this->plugin->db()->prefix() . 'leads WHERE id = ?', array( $id ) );
-		}
-		wp_safe_redirect( admin_url( 'options-general.php?page=doorman-ai' ) );
-		exit;
-	}
-
 	public function exportLeads(): void {
 		if ( ! current_user_can( 'manage_options' ) ) {
 			wp_die( esc_html__( 'Sorry, you are not allowed to do that.', 'doorman-ai' ) );
@@ -419,11 +362,6 @@ final class LeadCapture extends PluginCapability {
 		}
 		fclose( $out );
 		exit;
-	}
-
-	/** @return array<int,array<string,mixed>> */
-	private function recent(): array {
-		return $this->plugin->db()->all( 'SELECT id, name, email, summary, page, channel, mailed, created_at FROM ' . $this->plugin->db()->prefix() . 'leads ORDER BY id DESC LIMIT 50' );
 	}
 
 	/** @param array{name:string,email:string,summary:string,page:string,channel:string} $lead */

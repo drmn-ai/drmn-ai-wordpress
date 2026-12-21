@@ -95,6 +95,15 @@ final class VisitorRequests {
 		return false;
 	}
 
+	/** Leave a concurrent submission or reopen untouched. Daily upkeep can retry later. */
+	public function expireResolved( int $cutoff ): void {
+		$rows = $this->recent();
+		$keep = array_filter( $rows, static fn( $r ) => (int) ( $r['resolved_at'] ?? 0 ) <= 0 || (int) $r['resolved_at'] > $cutoff );
+		if ( count( $keep ) !== count( $rows ) ) {
+			$this->replace( $rows, array_values( $keep ) );
+		}
+	}
+
 	public function record( string $token, bool $remove ): ?array {
 		$rows = $this->recent();
 		foreach ( $rows as $index => $row ) {

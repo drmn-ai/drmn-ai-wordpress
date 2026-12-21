@@ -21,11 +21,30 @@ final class Inbox {
 
 	public function __construct( private Plugin $plugin ) {}
 
-	private static function url( string $filter = 'open', int $page = 1 ): string {
+	public static function url( string $filter = 'open', int $page = 1 ): string {
 		return add_query_arg(
 			array( 'page' => Admin::PAGE, 'view' => 'inbox', 'queue' => $filter, 'paged' => $page ),
 			admin_url( 'options-general.php' )
 		);
+	}
+
+	public static function form( array $row ): array {
+		return array(
+			'key'     => 'form-' . VisitorRequests::token( $row ),
+			'at'      => (int) strtotime( (string) ( $row['at'] ?? '' ) ),
+			'channel' => __( 'Chat form', 'doorman-ai' ),
+			'contact' => $row['contact'] ?? '',
+			'summary' => trim( ( $row['topic'] ?? '' ) . "\n" . ( $row['notes'] ?? '' ) ),
+		) + $row;
+	}
+
+	public static function lead( array $row ): array {
+		return array(
+			'key'     => 'lead-' . $row['id'] . '-' . $row['inbox_version'],
+			'at'      => (int) $row['created_at'],
+			'channel' => 'voice' === $row['channel'] ? __( 'Voice', 'doorman-ai' ) : __( 'Chat', 'doorman-ai' ),
+			'contact' => $row['email'],
+		) + $row;
 	}
 
 	/** Counts span all retained leads and the site's last 50 visitor forms. */
@@ -59,13 +78,7 @@ final class Inbox {
 			if ( ( 'resolved' === $filter ) !== ! empty( $row['resolved_at'] ) || ( 'unsent' === $filter && ! empty( $row['mailed'] ) ) ) {
 				continue;
 			}
-			$items[] = array(
-				'key'     => 'form-' . VisitorRequests::token( $row ),
-				'at'      => (int) strtotime( (string) ( $row['at'] ?? '' ) ),
-				'channel' => __( 'Chat form', 'doorman-ai' ),
-				'contact' => $row['contact'] ?? '',
-				'summary' => trim( ( $row['topic'] ?? '' ) . "\n" . ( $row['notes'] ?? '' ) ),
-			) + $row;
+			$items[] = self::form( $row );
 		}
 		$skip = ( $page - 1 ) * self::SIZE;
 		$offset = max( 0, $skip - count( $items ) );
@@ -76,12 +89,7 @@ final class Inbox {
 			' ORDER BY created_at DESC, id DESC LIMIT ' . ( self::SIZE + $skip - $offset ) . ' OFFSET ' . $offset
 		);
 		foreach ( $rows as $row ) {
-			$items[] = array(
-				'key'     => 'lead-' . $row['id'] . '-' . $row['inbox_version'],
-				'at'      => (int) $row['created_at'],
-				'channel' => 'voice' === $row['channel'] ? __( 'Voice', 'doorman-ai' ) : __( 'Chat', 'doorman-ai' ),
-				'contact' => $row['email'],
-			) + $row;
+			$items[] = self::lead( $row );
 		}
 		// Stable sort keeps the same tie order as the two sources above.
 		usort( $items, static fn( $a, $b ) => $b['at'] <=> $a['at'] );
@@ -143,7 +151,10 @@ final class Inbox {
 					?></span>
 				<?php endif; ?>
 			</div>
-			<a class="button button-primary" href="<?php echo esc_url( self::url() ); ?>"><?php esc_html_e( 'Open inbox', 'doorman-ai' ); ?></a>
+			<div>
+				<a class="button button-primary" href="<?php echo esc_url( self::url() ); ?>"><?php esc_html_e( 'Open inbox', 'doorman-ai' ); ?></a>
+				<a class="button" href="<?php echo esc_url( Privacy::url() ); ?>"><?php esc_html_e( 'Data & privacy', 'doorman-ai' ); ?></a>
+			</div>
 		</div>
 		<?php
 	}
@@ -164,7 +175,16 @@ final class Inbox {
 		$updated = $_GET['updated_request'] ?? '';
 		// phpcs:enable
 		$labels = array( 'open' => __( 'Open', 'doorman-ai' ), 'unsent' => __( 'No email', 'doorman-ai' ), 'resolved' => __( 'Resolved', 'doorman-ai' ) );
-		$items = $this->items( $filter, $page );
+		$linked = isset( $_GET['record'] );
+		if ( $linked ) {
+			$key   = is_string( $_GET['record'] ) ? wp_unslash( $_GET['record'] ) : '';
+			$item  = ( new Privacy( $this->plugin ) )->request( $key );
+			$items = $item ? array( $item ) : array();
+			$pages = 1;
+			$filter = ! empty( $item['resolved_at'] ) ? 'resolved' : 'open';
+		} else {
+			$items = $this->items( $filter, $page );
+		}
 		require __DIR__ . '/inbox-panel.php';
 	}
 }

@@ -6,7 +6,7 @@ defined( 'ABSPATH' ) || exit;
 ?>
 <div class="wrap" style="max-width:900px">
 	<h1><?php esc_html_e( 'Doorman.ai inbox', 'doorman-ai' ); ?></h1>
-	<p><a href="<?php echo esc_url( admin_url( 'options-general.php?page=' . Admin::PAGE ) ); ?>"><?php esc_html_e( 'Back to Doorman.ai settings', 'doorman-ai' ); ?></a></p>
+	<p><a href="<?php echo esc_url( admin_url( 'options-general.php?page=' . Admin::PAGE ) ); ?>"><?php esc_html_e( 'Back to Doorman.ai settings', 'doorman-ai' ); ?></a> · <a href="<?php echo esc_url( Privacy::url() ); ?>"><?php esc_html_e( 'Data & privacy', 'doorman-ai' ); ?></a></p>
 	<?php if ( in_array( $updated, array( 'resolve', 'reopen' ), true ) ) : ?>
 		<div class="notice notice-success is-dismissible"><p><?php echo esc_html( 'resolve' === $updated ? __( 'Request marked resolved.', 'doorman-ai' ) : __( 'Request reopened.', 'doorman-ai' ) ); ?></p></div>
 	<?php endif; ?>
@@ -21,7 +21,12 @@ defined( 'ABSPATH' ) || exit;
 	<?php if ( 'unsent' === $filter ) : ?>
 		<p><?php esc_html_e( 'These open requests have no successful email handoff recorded. A connected form or webhook may still have received them.', 'doorman-ai' ); ?></p>
 	<?php endif; ?>
-	<?php if ( ! $items ) : ?>
+	<?php if ( $linked ) : ?>
+		<p><a href="<?php echo esc_url( self::url( $filter ) ); ?>"><?php esc_html_e( 'Show all requests in this queue', 'doorman-ai' ); ?></a></p>
+	<?php endif; ?>
+	<?php if ( $linked && ! $items ) : ?>
+		<p role="alert"><?php esc_html_e( 'This request changed or was removed. Open the queue to check its status.', 'doorman-ai' ); ?></p>
+	<?php elseif ( ! $items ) : ?>
 		<p><?php echo esc_html( $counts[ $filter ] ? __( 'Unable to load these requests. Refresh the inbox.', 'doorman-ai' ) : __( 'No requests in this view.', 'doorman-ai' ) ); ?></p>
 	<?php endif; ?>
 	<?php foreach ( $items as $item ) :
@@ -29,7 +34,7 @@ defined( 'ABSPATH' ) || exit;
 		$operation = $resolved ? 'reopen' : 'resolve';
 		$date_format = get_option( 'date_format' ) . ' ' . get_option( 'time_format' );
 		?>
-		<details class="card" style="max-width:none;padding:15px 20px;margin-top:12px;overflow-wrap:anywhere">
+		<details <?php if ( $linked ) echo 'open'; ?> class="card" style="max-width:none;padding:15px 20px;margin-top:12px;overflow-wrap:anywhere">
 			<summary style="cursor:pointer">
 				<strong><?php echo esc_html( $item['channel'] ); ?></strong> ·
 				<?php echo esc_html( wp_date( $date_format, $item['at'] ) ); ?> ·
@@ -55,6 +60,7 @@ defined( 'ABSPATH' ) || exit;
 				<input type="hidden" name="operation" value="<?php echo esc_attr( $operation ); ?>">
 				<input type="hidden" name="_wpnonce" value="<?php echo esc_attr( wp_create_nonce( self::nonceAction( $item['key'], $operation ) ) ); ?>">
 				<button class="button button-primary" type="submit"><?php echo esc_html( $resolved ? __( 'Reopen', 'doorman-ai' ) : __( 'Mark resolved', 'doorman-ai' ) ); ?></button>
+				<a style="margin-left:10px" href="<?php echo esc_url( Privacy::url( $item['key'] ) ); ?>"><?php esc_html_e( 'Manage visitor data', 'doorman-ai' ); ?></a>
 			</form>
 		</details>
 	<?php endforeach; ?>

@@ -37,7 +37,10 @@ final class Widget {
 		$position = Plugin::widgetPosition( (string) $this->plugin->setting( 'widget_position' ) );
 		$position = Plugin::widgetPosition( (string) apply_filters( 'doorman_ai_widget_position', $position ) );
 		$invite_text = Plugin::inviteText( (string) $this->plugin->setting( 'invite_text' ) );
+		$privacy = Privacy::settings();
 		$config = array(
+					'privacyNotice' => $privacy['notice'],
+					'requireAck'    => $privacy['agree'],
 					'rest'     => esc_url_raw( rest_url( Plugin::NAMESPACE . '/' ) ),
 					'worklet'  => $base . 'mic-worklet.js?ver=' . DOORMAN_AI_VERSION,
 					'chat'     => $chat,
@@ -54,6 +57,7 @@ final class Widget {
 						'delay' => Plugin::inviteDelay( $this->plugin->setting( 'invite_delay' ) ),
 					) : null,
 					'text'     => array(
+						'agree'      => __( 'I agree', 'doorman-ai' ),
 						/* translators: %s: site name */
 						'title'      => '' !== $name ? $name : sprintf( __( '%s assistant', 'doorman-ai' ), $this->plugin->siteName() ),
 						'subtitle'   => __( 'AI assistant. Answers may contain mistakes.', 'doorman-ai' ),

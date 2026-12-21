@@ -4,7 +4,7 @@ Tags: chatbot, voice, ai, agents, assistant
 Requires at least: 6.4
 Tested up to: 6.9
 Requires PHP: 8.1
-Stable tag: 0.3.16-beta.1
+Stable tag: 0.3.16-beta.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -74,6 +74,9 @@ Doorman.ai is the new name of Open Concierge. WordPress sees it as a new plugin,
 Personal agents find the new endpoint through /.well-known/poppy.json on their next visit. An OPEN_CONCIERGE_API_KEY constant in wp-config.php keeps working; DOORMAN_AI_API_KEY is the new name. Deepgram voice uses DOORMAN_AI_DEEPGRAM_API_KEY, which is separate from the chat key.
 
 == Changelog ==
+
+= 0.3.16-beta.2 =
+* Separate follow-up from visitor data, add links for each request, and configure the visitor notice and optional resolved-request cleanup.
 
 = 0.3.16-beta.1 =
 * Review saved chat forms and leads under Settings → Doorman.ai → Open inbox. Filter by email status, mark requests resolved and reopen them locally. Existing records start open. Status updates do not send email.
