@@ -4,7 +4,7 @@ Tags: chatbot, voice, ai, agents, assistant
 Requires at least: 6.4
 Tested up to: 6.9
 Requires PHP: 8.1
-Stable tag: 0.3.16-beta.3
+Stable tag: 0.3.16
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -75,15 +75,10 @@ Personal agents find the new endpoint through /.well-known/poppy.json on their n
 
 == Changelog ==
 
-= 0.3.16-beta.3 =
-* Restore WooCommerce add-to-cart buttons, the in-call layout and microphone mute controls.
-* Test current voice sessions and the Deepgram configuration override in WordPress Playground.
-
-= 0.3.16-beta.2 =
-* Separate follow-up from visitor data, add links for each request, and configure the visitor notice and optional resolved-request cleanup.
-
-= 0.3.16-beta.1 =
-* Review saved chat forms and leads under Settings → Doorman.ai → Open inbox. Filter by email status, mark requests resolved and reopen them locally. Existing records start open. Status updates do not send email.
+= 0.3.16 =
+* Open the Inbox under Settings → Doorman.ai to review saved chat forms and leads. Filter by email status, mark requests resolved and reopen them. Existing records start open. Status changes do not send email.
+* Follow links between a request and its record in Data & privacy. Manage exports, deletion, the visitor notice and optional cleanup of resolved requests there. Cleanup is off by default.
+* Restore WooCommerce add-to-cart buttons, the in-call layout and microphone mute controls. Keep the shared widget compatible with hosted Vapi calls. The WordPress provider choices stay the same.
 
 = 0.3.15 =
 * Chat provider can be Anthropic Claude (Claude Haiku 5.5 by default, also Sonnet 5.5 and Opus 5.5), through Anthropic's Messages API, or Meta Muse (muse-spark-1.3 by default) at Meta's Model API. Voice for both uses a separate provider with its own key.

@@ -7,7 +7,7 @@ import { runInNewContext } from 'node:vm';
 const source = readFileSync( new URL( '../assets/widget.js', import.meta.url ), 'utf8' );
 const rest = 'https://shop.example/wp-json/doorman-ai/v1/';
 
-async function setup( session ) {
+async function setup( session, queued = [] ) {
 	let widget, mic, interval;
 	const sent = [], lines = [], played = [], events = [], classes = new Set();
 	const track = { enabled: true, stop() { this.stopped = true; } };
@@ -29,7 +29,7 @@ async function setup( session ) {
 		},
 		AudioWorkletNode: class { constructor() { mic = this.port = {}; } },
 		WebSocket: class {
-			constructor( url, protocols ) { this.protocols = Array.from( protocols ); this.readyState = 1; }
+			constructor( url, protocols = [] ) { this.protocols = Array.from( protocols ); this.readyState = 1; }
 			send( value ) { sent.push( typeof value === 'string' ? JSON.parse( value ) : value ); }
 			close() { this.readyState = 3; }
 		},
@@ -57,6 +57,7 @@ async function setup( session ) {
 	await widget.startCall();
 	const call = widget.call;
 	assert.ok( call?.ws, 'session connected' );
+	call.queued.push( ...queued );
 	call.ws.onopen();
 	const emit = ( data ) => call.ws.onmessage( { data: data instanceof ArrayBuffer ? data : JSON.stringify( data ) } );
 	const speak = ( data ) => mic.onmessage( { data } );
@@ -65,6 +66,30 @@ async function setup( session ) {
 
 const pcm = new Uint8Array( [ 1, 2 ] ).buffer;
 const deepgram = { provider: 'deepgram', token: 'jwt', url: 'wss://shop.example', settings: { type: 'Settings' } };
+
+test( 'Vapi keeps pending calls open, suppresses queued echoes and respects mute and hangup', async () => {
+	const vapi = { provider: 'vapi', sample_rate: 24000, url: 'wss://test.vapi.ai/session', max_seconds: 120 };
+	const { widget, call, sent, emit, speak, track, classes, lines } = await setup( vapi, [ 'One', 'Two' ] );
+	assert.deepEqual( sent.splice( 0 ).map( turn => turn.message.content ), [ 'One', 'Two' ] );
+	for ( const transcript of [ 'One', ' Two ', 'Three' ] ) {
+		emit( { type: 'transcript', role: 'user', transcriptType: 'final', transcript } );
+	}
+	assert.deepEqual( lines.slice( 1 ).map( line => line.textContent ), [ 'One', 'Two', 'Three' ] );
+	emit( { type: 'hang' } );
+	assert.equal( widget.call, call );
+	widget.toggleMute();
+	assert.equal( track.enabled, false );
+	speak( pcm );
+	assert.deepEqual( sent, [] );
+	widget.toggleMute();
+	speak( pcm );
+	assert.equal( sent.shift(), pcm );
+	emit( { type: 'status-update', status: 'ended' } );
+	assert.deepEqual( sent, [ { type: 'end-call' } ] );
+	assert.equal( widget.call, null );
+	assert.equal( classes.has( 'in-call' ), false );
+	assert.ok( track.stopped );
+} );
 
 test( 'Deepgram negotiates protocols, gates raw audio, mutes and keeps silent sessions alive', async () => {
 	const custom = await setup( { ...deepgram, protocols: [ 'bearer', 'from-server' ] } );
