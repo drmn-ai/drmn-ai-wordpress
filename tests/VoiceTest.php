@@ -215,3 +215,45 @@ check( '{}' === json_encode( $gemini['setup']['inputAudioTranscription'] ) && '{
 check( 'Be brief.' === $gemini['session']['instructions'] && 'search_site' === $gemini['session']['tools'][0]['name'], 'the instructions and tools go to the widget, which declares them' );
 $xai_elsewhere = Voice::clientConfig( array( 'provider' => 'xai', 'token' => 't', 'chat_host' => 'api.openai.com', 'voice_model' => 'grok-voice-latest' ) );
 check( 'wss://api.x.ai/v1/realtime?model=grok-voice-latest' === $xai_elsewhere['url'], 'xAI voice always connects to xAI' );
+
+// Vapi: a call composed per visit, on the site's own private key.
+$vapi_key  = 'fixture-vapi-private';
+$vapi_url  = 'wss://api.vapi.ai/abc/transport';
+$vapi_ok   = array( 'status' => 201, 'body' => json_encode( array( 'transport' => array( 'provider' => 'vapi.websocket', 'websocketCallUrl' => $vapi_url ) ) ) );
+$vapi_args = array( 'api_key' => $vapi_key, 'voice_model' => 'claude-haiku-5-5', 'voice_name' => 'Kai', 'instructions' => 'Open on Saturdays.', 'greeting' => '  Hello there  ', 'max_seconds' => 120 );
+check( Voice::PROVIDER_VAPI === Voice::provider( 'Vapi' ), 'vapi is recognized in any case' );
+check( 'api.vapi.ai' === Voice::HOSTS['vapi'], 'Vapi answers on its own host' );
+check( '' === Voice::realtimeKey( 'vapi', 'api.x.ai', 'chat-key', '' ) && ! Voice::ready( 'vapi', true, 'chat-key', 'api.x.ai', 'dg-key', '' ), 'Vapi voice is not ready on the chat or Deepgram key' );
+check( Voice::ready( 'vapi', true, '', 'api.openai.com', '', $vapi_key ), 'Vapi voice is ready with its own key while chat uses another provider' );
+check( 'DOORMAN_AI_VAPI_API_KEY' === Voice::VAPI_KEY_CONSTANT, 'the Vapi wp-config.php constant has the documented name' );
+check( 'gpt-4.1-mini' === Voice::DEFAULT_VAPI_MODEL && 'Clara' === Voice::DEFAULT_VAPI_VOICE && 7 === count( Voice::VAPI_MODELS ) && 12 === count( Voice::VAPI_VOICES ), 'Vapi offers seven models and twelve voices, with defaults' );
+
+$vapi = Voice::vapiRequest( $vapi_args );
+check( 'https://api.vapi.ai/call' === $vapi['url'] && 'Bearer ' . $vapi_key === $vapi['headers']['Authorization'], 'the Vapi key is a bearer header on the call request' );
+check( ! str_contains( (string) json_encode( $vapi['body'] ), $vapi_key ), 'the Vapi key is not in the call body' );
+check( 'anthropic' === $vapi['body']['assistant']['model']['provider'] && 'claude-haiku-5-5' === $vapi['body']['assistant']['model']['model'], 'the model is sent with the provider that serves it' );
+check( 'Kai' === $vapi['body']['assistant']['voice']['voiceId'] && 'Hello there' === $vapi['body']['assistant']['firstMessage'] && 120 === $vapi['body']['assistant']['maxDurationSeconds'], 'the voice, trimmed greeting and duration are sent' );
+check( array( 'format' => 'pcm_s16le', 'container' => 'raw', 'sampleRate' => 24000 ) === $vapi['body']['transport']['audioFormat'], 'the call asks for raw 24 kHz audio over a web socket' );
+$vapi_plan = $vapi['body']['assistant']['artifactPlan'];
+check( false === $vapi_plan['recordingEnabled'] && false === $vapi_plan['loggingEnabled'] && false === $vapi_plan['transcriptPlan']['enabled'], 'recording, logging and transcripts are off' );
+$vapi_content = $vapi['body']['assistant']['model']['messages'][0]['content'];
+check( str_contains( $vapi_content, 'Open on Saturdays.' ) && str_contains( $vapi_content, 'No live search or actions are available' ), 'the call carries the site instructions and the no-actions note' );
+check( ! isset( $vapi['body']['assistant']['model']['tools'] ) && ! isset( $vapi['body']['assistantId'] ), 'the call has no tools and no saved assistant' );
+check( 43200 === Voice::vapiRequest( array( 'max_seconds' => 999999 ) + $vapi_args )['body']['assistant']['maxDurationSeconds'], 'a call is capped at twelve hours' );
+check( 'Hello! How can I help?' === Voice::vapiRequest( array( 'greeting' => '' ) + $vapi_args )['body']['assistant']['firstMessage'], 'an empty greeting gets a default' );
+check( 500 === mb_strlen( Voice::vapiRequest( array( 'greeting' => str_repeat( 'a', 900 ) ) + $vapi_args )['body']['assistant']['firstMessage'] ), 'the greeting is cut to 500 characters' );
+check( null === Voice::vapiRequest( array( 'voice_model' => 'unknown' ) + $vapi_args ) && null === Voice::vapiRequest( array( 'voice_name' => 'rex' ) + $vapi_args ), 'an unknown model or voice sends nothing' );
+check( null === Voice::vapiRequest( array( 'api_key' => ' ' ) + $vapi_args ) && null === Voice::vapiRequest( array( 'max_seconds' => 9 ) + $vapi_args ), 'a missing key or a call under ten seconds sends nothing' );
+
+check( $vapi_url === Voice::vapiUrl( $vapi_ok, $vapi_key ), 'a created call gives its web socket address' );
+check( $vapi_url === Voice::vapiUrl( array( 'status' => 200 ) + $vapi_ok, $vapi_key ), 'a 200 answer counts too' );
+foreach ( array( 'https://api.vapi.ai/a', 'wss://api.vapi.ai.other.test/a', 'wss://api.vapi.ai@other.test/a', 'wss://api.vapi.ai/', 'wss://api.vapi.ai/' . $vapi_key ) as $vapi_bad ) {
+	$vapi_answer = array( 'status' => 201, 'body' => json_encode( array( 'transport' => array( 'provider' => 'vapi.websocket', 'websocketCallUrl' => $vapi_bad ) ) ) );
+	check( null === Voice::vapiUrl( $vapi_answer, $vapi_key ), 'the address ' . $vapi_bad . ' is refused' );
+}
+check( null === Voice::vapiUrl( array( 'status' => 403 ) + $vapi_ok, $vapi_key ), 'a refused call has no address' );
+check( null === Voice::vapiUrl( array( 'status' => 201, 'body' => '{"transport":{"provider":"twilio"}}' ), $vapi_key ), 'a call that is not a web socket call is refused' );
+check( null === Voice::vapiUrl( array( 'status' => 201, 'body' => 'not-json' ), $vapi_key ) && null === Voice::vapiUrl( null, $vapi_key ), 'an unreadable or missing answer is refused' );
+
+$vapi_config = Voice::clientConfig( array( 'provider' => 'vapi', 'token' => $vapi_url, 'max_minutes' => 2 ) );
+check( array( 'provider' => 'vapi', 'url' => $vapi_url, 'max_seconds' => 120, 'sample_rate' => 24000 ) === $vapi_config, 'the widget gets the call address, length and sample rate only' );
