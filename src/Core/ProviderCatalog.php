@@ -6,7 +6,7 @@
  * and the Custom escape hatch stay in one place. A saved value that is not in the
  * list is kept: the screen selects Custom and shows the saved text.
  *
- * Chat presets follow the xAI, OpenAI, Meta and Gemini model pages. Gemini
+ * Chat presets follow the xAI, OpenAI, Anthropic, Meta and Gemini model pages. Gemini
  * chat uses Google's OpenAI-compatible address. OpenAI and Gemini voice models and voices follow
  * the Realtime client secret reference and the Live API and speech generation pages. Deepgram think models are the managed
  * ids published at https://agent.deepgram.com/v1/agent/settings/think/models . Speech
@@ -87,12 +87,14 @@ final class ProviderCatalog {
 
 	public const CHAT_XAI    = 'xai';
 	public const CHAT_OPENAI = 'openai';
+	public const CHAT_ANTHROPIC = 'anthropic';
 	public const CHAT_META = 'meta';
 	public const CHAT_GEMINI = 'gemini';
 	public const CHAT_CUSTOM = 'custom';
 
 	public const XAI_BASE    = 'https://api.x.ai/v1';
 	public const OPENAI_BASE = 'https://api.openai.com/v1';
+	public const ANTHROPIC_BASE = 'https://api.anthropic.com/v1';
 	public const META_BASE = 'https://api.meta.ai/v1';
 	public const GEMINI_BASE = 'https://generativelanguage.googleapis.com/v1beta/openai';
 
@@ -164,6 +166,18 @@ final class ProviderCatalog {
 					'muse-ember-1.1'  => 'muse-ember-1.1 — lightweight',
 					'muse-ember-1.0'  => 'muse-ember-1.0',
 					'muse-wonder-1.0' => 'muse-wonder-1.0 — complex reasoning',
+				),
+			),
+			self::CHAT_ANTHROPIC => array(
+				'label'          => 'Anthropic Claude',
+				'base_url'       => self::ANTHROPIC_BASE,
+				'console'        => 'https://platform.claude.com/settings/keys',
+				'console_label'  => 'platform.claude.com',
+				'default_model'  => 'claude-haiku-5-5',
+				'models'         => array(
+					'claude-haiku-5-5'  => 'Claude Haiku 5.5 — default',
+					'claude-sonnet-5-5' => 'Claude Sonnet 5.5',
+					'claude-opus-5-5'   => 'Claude Opus 5.5',
 				),
 			),
 			self::CHAT_CUSTOM => array(

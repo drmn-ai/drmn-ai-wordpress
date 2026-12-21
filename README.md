@@ -15,7 +15,7 @@ The assistant runs inside WordPress. It does not ship with a customer hostname, 
 | HTTPS | Required for voice and for personal agents. Chat works without it. |
 | Permalinks | Any structure other than Plain, for personal agents |
 | Domain name | A real hostname, not a bare IP address, for personal agents |
-| AI provider | An API key for xAI, OpenAI, Google Gemini, Meta Muse, or another OpenAI-style chat completions API. Voice uses xAI by default, or OpenAI Realtime, Gemini Live, or Deepgram when that voice provider is selected. |
+| AI provider | An API key for xAI, OpenAI, Google Gemini, Meta Muse, Anthropic Claude, or another OpenAI-style chat completions API. Voice uses xAI by default, or OpenAI Realtime, Gemini Live, or Deepgram when that voice provider is selected. |
 | Database | The WordPress database user must be allowed to create and alter tables |
 | WooCommerce | Optional. Turns on read-only order lookup for a signed-in agent, and the deeper shop capability (guest order check, live price and stock, add to cart) |
 
@@ -66,16 +66,18 @@ define( 'DOORMAN_AI_DEEPGRAM_API_KEY', 'your-deepgram-key' );
 
 ### AI provider
 
+**Anthropic Claude** uses the [Messages API](https://platform.claude.com/docs/en/api/messages/create) with your Anthropic key. Choose Haiku 5.5 (preset), Sonnet 5.5 or Opus 5.5 in **Chat & Voice**. Enter a fresh key for the new provider or update the key in wp-config.php and confirm the host change. Anthropic processes chat, personal agent requests and any optional shopper tests using that provider. Choose OpenAI, Gemini or Deepgram with its own key for voice, or disable voice.
+
 **Meta Muse** uses [Meta Model API](https://dev.meta.ai/docs/models) at `https://api.meta.ai/v1` for chat and personal agents. Choose Spark 1.3 (the preset), Spark 1.2 or 1.1, Ember 1.1 or 1.0, or Wonder 1.0. These choices ship with the plugin. Enter a new key when changing providers. If you use wp-config.php, switch in this order so neither key reaches the other provider: remove the `DOORMAN_AI_API_KEY` line (and the older `OPEN_CONCIERGE_API_KEY` line, if there is one), choose the new provider and save (tick **Remove the saved key** if one is saved), check that the settings page now shows the new provider, then add the new key to wp-config.php. While no chat key is set, chat and the chat check send nothing. You can instead edit wp-config.php first and confirm the change on the next save, but until that save, chat, personal agents and the settings page's provider check still use the old address with the new key. Confirming clears any key saved on the settings screen, so keep a copy if you might switch back. Choose OpenAI, Gemini or Deepgram separately for voice, or leave voice off.
 
 These fields are on the **Chat & Voice** tab, under **Text Chat**. Turn off **Enable chat** to hide the rest of this section. The values stay saved.
 
 | Setting | Default | What it does |
 |---|---|---|
-| Chat provider | xAI when the address is `https://api.x.ai/v1` | `xAI (Grok)`, `OpenAI`, `Google Gemini`, `Meta Muse`, or `Custom OpenAI-compatible`. Choosing a preset fills the chat model and the API address with that provider's documented default. Gemini chat uses Google's OpenAI-compatible address, `https://generativelanguage.googleapis.com/v1beta/openai`. Custom opens **Advanced** so you can paste another address. A saved address that is not one of those presets opens as Custom. |
+| Chat provider | xAI when the address is `https://api.x.ai/v1` | `xAI (Grok)`, `OpenAI`, `Google Gemini`, `Meta Muse`, `Anthropic Claude`, or `Custom OpenAI-compatible`. Choosing a preset fills the chat model and the API address with that provider's documented default. Gemini chat uses Google's OpenAI-compatible address, `https://generativelanguage.googleapis.com/v1beta/openai`. Custom opens **Advanced** so you can paste another address. A saved address that is not one of those presets opens as Custom. |
 | API key | empty | The chat provider key. Stored in the database, or read from `DOORMAN_AI_API_KEY`. The field shows only the last four characters after it is saved. The link next to it opens the selected provider's console. With Voice provider set to xAI, this key also powers voice. |
 | Chat model | `grok-4.7` | A documented model for the selected provider, then any newer ones the provider lists (refreshed daily), or **Custom…** for any other id. xAI's default is `grok-4.7`. OpenAI's default is `gpt-6.2-sol` (also `gpt-6.3-astra`, `gpt-6-luna`, `gpt-5.5`, `gpt-5.4-mini`). Gemini's default is `gemini-3.8-flash` (also `gemini-3.5-flash-lite`, `gemini-4-argon`). A saved id that is not in the list is shown as Custom and is not rewritten. |
-| API address | `https://api.x.ai/v1` | Under **Advanced**. Filled in for xAI, OpenAI, Gemini and Meta Muse. Any other HTTPS address is an OpenAI-style `POST {address}/chat/completions` endpoint. xAI voice needs `https://api.x.ai/v1`. An empty address is saved as the xAI default. |
+| API address | `https://api.x.ai/v1` | Under **Advanced**. Filled in for xAI, OpenAI, Gemini, Meta Muse and Anthropic Claude. Any other HTTPS address is an OpenAI-style `POST {address}/chat/completions` endpoint. xAI voice needs `https://api.x.ai/v1`. An empty address is saved as the xAI default. |
 
 ### Assistant & Widget
 

@@ -198,3 +198,20 @@ $http = new FakeProvider( array( $ok( 'Sure.' ) ) );
 $brain( $http, array() )->reply( $heard, array( 'channel' => 'web' ) );
 $sent_messages = $http->sent[0]['messages'] ?? array();
 check( in_array( array( 'role' => 'user', 'content' => 'My order is 1001, a@b.example' ), $sent_messages, true ), 'the spoken line still reaches the model, as a plain user message' );
+
+// Claude: the fourth round keeps the tools switched off (its history holds tool calls), and each round
+// goes back with the turn Claude sent.
+$claude_turn = static function ( string $id ) use ( $tool_reply ): array {
+	$reply = $tool_reply( 'lookup_product', '{"query":"shirt"}', $id );
+	$body  = json_decode( $reply['body'], true );
+	$body['choices'][0]['message']['anthropic_content'] = '[{"type":"tool_use","id":"' . $id . '","name":"lookup_product","input":{"query":"shirt"}}]';
+	return array( 'status' => 200, 'body' => (string) json_encode( $body ) );
+};
+$http  = new FakeProvider( array( $claude_turn( 'c1' ), $claude_turn( 'c2' ), $claude_turn( 'c3' ), $claude_turn( 'c4' ), $ok( 'The shirt is 20.' ) ) );
+$reply = $brain( $http, array( 'capability_tools' => static fn(): array => $tools, 'base_url' => 'https://api.anthropic.com/v1', 'model' => 'claude-haiku-5-5' ) )->reply( $ask, array() );
+check( 'The shirt is 20.' === $reply && 5 === count( $http->sent ), 'Claude answers after three tool rounds' );
+check( isset( $http->sent[4]['tools'] ) && 'none' === ( $http->sent[4]['tool_choice'] ?? '' ) && ! isset( $http->sent[3]['tool_choice'] ), 'Claude\'s last round keeps its tools, switched off' );
+check( str_contains( (string) ( $http->sent[1]['messages'][2]['anthropic_content'] ?? '' ), '"id":"c1"' ), 'Claude\'s turn goes back as it was sent' );
+$http  = new FakeProvider( array( $tool_reply( 'lookup_product', '{}', 'x1' ), $tool_reply( 'lookup_product', '{}', 'x2' ), $tool_reply( 'lookup_product', '{}', 'x3' ), $tool_reply( 'lookup_product', '{}', 'x4' ), $ok( 'Done.' ) ) );
+$brain( $http, array( 'capability_tools' => static fn(): array => $tools ) )->reply( $ask, array() );
+check( ! isset( $http->sent[4]['tools'] ) && ! isset( $http->sent[4]['tool_choice'] ), 'other providers still get the last round without tools' );
