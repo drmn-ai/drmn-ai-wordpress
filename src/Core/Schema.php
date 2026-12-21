@@ -21,7 +21,7 @@ final class Schema {
 		'codes'         => array( 'ckey', 'kind', 'user_key', 'client_id', 'client_name', 'scopes', 'granted', 'account', 'redirect_uri', 'challenge', 'status', 'grant_id', 'polled_at', 'poll_interval', 'expires', 'created_at' ),
 		'tokens'        => array( 'thash', 'grant_id', 'scopes', 'expires' ),
 		'bindings'      => array( 'conversation_id', 'account', 'scopes', 'created_at' ),
-		'leads'         => array( 'id', 'name', 'email', 'summary', 'page', 'channel', 'mailed', 'created_at' ),
+		'leads'         => array( 'id', 'name', 'email', 'summary', 'page', 'channel', 'mailed', 'created_at', 'resolved_at', 'inbox_version' ),
 	);
 
 	/**
@@ -176,6 +176,8 @@ final class Schema {
 				page VARCHAR(500) NOT NULL DEFAULT '',
 				channel VARCHAR(16) NOT NULL DEFAULT 'web',
 				mailed TINYINT NOT NULL DEFAULT 0,
+				resolved_at BIGINT NOT NULL DEFAULT 0,
+				inbox_version BIGINT NOT NULL DEFAULT 0,
 				created_at BIGINT NOT NULL,
 				PRIMARY KEY (id),
 				KEY created_at (created_at)

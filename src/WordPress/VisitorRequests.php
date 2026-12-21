@@ -40,6 +40,8 @@ final class VisitorRequests {
 		$request['at']     = gmdate( 'c' );
 		$request['mailed'] = $this->mail( $request ) ? '1' : '0';
 
+		// Even two identical submissions in the same second need distinct row tokens.
+		$request['inbox_id'] = wp_generate_uuid4();
 		$kept = false;
 		for ( $attempt = 0; $attempt < 3 && ! $kept; ++$attempt ) {
 			$all  = $this->recent();
@@ -74,6 +76,23 @@ final class VisitorRequests {
 	/** A row cannot silently change identity when a new request arrives. */
 	public static function token( array $row ): string {
 		return wp_hash( get_current_blog_id() . '|' . maybe_serialize( $row ) );
+	}
+
+	/** The token covers the whole row, including the latest status revision. */
+	public function setResolved( string $token, bool $resolve ): bool {
+		$rows = $this->recent();
+		foreach ( $rows as $index => $row ) {
+			if ( hash_equals( self::token( $row ), $token ) ) {
+				if ( $resolve === ! empty( $row['resolved_at'] ) ) {
+					return false;
+				}
+				$next = $rows;
+				$next[ $index ]['resolved_at']   = $resolve ? (string) time() : '0';
+				$next[ $index ]['inbox_version'] = (string) ( 1 + (int) ( $row['inbox_version'] ?? 0 ) );
+				return $this->replace( $rows, $next );
+			}
+		}
+		return false;
 	}
 
 	public function record( string $token, bool $remove ): ?array {

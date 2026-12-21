@@ -31,6 +31,7 @@ final class Admin {
 
 	public function register(): void {
 		( new Shopper( $this->plugin ) )->register();
+		add_action( 'admin_post_doorman_inbox_status', array( new Inbox( $this->plugin ), 'handle' ) );
 		add_action( 'admin_post_doorman_request_record', array( $this, 'requestRecord' ) );
 		add_action( 'admin_menu', array( $this, 'menu' ) );
 		add_action( 'admin_init', array( $this, 'init' ) );
@@ -1015,12 +1016,19 @@ JS;
 		if ( ! current_user_can( 'manage_options' ) ) {
 			return;
 		}
+		$inbox = new Inbox( $this->plugin );
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only view selection.
+		if ( 'inbox' === ( $_GET['view'] ?? '' ) ) {
+			$inbox->page();
+			return;
+		}
 		$this->plugin->lists()->maybeRefreshSoon();
 		?>
 		<div class="wrap doorman-ai-settings">
 			<h1>Doorman.ai</h1>
 			<p><?php esc_html_e( 'A chat and voice assistant for your visitors, and a Personal Agent Protocol endpoint for their AI agents.', 'doorman-ai' ); ?></p>
 
+			<?php $inbox->summary(); ?>
 			<h2><?php esc_html_e( 'Status', 'doorman-ai' ); ?></h2>
 			<table class="widefat striped" style="max-width:900px">
 				<tbody>

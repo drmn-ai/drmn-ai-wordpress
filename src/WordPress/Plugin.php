@@ -50,7 +50,8 @@ final class Plugin {
 	// 2: repairs tables that a concurrent move from Open Concierge dropped or left in an old layout (0.2.1).
 	// 4: sign-in tables for Personal Agents (0.3.0).
 	// 5: leads table for the lead capture capability.
-	private const DB_VERSION = '5';
+	// 6: local inbox status on leads.
+	private const DB_VERSION = '6';
 	private const REPAIR_WAIT = 'doorman_ai_repair_wait';
 
 	private static ?Plugin $instance = null;

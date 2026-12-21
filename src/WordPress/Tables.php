@@ -46,6 +46,21 @@ final class Tables {
 		$prefix = $wpdb->prefix . 'doormanai_';
 		$notes  = array();
 		$before = self::problems();
+		// Version 6 adds follow-up state to existing leads. Never set an intact
+		// customer table aside just because ALTER failed or a previous attempt stopped.
+		if ( isset( $before['leads'] ) ) {
+			foreach ( array( 'resolved_at', 'inbox_version' ) as $field ) {
+				if ( in_array( $field, $before['leads'], true ) ) {
+					// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery, WordPress.DB.DirectDatabaseQuery.SchemaChange
+					$wpdb->query( "ALTER TABLE `{$prefix}leads` ADD COLUMN `{$field}` BIGINT NOT NULL DEFAULT 0" );
+				}
+			}
+			$before = self::problems();
+			if ( array_intersect( array( 'resolved_at', 'inbox_version' ), $before['leads'] ?? array() ) ) {
+				update_option( self::ERROR_OPTION, array( 'time' => time(), 'error' => 'Could not add inbox columns to leads.' ), false );
+				return false;
+			}
+		}
 		foreach ( $before as $table => $missing ) {
 			if ( null === $missing ) {
 				continue; // Created below.

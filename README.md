@@ -41,6 +41,12 @@ Choose one of four profiles, edit the goal and start a visit. Use fictional data
 
 WordPress keeps the current visit in an administrator-specific transient for up to 15 minutes. Save the report, clear the visit or replace it with another. The credential is stored as a site option. Protect the database and backups. The optional profile service receives a random credential and routine network metadata. It stores a connection fingerprint, numeric GitHub ID, creation time and confirmation status. No customer messages, AI keys, settings, test goals, transcripts or reports go to the profile library.
 
+## Visitor inbox
+
+Open **Settings → Doorman.ai → Open inbox** to review the latest 50 visitor forms together with retained chat and voice leads. Existing items start open. **No email** shows open requests without a successful WordPress email handoff. Check connected forms and webhooks separately. Expand a request to read the details. Reply directly, then choose **Mark resolved**. Reopen it from **Resolved** if more work is needed.
+
+The inbox is local. Status changes do not send messages, change retention, or require a drmn.ai account. Export and deletion controls remain on the settings page.
+
 ## Visitor data
 
 Website chat goes through WordPress to your configured provider. The browser can restore recent messages for 30 minutes in the same tab. There is no default permanent website chat archive. Voice uses the configured voice service. Personal agent history is stored in the WordPress database. Daily upkeep closes conversations after one idle day and removes closed ones after 90 days.
