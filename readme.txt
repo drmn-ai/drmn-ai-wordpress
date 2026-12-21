@@ -4,7 +4,7 @@ Tags: chatbot, voice, ai, agents, assistant
 Requires at least: 6.4
 Tested up to: 6.9
 Requires PHP: 8.1
-Stable tag: 0.3.14
+Stable tag: 0.3.15
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -75,7 +75,12 @@ Personal agents find the new endpoint through /.well-known/poppy.json on their n
 
 == Changelog ==
 
-= Unreleased =
+= 0.3.15 =
+* Chat provider can be Anthropic Claude (Claude Haiku 5.5 by default, also Sonnet 5.5 and Opus 5.5), through Anthropic's Messages API, or Meta Muse (muse-spark-1.3 by default) at Meta's Model API. Voice for both uses a separate provider with its own key.
+* Changing the chat provider to a different address needs a new API key, or, with a key in wp-config.php, a confirmation, so a saved key never goes to another provider.
+* Links in the site's menus that lead to other websites are offered in the chat as cards that open in a new tab. The site's own pages open in the same tab and the conversation carries on.
+* Model and voice lists refresh from the providers once a day, and the settings can play a sample of each voice.
+* An invite bubble can appear next to the chat button.
 * Optional Mystery shopper with four profiles, a test exchange and suggested improvements. A free drmn.ai account is required only for this feature.
 * Export or delete a team request locally without an account.
 * Chat provider can be Google Gemini (gemini-3.8-flash by default, also gemini-3.5-flash-lite and gemini-4-argon), through Google's OpenAI-compatible address. OpenAI's default chat model is now gpt-6.2-sol, with gpt-6.3-astra, gpt-6-luna, gpt-5.5 and gpt-5.4-mini also listed. GPT-5, GPT-6 and Gemini 3 and later reason at low effort, like Grok.
