@@ -85,7 +85,7 @@ defined( 'ABSPATH' ) || exit;
 				<?php endforeach; ?>
 			</select>
 		</label>
-		<p><?php esc_html_e( 'Daily cleanup permanently removes existing and future requests based on the date resolved. Reopening stops the countdown. Only the latest 50 chat forms are retained regardless of status. Inactive agent conversations close after a day and are removed after 90 days.', 'doorman-ai' ); ?></p>
+		<p><?php esc_html_e( 'Daily cleanup permanently removes existing and future requests based on the date resolved, even if email delivery failed. Export any records you need first. Reopening stops the countdown. Only the latest 50 chat forms are retained regardless of status. Inactive agent conversations close after a day and are removed after 90 days.', 'doorman-ai' ); ?></p>
 		<h2><?php esc_html_e( 'AI providers', 'doorman-ai' ); ?></h2>
 		<p><strong><?php echo esc_html( $chat ); ?></strong> · <?php esc_html_e( 'Chat and agents send messages, instructions and relevant site content to the configured provider.', 'doorman-ai' ); ?></p>
 		<p><strong><?php echo esc_html( $voice ); ?></strong> · <?php esc_html_e( 'Voice calls share audio, transcripts and site context with the voice provider. Providers may keep their own copies.', 'doorman-ai' ); ?></p>

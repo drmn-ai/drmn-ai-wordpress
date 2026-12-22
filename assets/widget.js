@@ -198,10 +198,17 @@ form svg { width: 18px; height: 18px; }
 					this.agree = button;
 					form.inert = true;
 					button.addEventListener( 'click', () => {
+						this.noticeAck = cfg.noticeVersion;
 						this.agree = null;
 						form.inert = false;
 						notice.remove();
 						( this.input || this.talk ).focus();
+						// A call that was on before this page waits for an explicit tap, never starts by itself here.
+						const resume = this.pendingResume;
+						this.pendingResume = null;
+						if ( resume && ! this.call ) {
+							this.offerResume( resume.recap, resume.muted );
+						}
 					} );
 					notice.appendChild( button );
 				}
@@ -293,7 +300,7 @@ form svg { width: 18px; height: 18px; }
 				this.opening = null;
 				const back = this.restore();
 				if ( back && back.call && cfg.voice && ! this.call ) {
-					this.resumeCall( back.call );
+					this.resumeCall( back.call, back.muted );
 				}
 			} );
 			const arrival = fromHash( location.hash );
@@ -301,7 +308,7 @@ form svg { width: 18px; height: 18px; }
 				toggle( true );
 			}
 			if ( kept && kept.call && cfg.voice ) {
-				this.resumeCall( kept.call );
+				this.resumeCall( kept.call, kept.muted );
 			}
 			if ( null !== arrival ) {
 				toggle( true );
@@ -347,6 +354,13 @@ form svg { width: 18px; height: 18px; }
 		ask( question ) {
 			const text = ( question || '' ).trim().slice( 0, 500 );
 			if ( ! text || ! this.input || this.busy ) {
+				return;
+			}
+			if ( this.agree ) {
+				// Not asked yet: the same link works once the visitor agrees, or Send does, since the question
+				// waits in the box. Agreeing never sends it by itself.
+				this.input.value = text;
+				this.agree.focus();
 				return;
 			}
 			this.asked = this.asked || new Set();
@@ -521,8 +535,9 @@ form svg { width: 18px; height: 18px; }
 
 		// ------------------------------------------------------------ voice
 
-		async startCall( recap ) {
+		async startCall( recap, muted ) {
 			if ( this.agree ) { this.agree.focus(); return; }
+			if ( this.resumeRow ) { this.resumeRow.remove(); this.resumeRow = null; }
 			const call = ( this.call = { nodes: [], playing: [], playAt: 0, provider: 'xai', pending: [], queued: [], cancelled: {} } );
 			call.recap = Array.isArray( recap ) ? recap : null;
 			setComposerCall( this.form, true );
@@ -545,8 +560,12 @@ form svg { width: 18px; height: 18px; }
 				return;
 			}
 			this.mute.hidden = false;
+			// A call muted on the last page stays muted here: no audio until the visitor unmutes.
+			if ( muted === true ) {
+				this.setMuted( call, true );
+			}
 			try {
-				const res = await fetch( cfg.rest + 'voice/session', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' } );
+				const res = await fetch( cfg.rest + 'voice/session', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify( { notice_ack: this.noticeAck } ) } );
 				const data = await res.json();
 				if ( res.ok && data && data.provider === 'vapi' ) {
 					// The server has already created this call, so a visitor who leaves from here on still hangs it up.
@@ -1023,7 +1042,11 @@ form svg { width: 18px; height: 18px; }
 			if ( ! call || ! call.stream ) {
 				return;
 			}
-			call.muted = ! call.muted;
+			this.setMuted( call, ! call.muted );
+		}
+
+		setMuted( call, muted ) {
+			call.muted = muted;
 			// Disable the WebRTC track too. Drop buffered speech if setup is still pending.
 			call.stream.getAudioTracks().forEach( ( track ) => { track.enabled = ! call.muted; } );
 			if ( call.muted ) {
@@ -1308,6 +1331,7 @@ form svg { width: 18px; height: 18px; }
 		/** The chat request, with the page's targets so the reply can show one of them. */
 		chatBody( messages ) {
 			const body = { messages: messages, conversation: this.chatId, page: location.href };
+			if ( this.noticeAck ) { body.notice_ack = this.noticeAck; }
 			const list = pageActions( document, location );
 			this.chatTargets = new Map( list.map( ( a ) => [ a.id, a ] ) );
 			if ( list.length ) {
@@ -1501,6 +1525,7 @@ form svg { width: 18px; height: 18px; }
 				open: this.wrap.classList.contains( 'open' ),
 				// Only a call whose provider is known can be resumed, and never a Vapi call, which starts fresh.
 				call: !! this.call && this.call.resolved === true && this.call.provider !== 'vapi',
+				muted: !! this.call && this.call.muted === true,
 			};
 			try {
 				sessionStorage.setItem( KEEP_KEY, JSON.stringify( state ) );
@@ -1527,6 +1552,8 @@ form svg { width: 18px; height: 18px; }
 				return null;
 			}
 			this.keptAt = state.at;
+			this.pendingResume = null;
+			this.resumeRow = null;
 			this.log.replaceChildren();
 			state.lines.slice( -KEEP_LINES ).forEach( ( line ) => {
 				if ( ! line || typeof line !== 'object' ) {
@@ -1550,15 +1577,20 @@ form svg { width: 18px; height: 18px; }
 			if ( typeof state.id === 'string' && /^[0-9a-f-]{16,64}$/i.test( state.id ) ) {
 				this.chatId = state.id;
 			}
-			return { open: state.open === true, call: state.call === true ? recapOf( state.lines ) : null };
+			return { open: state.open === true, call: state.call === true ? recapOf( state.lines ) : null, muted: state.muted === true };
 		}
 
 		/**
 		 * The visitor was on a call when the page changed. Picks it up again right away when the browser lets this
 		 * page play sound. Otherwise it waits for one tap, which browsers require before a page may play sound.
 		 */
-		resumeCall( recap ) {
-			if ( this.agree ) { this.agree.focus(); return; }
+		resumeCall( recap, muted ) {
+			if ( this.agree ) {
+				// Keep the call for the agreement callback, which offers "Continue the call".
+				this.pendingResume = { recap, muted: muted === true };
+				this.agree.focus();
+				return;
+			}
 			let allowed = false;
 			try {
 				const probe = new AudioContext();
@@ -1566,19 +1598,25 @@ form svg { width: 18px; height: 18px; }
 				probe.close();
 			} catch ( err ) {}
 			if ( allowed ) {
-				this.startCall( recap );
+				this.startCall( recap, muted );
 				return;
 			}
+			this.offerResume( recap, muted );
+		}
+
+		/** Shows "Continue the call", which starts the call again on a tap, still muted if it was. */
+		offerResume( recap, muted ) {
+			if ( this.resumeRow ) { this.resumeRow.remove(); }
 			const row = document.createElement( 'div' );
+			this.resumeRow = row;
 			row.className = 'actions';
 			const button = document.createElement( 'button' );
 			button.type = 'button';
 			button.className = 'resume';
 			button.textContent = t.resume || 'Continue the call';
 			button.addEventListener( 'click', () => {
-				row.remove();
-				if ( ! this.call ) {
-					this.startCall( recap );
+				if ( ! this.call && this.resumeRow === row ) {
+					this.startCall( recap, muted );
 				}
 			} );
 			row.appendChild( button );

@@ -264,6 +264,9 @@ final class Rest {
 		if ( ! $this->sameSite( $request ) ) {
 			return $this->fail( 403, 'This endpoint is for this website\'s own widget.' );
 		}
+		if ( ! Privacy::acknowledged( $request ) ) {
+			return $this->fail( 409, __( 'Reload this page and agree to the current visitor notice before continuing.', 'doorman-ai' ) );
+		}
 		if ( ! $this->plugin->limits()->allow( 'chat_' . Limits::visitor(), 20, 5 * MINUTE_IN_SECONDS ) ) {
 			return $this->fail( 429, __( 'You\'re sending messages quickly. Please wait a few minutes.', 'doorman-ai' ) );
 		}
@@ -444,6 +447,9 @@ final class Rest {
 		}
 		if ( ! $this->sameSite( $request ) ) {
 			return $this->fail( 403, 'This endpoint is for this website\'s own widget.' );
+		}
+		if ( ! Privacy::acknowledged( $request ) ) {
+			return $this->fail( 409, __( 'Reload this page and agree to the current visitor notice before continuing.', 'doorman-ai' ) );
 		}
 		$limits = $this->plugin->limits();
 		if ( ! $limits->allow( 'voice_' . Limits::visitor(), 4, 10 * MINUTE_IN_SECONDS )

@@ -41,6 +41,7 @@ final class Widget {
 		$config = array(
 					'privacyNotice' => $privacy['notice'],
 					'requireAck'    => $privacy['agree'],
+					'noticeVersion' => Privacy::noticeVersion( $privacy ),
 					'rest'     => esc_url_raw( rest_url( Plugin::NAMESPACE . '/' ) ),
 					'worklet'  => $base . 'mic-worklet.js?ver=' . DOORMAN_AI_VERSION,
 					'chat'     => $chat,

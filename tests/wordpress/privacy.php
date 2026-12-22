@@ -66,6 +66,24 @@ check_privacy( 'denied' === $submit( 'settings', $save ), 'agreement needs notic
 check_privacy( 'denied' === $submit( 'settings', array( 'days' => '-1', 'notice' => 'abc' ) + $save ), 'bad duration' );
 check_privacy( 'ok' === $submit( 'settings', $save + array( 'notice' => 'Example notice' ) ), 'save privacy' );
 check_privacy( Privacy::settings()['agree'] && 'Example notice' === Privacy::settings()['notice'], 'saved' );
+$rest = new \DoormanAi\WordPress\Rest( $plugin );
+$request = static function ( array $body ): WP_REST_Request {
+	$r = new WP_REST_Request( 'POST' );
+	$r->set_header( 'Content-Type', 'application/json' );
+	$r->set_body( wp_json_encode( $body ) );
+	return $r;
+};
+add_filter( 'doorman_ai_voice_ready', '__return_true' );
+$version = Privacy::noticeVersion( Privacy::settings() );
+foreach ( array( array(), array( 'notice_ack' => true ), array( 'notice_ack' => 'stale' ) ) as $body ) {
+	check_privacy( 409 === $rest->chat( $request( $body ) )->get_status(), 'chat needs current agreement' );
+	check_privacy( 409 === $rest->voiceSession( $request( $body ) )->get_status(), 'voice needs current agreement' );
+}
+// With agreement, normal empty-message validation runs without contacting a provider.
+check_privacy( 400 === $rest->chat( $request( array( 'notice_ack' => $version ) ) )->get_status(), 'accepted current notice' );
+check_privacy( 'ok' === $submit( 'settings', $save + array( 'notice' => 'Updated notice' ) ), 'update notice' );
+check_privacy( 409 === $rest->voiceSession( $request( array( 'notice_ack' => $version ) ) )->get_status(), 'reject outdated notice' );
+remove_filter( 'doorman_ai_voice_ready', '__return_true' );
 $privacy->tidy();
 check_privacy( array( 'open' => 2, 'unsent' => 2, 'resolved' => 1 ) === $inbox->counts(), 'expires only old resolved form and lead' );
 $_POST = $_REQUEST = array( '_wpnonce' => wp_create_nonce( 'doorman_privacy_' . get_current_blog_id() . '_search' ), 'find' => 'JANE@example.test' );

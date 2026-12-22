@@ -43,6 +43,10 @@ WordPress keeps the current visit in an administrator-specific transient for up 
 
 ## Visitor inbox
 
+If you require agreement in **Data & privacy**, the chat and voice-session endpoints check the current visitor notice on each new request. A page with an old notice receives HTTP 409 and must reload. Clear site and CDN page caches after changing the notice or upgrading the plugin. Agreement is per widget and creates no saved consent record. Calls already connected continue until they end.
+
+Older plugin versions cannot enforce this setting. If you must downgrade, disable chat and voice before the downgrade and verify they remain disabled until you restore a compatible version.
+
 Open **Settings → Doorman.ai → Open inbox** to review the latest 50 visitor forms together with retained chat and voice leads. Existing items start open. **No email** shows open requests without a successful WordPress email handoff. Check connected forms and webhooks separately. Expand a request to read the details. Reply directly, then choose **Mark resolved**. Reopen it from **Resolved** if more work is needed.
 
 The inbox is local. Status changes do not send messages, change retention, or require a drmn.ai account. Export and deletion controls remain on the settings page.

@@ -41,6 +41,16 @@ final class Privacy {
 		);
 	}
 
+	/** Public identifier of the current notice. The widget sends it only after agreement. */
+	public static function noticeVersion( array $settings ): string {
+		return $settings['agree'] ? hash( 'sha256', get_current_blog_id() . ':' . $settings['notice'] ) : '';
+	}
+
+	public static function acknowledged( \WP_REST_Request $request ): bool {
+		$version = self::noticeVersion( self::settings() );
+		return '' === $version || $version === ( $request->get_json_params()['notice_ack'] ?? null );
+	}
+
 	public function tidy(): void {
 		$days = self::settings()['days'];
 		if ( ! $days ) {

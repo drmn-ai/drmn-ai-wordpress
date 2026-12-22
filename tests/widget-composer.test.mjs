@@ -53,7 +53,7 @@ setComposerCall( composer, 0 );
 check( ! composer.classList.contains( 'in-call' ), 'a falsy flag turns the call layout off' );
 check( ( setComposerCall( null, true ), setComposerCall( {}, true ), true ), 'a missing form is ignored' );
 
-const start = source.indexOf( 'async startCall( recap )' );
+const start = source.indexOf( 'async startCall(' );
 const end = source.indexOf( 'endCall( quiet )' );
 const on = source.indexOf( 'setComposerCall( this.form, true )' );
 const off = source.indexOf( 'setComposerCall( this.form, false )' );
