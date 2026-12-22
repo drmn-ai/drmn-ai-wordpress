@@ -164,6 +164,22 @@ let kept;
 	env.root.querySelector( '.talk' ).click();
 }
 
+// Navigating again preserves a pending continuation. Explicitly closing cancels it.
+for ( const agreeFirst of [ false, true ] ) {
+	const pending = setup( 'https://shop.example/docs/', { kept, agreement: true } );
+	if ( agreeFirst ) { pending.root.querySelector( '.privacy button' ).click(); }
+	pending.leave();
+	check( JSON.parse( pending.kept() ).call === true, 'pending continuation survives navigation' );
+	pending.root.querySelector( '.x' ).click();
+	pending.leave();
+	check( ! JSON.parse( pending.kept() ).call && ! pending.root.querySelector( 'button.resume' ), 'closing cancels pending continuation' );
+	const next = setup( 'https://shop.example/', { kept: pending.kept() } );
+	await sleep( 70 );
+	check( ! next.sockets.length && ! next.root.querySelector( 'button.resume' ), 'closed call stays closed on the next page' );
+	next.w.close();
+	pending.w.close();
+}
+
 // The next page must not send microphone audio before a visitor unmutes.
 {
 	const first = setup( 'https://shop.example/docs/wix', { kept } );

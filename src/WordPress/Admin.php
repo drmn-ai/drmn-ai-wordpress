@@ -562,7 +562,7 @@ final class Admin {
 		$this->text( 'booking_label', __( 'Booking button', 'doorman-ai' ), __( 'Optional. The button\'s words. Leave empty for "Pick a time".', 'doorman-ai' ) );
 		$this->checkbox( 'requests_enabled', __( 'Take requests', 'doorman-ai' ), __( 'In the chat, the assistant can take a visitor\'s request, such as a question for you or a time your calendar doesn\'t show, and email it to you. It opens a short form in the chat, filled in with what the visitor already said, and the visitor checks it and taps Send. It never books or promises anything.', 'doorman-ai' ) );
 		/* translators: %s: the site's admin email address */
-		$this->text( 'requests_email', __( 'Send requests to', 'doorman-ai' ), sprintf( __( 'Optional. Leave empty to use the admin email, %s. Requests are also listed below this form, in case an email doesn\'t arrive.', 'doorman-ai' ), (string) get_option( 'admin_email' ) ) );
+		$this->text( 'requests_email', __( 'Send requests to', 'doorman-ai' ), sprintf( __( 'Optional. Leave empty to use the admin email, %s. Choose Open inbox to follow up on requests, including any that could not be emailed. Use Data & privacy for export and deletion.', 'doorman-ai' ), (string) get_option( 'admin_email' ) ) );
 		$this->textarea( 'requests_ask', __( 'What to ask for', 'doorman-ai' ), __( 'Optional. Besides a name and an email or phone, which the form always asks for. For example: what the consultation is for, in person or online, and preferred days and times. The assistant fills these in from the chat, and the form\'s "What it\'s about" box shows this as a hint.', 'doorman-ai' ), 2 );
 		echo '</table>';
 		echo '<h3>' . esc_html__( 'For personal AI agents', 'doorman-ai' ) . '</h3>';

@@ -3,6 +3,7 @@
 declare(strict_types=1);
 use DoormanAi\WordPress\Admin;
 use DoormanAi\WordPress\Plugin;
+use DoormanAi\WordPress\Privacy;
 use DoormanAi\WordPress\Inbox;
 use DoormanAi\WordPress\VisitorRequests;
 
@@ -29,12 +30,25 @@ $db->run( "CREATE TABLE {$table} (
 	created_at BIGINT NOT NULL, PRIMARY KEY (id), KEY created_at (created_at) )" );
 $db->run( "INSERT INTO {$table} (name,email,summary,channel,mailed,created_at) VALUES ('Jo','jo@example.test','<script>unsafe</script>','voice',1,100)" );
 update_option( Plugin::DB_VERSION_OPTION, '5' );
+$legacy = new Privacy( $plugin );
+verify_inbox( 'Jo' === ( $legacy->request( 'lead-1-0' )['name'] ?? '' ), 'legacy lead export before upgrade' );
+verify_inbox( null === $legacy->request( 'lead-1-1' ), 'legacy lead rejects invalid revision' );
+$index = new ReflectionMethod( Privacy::class, 'records' );
+verify_inbox( 'lead-1-0' === ( $index->invoke( $legacy, 'leads', '', 1 )[0]['key'] ?? '' ), 'legacy lead is visible' );
+$db->run( "ALTER TABLE {$table} ADD COLUMN inbox_version BIGINT NOT NULL DEFAULT 0" );
+verify_inbox( 'Jo' === ( $legacy->request( 'lead-1-0' )['name'] ?? '' ), 'partial upgrade keeps lead accessible' );
 $plugin->maybeInstall();
 verify_inbox( '6' === get_option( Plugin::DB_VERSION_OPTION ), 'upgrade' );
 $plugin->repairTables();
 $inbox = new Inbox( $plugin );
 $store = new VisitorRequests( $plugin );
 $form = array( 'at' => gmdate( 'c', 101 ), 'name' => 'Visitor', 'contact' => 'jo@example.test', 'topic' => 'Callback', 'mailed' => '0' );
+update_option( VisitorRequests::OPTION, array( $form, $form ), false );
+$twins = $store->recent();
+$first = VisitorRequests::token( $twins[0] );
+verify_inbox( $first !== VisitorRequests::token( $twins[1] ) && $twins === $store->recent(), 'legacy duplicates have distinct stable identities' );
+verify_inbox( $store->setResolved( $first, true ) && ! $store->setResolved( $first, true ), 'stale legacy action cannot resolve the other form' );
+verify_inbox( empty( $store->recent()[1]['resolved_at'] ), 'second legacy form remains open' );
 update_option( VisitorRequests::OPTION, array( $form ), false );
 verify_inbox( array( 'open' => 2, 'unsent' => 1, 'resolved' => 0 ) === $inbox->counts(), 'old rows survive repeated upgrades' );
 $open = $inbox->items( 'open', 1 );

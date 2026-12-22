@@ -22,7 +22,7 @@ use DoormanAi\WordPress\Limits;
 
 final class LeadCapture extends PluginCapability {
 
-	/** @var array<string,true> Email and summary already saved during this request. */
+	/** @var array<string,array{saved:bool,delivered:bool}> Receipts by email and summary for this request. */
 	private array $done = array();
 
 	public function id(): string {
@@ -244,13 +244,14 @@ final class LeadCapture extends PluginCapability {
 	 * @param array<string,mixed> $lead
 	 * @return string `ok`, `invalid`, `limit`, or `failed`.
 	 */
-	public function submit( array $lead ): string {
+	public function submit( array $lead, ?array &$receipt = null ): string {
 		$clean = Lead::clean( $lead );
 		if ( null === $clean ) {
 			return 'invalid';
 		}
 		$key = strtolower( $clean['email'] ) . "\0" . $clean['summary'];
 		if ( isset( $this->done[ $key ] ) ) {
+			$receipt = $this->done[ $key ];
 			return 'ok';
 		}
 		if ( ! self::withinLimit( $this->plugin->limits(), Limits::visitor() ) ) {
@@ -261,7 +262,8 @@ final class LeadCapture extends PluginCapability {
 		if ( $id <= 0 && ! $mailed ) {
 			return 'failed';
 		}
-		$this->done[ $key ] = true;
+		$receipt = array( 'saved' => $id > 0, 'delivered' => (bool) $mailed );
+		$this->done[ $key ] = $receipt;
 		$clean['id']        = $id;
 		if ( $id > 0 && $mailed ) {
 			$this->plugin->db()->run( 'UPDATE ' . $this->plugin->db()->prefix() . 'leads SET mailed = 1 WHERE id = ?', array( $id ) );
@@ -296,7 +298,7 @@ final class LeadCapture extends PluginCapability {
 	 *
 	 * @param array<string,mixed> $args
 	 * @param array<string,mixed> $context
-	 * @return array<string,string>
+	 * @return array<string,mixed>
 	 */
 	public function capture( array $args, array $context ): array {
 		$page = Lead::page( (string) ( $args['page'] ?? '' ) );
@@ -314,9 +316,16 @@ final class LeadCapture extends PluginCapability {
 				'summary' => $args['summary'] ?? '',
 				'page'    => $page,
 				'channel' => (string) ( $context['channel'] ?? 'web' ),
-			)
+			),
+			$receipt
 		);
 		if ( 'ok' === $result ) {
+			if ( ! empty( $context['direct'] ) ) {
+				return $receipt + array(
+					'ok'      => true,
+					'message' => $receipt['delivered'] ? 'The request was emailed to the team.' : 'The request was saved for the team. Email delivery was not confirmed.',
+				);
+			}
 			return array( 'message' => 'The lead was passed to the site owner. Tell the visitor the team will follow up by email. Do not ask for the same details again.' );
 		}
 		if ( 'limit' === $result ) {

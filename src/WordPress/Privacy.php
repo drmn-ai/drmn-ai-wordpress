@@ -46,11 +46,6 @@ final class Privacy {
 		return $settings['agree'] ? hash( 'sha256', get_current_blog_id() . ':' . $settings['notice'] ) : '';
 	}
 
-	public static function acknowledged( \WP_REST_Request $request ): bool {
-		$version = self::noticeVersion( self::settings() );
-		return '' === $version || $version === ( $request->get_json_params()['notice_ack'] ?? null );
-	}
-
 	public function tidy(): void {
 		$days = self::settings()['days'];
 		if ( ! $days ) {
@@ -62,6 +57,15 @@ final class Privacy {
 		( new VisitorRequests( $this->plugin ) )->expireResolved( $cutoff );
 	}
 
+	/** Only substitute zero for a column confirmed missing on a legacy table. */
+	private function leadFields(): array {
+		$columns = Tables::leadColumns();
+		return array(
+			'version' => $columns && ! in_array( 'inbox_version', $columns, true ) ? "'0'" : 'inbox_version',
+			'status'  => $columns && ! in_array( 'resolved_at', $columns, true ) ? '0' : 'resolved_at',
+		);
+	}
+
 	/** Bind links to the original record and its status revision, never an array position. */
 	public function request( string $key ): ?array {
 		if ( preg_match( '/^form-([a-f0-9]{32})$/D', $key, $m ) ) {
@@ -71,10 +75,12 @@ final class Privacy {
 		if ( ! preg_match( '/^lead-([1-9][0-9]{0,19})-([0-9]{1,19})$/D', $key, $m ) ) {
 			return null;
 		}
-		$db   = $this->plugin->db();
-		$rows = $db->all(
-			'SELECT id, name, email, summary, page, channel, mailed, created_at, resolved_at, inbox_version FROM ' .
-			$db->prefix() . 'leads WHERE id = ? AND inbox_version = ?',
+		$db     = $this->plugin->db();
+		$fields = $this->leadFields();
+		$rows   = $db->all(
+			'SELECT id, name, email, summary, page, channel, mailed, created_at, ' .
+			$fields['status'] . ' AS resolved_at, ' . $fields['version'] . ' AS inbox_version FROM ' .
+			$db->prefix() . 'leads WHERE id = ? AND ' . $fields['version'] . ' = ?',
 			array( $m[1], $m[2] )
 		);
 		return $rows ? Inbox::lead( $rows[0] ) : null;
@@ -89,14 +95,30 @@ final class Privacy {
 	}
 
 	private function conversation( string $id ): ?array {
-		$db   = $this->plugin->db();
-		$rows = $db->all( 'SELECT id, client_name, created_at, updated_at, closed FROM ' . $db->prefix() . 'conversations WHERE id = ?', array( $id ) );
+		$db = $this->plugin->db();
+		// A single snapshot prevents a failed transcript query or concurrent
+		// delete from looking like a valid header with an empty transcript.
+		$rows = $db->all(
+			'SELECT c.id, c.client_name, c.created_at, c.updated_at, c.closed, e.body FROM ' .
+			$db->prefix() . 'conversations c LEFT JOIN ' . $db->prefix() .
+			'events e ON e.conversation_id = c.id WHERE c.id = ? ORDER BY e.seq', array( $id )
+		);
 		if ( ! $rows ) {
 			return null;
 		}
-		$events = $db->all( 'SELECT body FROM ' . $db->prefix() . 'events WHERE conversation_id = ? ORDER BY seq', array( $id ) );
-		$rows[0]['events'] = array_map( static fn( $e ) => json_decode( $e['body'], true ), $events );
-		return $rows[0];
+		$record = $rows[0];
+		unset( $record['body'] );
+		$record['events'] = array();
+		foreach ( $rows as $row ) {
+			if ( null !== $row['body'] ) {
+				$event = json_decode( $row['body'], true );
+				if ( ! is_array( $event ) ) {
+					return null;
+				}
+				$record['events'][] = $event;
+			}
+		}
+		return $record;
 	}
 
 	private function removeConversation( string $id ): bool {
@@ -107,6 +129,12 @@ final class Privacy {
 		$ok = 1 === $db->run(
 			'DELETE FROM ' . $db->prefix() . 'conversations WHERE id = ? AND closed = 1 AND working = 0 AND lock_until < ?',
 			array( $id, time() )
+		);
+		// Keep only a start receipt's unique digest and a dated deletion marker.
+		// A delayed retry cannot recreate erased content. Daily upkeep expires it.
+		$ok = $ok && false !== $db->run(
+			'UPDATE ' . $db->prefix() . "requests SET conversation_id = '', body_hash = '', path = ?, kind = 'erased', status = 410, acted = 1 WHERE conversation_id = ? AND path = '/'",
+			array( '/erased/' . gmdate( 'YmdHis' ), $id )
 		);
 		foreach ( array( 'events', 'requests', 'bindings' ) as $table ) {
 			$ok = $ok && false !== $db->run( 'DELETE FROM ' . $db->prefix() . $table . ' WHERE conversation_id = ?', array( $id ) );
@@ -153,7 +181,7 @@ final class Privacy {
 			$row = $this->request( $key );
 			if ( $row && $remove ) {
 				$db  = $this->plugin->db();
-				$row = 1 === $db->run( 'DELETE FROM ' . $db->prefix() . 'leads WHERE id = ? AND inbox_version = ?', array( $row['id'], $row['inbox_version'] ) );
+				$row = 1 === $db->run( 'DELETE FROM ' . $db->prefix() . 'leads WHERE id = ? AND ' . $this->leadFields()['version'] . ' = ?', array( $row['id'], $row['inbox_version'] ) );
 			}
 		}
 		if ( ! $row ) {
@@ -193,7 +221,7 @@ final class Privacy {
 		}
 		if ( 'leads' === $kind ) {
 			$rows = $db->all(
-				'SELECT id, channel, created_at, inbox_version, LEFT(email,1) AS email FROM ' . $db->prefix() .
+				'SELECT id, channel, created_at, ' . $this->leadFields()['version'] . ' AS inbox_version, LEFT(email,1) AS email FROM ' . $db->prefix() .
 				'leads' . ( '' !== $term ? ' WHERE LOWER(email) = LOWER(?)' : '' ) . ' ORDER BY created_at DESC,id DESC' . $limit,
 				'' !== $term ? array( $term ) : array()
 			);
@@ -225,6 +253,7 @@ final class Privacy {
 			$term = sanitize_text_field( self::field( 'find' ) );
 		}
 		$linked = isset( $_GET['record'] );
+		$legacy = ( 'leads' === $kind || $linked ) && array_diff( array( 'inbox_version', 'resolved_at' ), Tables::leadColumns() );
 		if ( $linked ) {
 			$record = $this->request( is_string( $_GET['record'] ) ? wp_unslash( $_GET['record'] ) : '' );
 			$rows   = $record ? array( self::index( $record ) ) : array();

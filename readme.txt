@@ -24,7 +24,7 @@ Doorman.ai gives your site a concierge desk that is open to people and to their 
 Install, activate, paste an API key. The plugin is free. No mandatory Doorman fees. Your host and AI provider may charge. Voice is optional.
 
 * Mystery shopper is optional. Connect a free drmn.ai account with GitHub under Settings → Doorman.ai → Mystery shopper. Match the code and return within ten minutes. Pick a profile and run a two-question visit with your saved model. Save or clear the report. All other plugin features work without a drmn.ai account.
-* Manage individual team requests under Recent requests from visitors. Export JSON or confirm deletion. WordPress stores the latest 50 requests and attempts email delivery. Lead capture has separate CSV export and deletion controls. Local deletion does not affect email, other services or backups.
+* Follow up in Settings → Doorman.ai → Open inbox. Choose Manage visitor data to export JSON or confirm deletion in Data & privacy. WordPress keeps the latest 50 visitor forms and attempts email delivery. Leads have a separate CSV export. Local deletion does not affect email, other services or backups.
 
 Copyright (C) 2026 Arnaud Budkiewicz.
 
@@ -78,6 +78,7 @@ Personal agents find the new endpoint through /.well-known/poppy.json on their n
 = 0.3.16 =
 * Open the Inbox under Settings → Doorman.ai to review saved chat forms and leads. Filter by email status, mark requests resolved and reopen them. Existing records start open. Status changes do not send email.
 * Follow links between a request and its record in Data & privacy. Manage exports, deletion, the visitor notice and optional cleanup of resolved requests there. Cleanup is off by default.
+* Review an updated visitor notice without reloading or losing an unsent question. Closing the widget cancels a pending call continuation.
 * Restore WooCommerce add-to-cart buttons, the in-call layout and microphone mute controls. Keep the shared widget compatible with hosted Vapi calls. The WordPress provider choices stay the same.
 
 = 0.3.15 =

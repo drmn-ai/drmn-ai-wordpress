@@ -17,6 +17,7 @@ function check_privacy( bool $ok, string $name ): void {
 	}
 }
 wp_set_current_user( 1 );
+update_option( Plugin::OPTION, array( 'requests_enabled' => 1 ) );
 $plugin = Plugin::instance();
 check_privacy( ! get_option( Plugin::DB_VERSION_OPTION ) && ! get_option( VisitorRequests::OPTION ), 'fresh database' );
 $plugin->maybeInstall();
@@ -70,14 +71,19 @@ $rest = new \DoormanAi\WordPress\Rest( $plugin );
 $request = static function ( array $body ): WP_REST_Request {
 	$r = new WP_REST_Request( 'POST' );
 	$r->set_header( 'Content-Type', 'application/json' );
+	$r->set_header( 'Origin', home_url() );
 	$r->set_body( wp_json_encode( $body ) );
 	return $r;
 };
 add_filter( 'doorman_ai_voice_ready', '__return_true' );
 $version = Privacy::noticeVersion( Privacy::settings() );
 foreach ( array( array(), array( 'notice_ack' => true ), array( 'notice_ack' => 'stale' ) ) as $body ) {
-	check_privacy( 409 === $rest->chat( $request( $body ) )->get_status(), 'chat needs current agreement' );
-	check_privacy( 409 === $rest->voiceSession( $request( $body ) )->get_status(), 'voice needs current agreement' );
+	foreach ( array( 'chat', 'voiceSession', 'visitorRequest', 'tool' ) as $method ) {
+		$response = $rest->$method( $request( $body + array( 'name' => 'capture_lead' ) ) );
+		$data = $response->get_data();
+		check_privacy( 409 === $response->get_status() && 'notice_required' === $data['error'] && 'Example notice' === $data['notice'] && $version === $data['notice_version'], $method . ' needs current agreement ' . $response->get_status() );
+		check_privacy( 'no-store' === $response->get_headers()['Cache-Control'], 'uncached notice' );
+	}
 }
 // With agreement, normal empty-message validation runs without contacting a provider.
 check_privacy( 400 === $rest->chat( $request( array( 'notice_ack' => $version ) ) )->get_status(), 'accepted current notice' );
@@ -103,11 +109,53 @@ foreach ( $open as $r ) {
 	check_privacy( str_contains( $show( array( 'view' => 'inbox', 'record' => $k ) ), 'changed or was removed' ), 'no fallback to unrelated record' );
 }
 check_privacy( 0 === $inbox->counts()['open'], 'removed from both views' );
+add_filter( 'pre_wp_mail', '__return_false' );
+$capture = array( 'name' => 'capture_lead', 'arguments' => array( 'email' => 'test@example.org', 'name' => 'Jo', 'summary' => 'Request from a call' ), 'channel' => 'voice' );
+$capture['notice_ack'] = Privacy::noticeVersion( Privacy::settings() );
+$result = $rest->tool( $request( $capture ) )->get_data();
+check_privacy( ( $result['saved'] ?? false ) && false === $result['delivered'] && 1 === $inbox->counts()['unsent'], 'voice lead saved when mail fails' );
 $id = 'cnv_12345678901234567890';
 $db->run( "INSERT INTO {$prefix}conversations(id,owner_key,client_id,client_name,version,context,created_at,updated_at) VALUES (?,'owner','test','Test','1','{}',10,10)", array( $id ) );
-$db->run( "INSERT INTO {$prefix}events(conversation_id,event_id,type,body,created_at) VALUES (?,'ev','message','{}',10)", array( $id ) );
+$service = $plugin->conversations();
+$session = array( 'owner_key' => 'owner', 'account' => 1 );
+( new ReflectionMethod( $service, 'checkAccount' ) )->invoke( $service, $session, $id );
+check_privacy( ( new ReflectionMethod( $service, 'storeRequest' ) )->invoke( $service, $session, 'accepted', $id, "/{$id}/messages", 'hash', 'message', 202 ), 'store a request for a live conversation' );
+( new ReflectionMethod( $service, 'addEvent' ) )->invoke( $service, $id, 'message', array( 'text' => 'Private' ) );
 check_privacy( 'denied' === $submit( $id, $delete ), 'active conversation protected' );
+$export = new ReflectionMethod( Privacy::class, 'conversation' );
+check_privacy( 1 === count( $export->invoke( $privacy, $id )['events'] ), 'transcript intact' );
+$break_read = static fn( $sql ) => str_contains( $sql, "JOIN {$prefix}events" ) ? "SELECT * FROM {$prefix}missing" : $sql;
+add_filter( 'query', $break_read );
+check_privacy( null === $export->invoke( $privacy, $id ), 'failed event query blocks export' );
+remove_filter( 'query', $break_read );
+$db->run( "UPDATE {$prefix}events SET body='corrupt' WHERE conversation_id=?", array( $id ) );
+check_privacy( null === $export->invoke( $privacy, $id ), 'invalid transcript blocks export' );
+$key = hash( 'sha256', "owner\noriginal" );
+$db->run( "INSERT INTO {$prefix}requests (rkey,conversation_id,path,body_hash,kind,status) VALUES (?,?,'/','private','message',201)", array( $key, $id ) );
 $db->run( "UPDATE {$prefix}conversations SET closed=1 WHERE id=?", array( $id ) );
 check_privacy( 'ok' === $submit( $id, $delete ), 'delete closed' );
+try {
+	$service->start( $session, '{"id":"original","message":{"author":{"type":"user"},"text":"Private"}}', array() );
+	check_privacy( false, 'erased start replayed' );
+} catch ( \DoormanAi\Core\PapError $e ) {
+	check_privacy( 404 === $e->status(), 'replay refused after deletion' );
+}
+$marker = $db->all( "SELECT * FROM {$prefix}requests WHERE rkey=?", array( $key ) )[0];
+check_privacy( '' === $marker['body_hash'] && '' === $marker['conversation_id'] && 'erased' === $marker['kind'], 'receipt stripped' );
+// Resume writes admitted just before the conversation was erased.
+( new ReflectionMethod( $service, 'addEvent' ) )->invoke( $service, $id, 'message', array( 'text' => 'late' ) );
+foreach ( array( 'storeRequest' => array( $session, 'late', $id, "/{$id}/messages", 'hash', 'message', 202 ), 'checkAccount' => array( $session, $id ) ) as $method => $args ) {
+	try {
+		( new ReflectionMethod( $service, $method ) )->invokeArgs( $service, $args );
+	} catch ( \DoormanAi\Core\PapError $e ) {
+		// The deleted conversation cannot accept this write.
+	}
+}
+foreach ( array( 'requests', 'bindings', 'events' ) as $table ) {
+	check_privacy( ! $db->all( "SELECT * FROM {$prefix}{$table} WHERE conversation_id=?", array( $id ) ), 'no late ' . $table );
+}
+$db->run( "UPDATE {$prefix}requests SET path='/erased/20000101000000' WHERE rkey=?", array( $key ) );
+$service->tidy( DAY_IN_SECONDS, 90 * DAY_IN_SECONDS );
+check_privacy( ! $db->all( "SELECT * FROM {$prefix}requests WHERE rkey=?", array( $key ) ), 'marker expires' );
 check_privacy( ! $db->all( "SELECT * FROM {$prefix}events WHERE conversation_id=?", array( $id ) ), 'events deleted' );
 echo 'PASS privacy links, masking, access, settings, expiry, exact search, deletion and conversations';

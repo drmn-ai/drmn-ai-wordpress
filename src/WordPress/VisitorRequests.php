@@ -52,7 +52,25 @@ final class VisitorRequests {
 
 	/** @return array<int,array<string,string>> Newest first. */
 	public function recent(): array {
-		return array_values( array_filter( (array) get_option( self::OPTION, array() ), 'is_array' ) );
+		// Older installations may have identical submissions. Assign stable IDs
+		// before issuing any row token, retrying if another writer got there first.
+		for ( $attempt = 0; $attempt < 3; ++$attempt ) {
+			$old  = (array) get_option( self::OPTION, array() );
+			$rows = array_values( array_filter( $old, 'is_array' ) );
+			$seen = array();
+			foreach ( $rows as $index => $row ) {
+				$id = $row['inbox_id'] ?? '';
+				if ( ! is_string( $id ) || '' === $id || isset( $seen[ $id ] ) ) {
+					$id = wp_generate_uuid4();
+					$rows[ $index ]['inbox_id'] = $id;
+				}
+				$seen[ $id ] = true;
+			}
+			if ( $rows === $old || $this->replace( $old, $rows ) ) {
+				return $rows;
+			}
+		}
+		return array();
 	}
 
 	/** Compare the whole list so a stale submission cannot resurrect a deleted request. */

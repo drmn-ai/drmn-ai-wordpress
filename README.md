@@ -43,23 +43,25 @@ WordPress keeps the current visit in an administrator-specific transient for up 
 
 ## Visitor inbox
 
-If you require agreement in **Data & privacy**, the chat and voice-session endpoints check the current visitor notice on each new request. A page with an old notice receives HTTP 409 and must reload. Clear site and CDN page caches after changing the notice or upgrading the plugin. Agreement is per widget and creates no saved consent record. Calls already connected continue until they end.
+If you require agreement in **Data & privacy**, the plugin checks the notice version for chat, voice sessions, visitor forms and call leads. A changed notice appears in the widget. The visitor can review it, agree and send again. Older widgets may ask the visitor to reload. Clear site and CDN page caches after upgrading. Agreement is per widget and creates no saved consent record. Calls already connected continue until they end.
 
 Older plugin versions cannot enforce this setting. If you must downgrade, disable chat and voice before the downgrade and verify they remain disabled until you restore a compatible version.
 
 Open **Settings → Doorman.ai → Open inbox** to review the latest 50 visitor forms together with retained chat and voice leads. Existing items start open. **No email** shows open requests without a successful WordPress email handoff. Check connected forms and webhooks separately. Expand a request to read the details. Reply directly, then choose **Mark resolved**. Reopen it from **Resolved** if more work is needed.
 
-The inbox is local. Status changes do not send messages, change retention, or require a drmn.ai account. Export and deletion controls remain on the settings page.
+The inbox is local. Status changes do not send messages or require a drmn.ai account. If you enable automatic cleanup in **Data & privacy**, marking a request resolved starts the retention period. Reopening it stops expiry.
 
 ## Visitor data
 
 Website chat goes through WordPress to your configured provider. The browser can restore recent messages for 30 minutes in the same tab. There is no default permanent website chat archive. Voice uses the configured voice service. Personal agent history is stored in the WordPress database. Daily upkeep closes conversations after one idle day and removes closed ones after 90 days.
 
-**Take requests** attempts email delivery and keeps the latest 50 entries locally. Under **Recent requests from visitors**, export one as JSON or choose Delete and confirm. No drmn.ai account is required. **Lead capture** keeps a separate local table with individual deletion and CSV export of up to 5,000 recent entries. Check mail, webhook destinations, backups, integrations and your providers separately. Local deletion does not recall copies there. See [data and retention](https://drmn.ai/docs/data).
+Open **Settings → Doorman.ai → Data & privacy** to export a record as JSON or confirm permanent deletion. You can also choose **Manage visitor data** on a request in the Inbox. For a deleted personal agent conversation, the plugin keeps a hashed start identifier and deletion date for the normal 90-day retry window so a retry cannot recreate it. The marker contains no message or contact details.
+
+**Take requests** attempts email delivery and keeps the latest 50 entries locally. **Lead capture** stores leads separately and supports CSV export of up to 5,000 recent entries. Check mail, webhook destinations, backups, integrations and your providers separately. Local deletion does not recall copies there. See [data and retention](https://drmn.ai/docs/data).
 
 ## Configuration
 
-Everything is stored in the `doorman_ai_settings` option, except the API key when you set it in `wp-config.php`. Saving the page is one WordPress settings form: it checks the settings nonce and the `manage_options` capability, and each field is sanitized. The form is four tabs — Assistant & Widget, Chat & Voice, Requests & Agents, and Alerts & Limits — and saving keeps the fields on every tab. The status checklist stays above the tabs. Recent requests, leads, alerts, and personal-agent conversations stay below the form.
+The main settings form saves to `doorman_ai_settings`. Privacy settings are stored separately in `doorman_ai_privacy`. You can keep the API key in `wp-config.php`. The form checks the settings nonce and the `manage_options` capability and sanitizes each field. Saving keeps the fields on every tab. The status checklist stays above the tabs and alerts stay below the form.
 
 To keep the key out of the database, define one of these in `wp-config.php`. The settings page then hides the key field. The older name still works after the rename from Open Concierge.
 

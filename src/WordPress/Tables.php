@@ -145,6 +145,12 @@ final class Tables {
 		return is_string( $name ) && 0 === strcasecmp( $name, $table );
 	}
 
+	/** Privacy actions remain available while an older lead table awaits repair. */
+	public static function leadColumns(): array {
+		global $wpdb;
+		return self::columns( $wpdb->prefix . 'doormanai_leads' );
+	}
+
 	/** @return array<int,string> */
 	private static function columns( string $table ): array {
 		global $wpdb;

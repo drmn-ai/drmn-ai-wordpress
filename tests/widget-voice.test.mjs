@@ -80,7 +80,7 @@ test( 'Vapi keeps pending calls open, suppresses queued echoes and respects mute
 	widget.toggleMute();
 	assert.equal( track.enabled, false );
 	speak( pcm );
-	assert.deepEqual( sent, [] );
+	assert.deepEqual( sent.splice( 0 ), [ new ArrayBuffer( pcm.byteLength ) ], 'Vapi receives silence, never microphone bytes' );
 	widget.toggleMute();
 	speak( pcm );
 	assert.equal( sent.shift(), pcm );
@@ -106,10 +106,13 @@ test( 'Deepgram negotiates protocols, gates raw audio, mutes and keeps silent se
 	widget.toggleMute();
 	assert.equal( track.enabled, false );
 	emit( { type: 'SettingsApplied' } );
-	speak( pcm );
 	assert.equal( sent.length, 1, 'discard pending audio on mute' );
 	tick();
 	assert.deepEqual( sent.pop(), { type: 'KeepAlive' } );
+	speak( pcm );
+	assert.deepEqual( sent.pop(), new ArrayBuffer( pcm.byteLength ), 'Deepgram receives silence while muted' );
+	tick();
+	assert.equal( sent.length, 1, 'no extra keepalive while silence is flowing' );
 	widget.toggleMute();
 	assert.equal( track.enabled, true );
 	speak( pcm );
