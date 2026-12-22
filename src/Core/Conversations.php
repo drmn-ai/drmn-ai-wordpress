@@ -253,6 +253,9 @@ final class Conversations {
 	}
 
 	private function retried( array $session, array $previous, string $path, string $hash, array $query, ?int $wait ): array {
+		if ( 'erased' === $previous['kind'] ) {
+			throw PapError::notFound();
+		}
 		if ( $previous['path'] !== $path || ! hash_equals( (string) $previous['body_hash'], $hash ) ) {
 			throw new PapError( 'request_id_conflict', 409 );
 		}
@@ -521,6 +524,7 @@ final class Conversations {
 			$this->db->run( 'DELETE FROM ' . $this->t( 'conversations' ) . ' WHERE id = ?', array( (string) $row['id'] ) );
 		}
 		$this->db->run( 'DELETE FROM ' . $this->t( 'sessions' ) . ' WHERE created_at < ?', array( $now - $keep ) );
+		$this->db->run( 'DELETE FROM ' . $this->t( 'requests' ) . " WHERE conversation_id = '' AND kind = 'erased' AND path < ?", array( '/erased/' . gmdate( 'YmdHis', $now - $keep ) ) );
 	}
 
 	// ---------------------------------------------------------------- events and state
@@ -594,9 +598,11 @@ final class Conversations {
 			'type'       => $type,
 			'created_at' => gmdate( 'Y-m-d\TH:i:s\Z', $now ),
 		) + $fields;
+		// Recheck the parent in each child write. Erasure may have finished
+		// after this request was admitted, including during a provider call.
 		$this->db->run(
-			'INSERT INTO ' . $this->t( 'events' ) . ' (conversation_id, event_id, type, body, created_at) VALUES (?, ?, ?, ?, ?)',
-			array( $id, $event_id, $type, (string) json_encode( $body, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ), $now )
+			'INSERT INTO ' . $this->t( 'events' ) . ' (conversation_id, event_id, type, body, created_at) SELECT id, ?, ?, ?, ? FROM ' . $this->t( 'conversations' ) . ' WHERE id = ?',
+			array( $event_id, $type, (string) json_encode( $body, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ), $now, $id )
 		);
 		$this->db->run( 'UPDATE ' . $this->t( 'conversations' ) . ' SET updated_at = ? WHERE id = ?', array( $now, $id ) );
 	}
@@ -633,7 +639,7 @@ final class Conversations {
 			if ( null === $account ) {
 				return;
 			}
-			if ( $this->db->run( "INSERT INTO {$table} (conversation_id, account, scopes, created_at) VALUES (?, ?, ?, ?)", array( $id, (int) $account, $scopes, time() ) ) ) {
+			if ( $this->db->run( "INSERT INTO {$table} (conversation_id, account, scopes, created_at) SELECT id, ?, ?, ? FROM " . $this->t( 'conversations' ) . ' WHERE id = ?', array( (int) $account, $scopes, time(), $id ) ) ) {
 				return;
 			}
 			$rows = $this->db->all( "SELECT account, scopes FROM {$table} WHERE conversation_id = ?", array( $id ) );
@@ -692,6 +698,18 @@ final class Conversations {
 	private function storeRequest( array $session, string $request_id, string $id, string $path, string $hash, string $kind, int $status, ?int $acted = null ): bool {
 		// Only messages that say something, handoffs, and cancels wait for a turn.
 		$acted = $acted ?? ( 'context' === $kind ? 1 : 0 );
+		// Only a start reserves the request ID before creating its conversation.
+		if ( '/' !== $path ) {
+			$inserted = $this->db->run(
+				'INSERT INTO ' . $this->t( 'requests' ) . ' (rkey, conversation_id, path, body_hash, kind, status, acted) SELECT ?, id, ?, ?, ?, ?, ? FROM ' .
+				$this->t( 'conversations' ) . ' WHERE id = ?' . ( 'close' === $kind ? '' : ' AND closed = 0' ),
+				array( self::requestKey( $session, $request_id ), $path, $hash, $kind, $status, $acted, $id )
+			);
+			if ( 0 === $inserted ) {
+				throw PapError::notFound();
+			}
+			return (bool) $inserted;
+		}
 		return (bool) $this->db->run(
 			'INSERT INTO ' . $this->t( 'requests' ) . ' (rkey, conversation_id, path, body_hash, kind, status, acted) VALUES (?, ?, ?, ?, ?, ?, ?)',
 			array( self::requestKey( $session, $request_id ), $id, $path, $hash, $kind, $status, $acted )

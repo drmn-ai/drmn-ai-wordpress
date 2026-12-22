@@ -39,18 +39,6 @@ check( 'stored' === Voice::apiKey( null, 'stored' ), 'without the constant, the 
 check( '' === Voice::apiKey( '', 'stored' ), 'an empty constant hides the saved key' );
 check( 'from-config' === Voice::apiKey( 'from-config', 'stored' ), 'the constant overrides the saved key' );
 
-$root = dirname( __DIR__ );
-$constantFile = tempnam( sys_get_temp_dir(), 'dgvoice' );
-file_put_contents(
-	$constantFile,
-	'<?php define("ABSPATH", ' . var_export( $root . '/', true ) . '); define("DOORMAN_AI_DEEPGRAM_API_KEY", "from-config"); require ' . var_export( $root . '/src/autoload.php', true ) . '; echo \\DoormanAi\\Core\\Voice::constantName(), "\\n", \\DoormanAi\\Core\\Voice::apiKey( (string) constant( \\DoormanAi\\Core\\Voice::constantName() ), "stored" );'
-);
-$constantOut = array();
-$constantCode = 0;
-exec( escapeshellarg( PHP_BINARY ) . ' ' . escapeshellarg( $constantFile ), $constantOut, $constantCode );
-unlink( $constantFile );
-check( 0 === $constantCode && array( 'DOORMAN_AI_DEEPGRAM_API_KEY', 'from-config' ) === $constantOut, 'defining DOORMAN_AI_DEEPGRAM_API_KEY in wp-config.php overrides the saved key' );
-
 $grant = Voice::grantRequest( 'dg-secret' );
 check( Voice::GRANT_URL === $grant['url'], 'the grant is requested from Deepgram auth' );
 check( 'Token dg-secret' === $grant['headers']['Authorization'], 'the Deepgram key is sent as a Token header' );
@@ -215,3 +203,12 @@ check( '{}' === json_encode( $gemini['setup']['inputAudioTranscription'] ) && '{
 check( 'Be brief.' === $gemini['session']['instructions'] && 'search_site' === $gemini['session']['tools'][0]['name'], 'the instructions and tools go to the widget, which declares them' );
 $xai_elsewhere = Voice::clientConfig( array( 'provider' => 'xai', 'token' => 't', 'chat_host' => 'api.openai.com', 'voice_model' => 'grok-voice-latest' ) );
 check( 'wss://api.x.ai/v1/realtime?model=grok-voice-latest' === $xai_elsewhere['url'], 'xAI voice always connects to xAI' );
+
+// The unset case ran above. Check the real constant in this process, including on PHP
+// runtimes without a shell. Define it last so the earlier voice tests use a clean config.
+define( 'DOORMAN_AI_DEEPGRAM_API_KEY', 'from-config' );
+$keyName = Voice::constantName();
+check(
+	'DOORMAN_AI_DEEPGRAM_API_KEY' === $keyName && 'from-config' === Voice::apiKey( (string) constant( $keyName ), 'stored' ),
+	'defining DOORMAN_AI_DEEPGRAM_API_KEY in wp-config.php overrides the saved key'
+);

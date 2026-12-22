@@ -4,7 +4,7 @@ Tags: chatbot, voice, ai, agents, assistant
 Requires at least: 6.4
 Tested up to: 6.9
 Requires PHP: 8.1
-Stable tag: 0.3.15
+Stable tag: 0.3.16
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -24,7 +24,7 @@ Doorman.ai gives your site a concierge desk that is open to people and to their 
 Install, activate, paste an API key. The plugin is free. No mandatory Doorman fees. Your host and AI provider may charge. Voice is optional.
 
 * Mystery shopper is optional. Connect a free drmn.ai account with GitHub under Settings → Doorman.ai → Mystery shopper. Match the code and return within ten minutes. Pick a profile and run a two-question visit with your saved model. Save or clear the report. All other plugin features work without a drmn.ai account.
-* Manage individual team requests under Recent requests from visitors. Export JSON or confirm deletion. WordPress stores the latest 50 requests and attempts email delivery. Lead capture has separate CSV export and deletion controls. Local deletion does not affect email, other services or backups.
+* Follow up in Settings → Doorman.ai → Open inbox. Choose Manage visitor data to export JSON or confirm deletion in Data & privacy. WordPress keeps the latest 50 visitor forms and attempts email delivery. Leads have a separate CSV export. Local deletion does not affect email, other services or backups.
 
 Copyright (C) 2026 Arnaud Budkiewicz.
 
@@ -74,6 +74,12 @@ Doorman.ai is the new name of Open Concierge. WordPress sees it as a new plugin,
 Personal agents find the new endpoint through /.well-known/poppy.json on their next visit. An OPEN_CONCIERGE_API_KEY constant in wp-config.php keeps working; DOORMAN_AI_API_KEY is the new name. Deepgram voice uses DOORMAN_AI_DEEPGRAM_API_KEY, which is separate from the chat key.
 
 == Changelog ==
+
+= 0.3.16 =
+* Open the Inbox under Settings → Doorman.ai to review saved chat forms and leads. Filter by email status, mark requests resolved and reopen them. Existing records start open. Status changes do not send email.
+* Follow links between a request and its record in Data & privacy. Manage exports, deletion, the visitor notice and optional cleanup of resolved requests there. Cleanup is off by default.
+* Review an updated visitor notice without reloading or losing an unsent question. Closing the widget cancels a pending call continuation.
+* Restore WooCommerce add-to-cart buttons, the in-call layout and microphone mute controls. Keep the shared widget compatible with hosted Vapi calls. The WordPress provider choices stay the same.
 
 = 0.3.15 =
 * Chat provider can be Anthropic Claude (Claude Haiku 5.5 by default, also Sonnet 5.5 and Opus 5.5), through Anthropic's Messages API, or Meta Muse (muse-spark-1.3 by default) at Meta's Model API. Voice for both uses a separate provider with its own key.

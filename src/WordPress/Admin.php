@@ -31,7 +31,8 @@ final class Admin {
 
 	public function register(): void {
 		( new Shopper( $this->plugin ) )->register();
-		add_action( 'admin_post_doorman_request_record', array( $this, 'requestRecord' ) );
+		add_action( 'admin_post_doorman_inbox_status', array( new Inbox( $this->plugin ), 'handle' ) );
+		add_action( 'admin_post_doorman_privacy', array( new Privacy( $this->plugin ), 'handle' ) );
 		add_action( 'admin_menu', array( $this, 'menu' ) );
 		add_action( 'admin_init', array( $this, 'init' ) );
 		add_filter( 'plugin_action_links_' . plugin_basename( DOORMAN_AI_FILE ), array( $this, 'links' ) );
@@ -561,7 +562,7 @@ final class Admin {
 		$this->text( 'booking_label', __( 'Booking button', 'doorman-ai' ), __( 'Optional. The button\'s words. Leave empty for "Pick a time".', 'doorman-ai' ) );
 		$this->checkbox( 'requests_enabled', __( 'Take requests', 'doorman-ai' ), __( 'In the chat, the assistant can take a visitor\'s request, such as a question for you or a time your calendar doesn\'t show, and email it to you. It opens a short form in the chat, filled in with what the visitor already said, and the visitor checks it and taps Send. It never books or promises anything.', 'doorman-ai' ) );
 		/* translators: %s: the site's admin email address */
-		$this->text( 'requests_email', __( 'Send requests to', 'doorman-ai' ), sprintf( __( 'Optional. Leave empty to use the admin email, %s. Requests are also listed below this form, in case an email doesn\'t arrive.', 'doorman-ai' ), (string) get_option( 'admin_email' ) ) );
+		$this->text( 'requests_email', __( 'Send requests to', 'doorman-ai' ), sprintf( __( 'Optional. Leave empty to use the admin email, %s. Choose Open inbox to follow up on requests, including any that could not be emailed. Use Data & privacy for export and deletion.', 'doorman-ai' ), (string) get_option( 'admin_email' ) ) );
 		$this->textarea( 'requests_ask', __( 'What to ask for', 'doorman-ai' ), __( 'Optional. Besides a name and an email or phone, which the form always asks for. For example: what the consultation is for, in person or online, and preferred days and times. The assistant fills these in from the chat, and the form\'s "What it\'s about" box shows this as a hint.', 'doorman-ai' ), 2 );
 		echo '</table>';
 		echo '<h3>' . esc_html__( 'For personal AI agents', 'doorman-ai' ) . '</h3>';
@@ -1015,12 +1016,23 @@ JS;
 		if ( ! current_user_can( 'manage_options' ) ) {
 			return;
 		}
+		if ( 'privacy' === ( $_GET['view'] ?? '' ) ) {
+			( new Privacy( $this->plugin ) )->page();
+			return;
+		}
+		$inbox = new Inbox( $this->plugin );
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only view selection.
+		if ( 'inbox' === ( $_GET['view'] ?? '' ) ) {
+			$inbox->page();
+			return;
+		}
 		$this->plugin->lists()->maybeRefreshSoon();
 		?>
 		<div class="wrap doorman-ai-settings">
 			<h1>Doorman.ai</h1>
 			<p><?php esc_html_e( 'A chat and voice assistant for your visitors, and a Personal Agent Protocol endpoint for their AI agents.', 'doorman-ai' ); ?></p>
 
+			<?php $inbox->summary(); ?>
 			<h2><?php esc_html_e( 'Status', 'doorman-ai' ); ?></h2>
 			<table class="widefat striped" style="max-width:900px">
 				<tbody>
@@ -1037,7 +1049,6 @@ JS;
 			<?php $this->settingsForm(); ?>
 
 
-			<?php $this->visitorRequests(); ?>
 
 			<?php
 			foreach ( $this->plugin->capabilities()->all() as $capability ) {
@@ -1047,8 +1058,7 @@ JS;
 
 			<?php $this->alerts(); ?>
 
-			<h2><?php esc_html_e( 'Recent conversations with personal agents', 'doorman-ai' ); ?></h2>
-			<?php $this->conversations(); ?>
+
 		</div>
 		<?php
 		$this->settingsScript();
@@ -1197,35 +1207,6 @@ JS;
 			$note .= ' ' . sprintf( __( 'Repaired %1$s ago: %2$s', 'doorman-ai' ), human_time_diff( (int) $report['time'] ), implode( ' ', (array) $report['notes'] ) );
 		}
 		return array( true, $label, esc_html( $note ) );
-	}
-
-	private function conversations(): void {
-		$db   = $this->plugin->db();
-		$rows = $db->all( 'SELECT id, client_name, client_id, closed, updated_at FROM ' . $db->prefix() . 'conversations ORDER BY updated_at DESC LIMIT 15' );
-		if ( ! $rows ) {
-			echo '<p>' . esc_html__( 'None yet. They appear here when a personal agent talks to your site.', 'doorman-ai' ) . '</p>';
-			return;
-		}
-		foreach ( $rows as $row ) {
-			$events = $db->all( 'SELECT body FROM ' . $db->prefix() . "events WHERE conversation_id = ? AND type = 'message' ORDER BY seq ASC LIMIT 40", array( (string) $row['id'] ) );
-			echo '<details style="max-width:900px;background:#fff;border:1px solid #c3c4c7;padding:8px 12px;margin:6px 0"><summary><strong>' . esc_html( (string) $row['client_name'] ) . '</strong> · '
-				. esc_html( (string) wp_parse_url( (string) $row['client_id'], PHP_URL_HOST ) ) . ' · '
-				/* translators: %s: time difference */
-				. esc_html( sprintf( __( '%s ago', 'doorman-ai' ), human_time_diff( (int) $row['updated_at'] ) ) )
-				. ( (int) $row['closed'] ? ' · ' . esc_html__( 'closed', 'doorman-ai' ) : '' ) . '</summary>';
-			foreach ( $events as $event ) {
-				$message = json_decode( (string) $event['body'], true )['message'] ?? array();
-				$who     = 'company' === ( $message['role'] ?? '' ) ? __( 'Your assistant', 'doorman-ai' ) : ( 'human' === ( $message['author']['type'] ?? '' ) ? __( 'Their user', 'doorman-ai' ) : __( 'Their agent', 'doorman-ai' ) );
-				$text    = (string) ( $message['text'] ?? '' );
-				if ( isset( $message['data'] ) ) {
-					$text .= ' ' . wp_json_encode( $message['data'] );
-				}
-				if ( '' !== trim( $text ) ) {
-					echo '<p style="margin:6px 0"><strong>' . esc_html( $who ) . ':</strong> ' . esc_html( $text ) . '</p>';
-				}
-			}
-			echo '</details>';
-		}
 	}
 
 	// ---------------------------------------------------------------- capabilities
@@ -1440,77 +1421,6 @@ JS;
 			$help ? '<p class="description">' . esc_html( $help ) . '</p>' : '',
 			'' !== $provider ? $this->voiceAttr( $provider ) : ''
 		);
-	}
-
-	/** Local operations on one request. Never accept a caller-supplied site or row offset. */
-	public function requestRecord(): void {
-		if ( 'POST' !== ( $_SERVER['REQUEST_METHOD'] ?? '' ) || ! current_user_can( 'manage_options' ) ) {
-			wp_die( esc_html__( 'Not allowed.', 'doorman-ai' ), '', array( 'response' => 403 ) );
-		}
-		$key = isset( $_POST['record'] ) && is_string( $_POST['record'] ) ? sanitize_key( wp_unslash( $_POST['record'] ) ) : '';
-		check_admin_referer( 'doorman_request_' . $key, 'request_' . $key );
-		$delete = 'delete' === ( $_POST['operation'] ?? '' ) && 'yes' === ( $_POST['confirmed'] ?? '' );
-		if ( ! $delete && 'export' !== ( $_POST['operation'] ?? '' ) ) {
-			wp_die( esc_html__( 'Confirm deletion first.', 'doorman-ai' ) );
-		}
-		$row = ( new VisitorRequests( $this->plugin ) )->record( $key, $delete );
-		if ( null === $row ) {
-			wp_die( esc_html__( 'The list changed. Reload the page and try again.', 'doorman-ai' ), '', array( 'response' => 409 ) );
-		}
-		nocache_headers();
-		if ( $delete ) {
-			wp_safe_redirect( admin_url( 'options-general.php?page=' . self::PAGE . '#doorman-requests' ) );
-			exit;
-		}
-		header( 'Content-Disposition: attachment; filename="visitor-request.json"' );
-		header( 'X-Content-Type-Options: nosniff' );
-		wp_send_json( $row );
-	}
-
-	/** The latest requests visitors passed on through the chat. */
-	private function visitorRequests(): void {
-		$rows = ( new VisitorRequests( $this->plugin ) )->recent();
-		if ( ! $rows && ! $this->plugin->setting( 'requests_enabled' ) ) {
-			return;
-		}
-		echo '<h2 id="doorman-requests">' . esc_html__( 'Recent requests from visitors', 'doorman-ai' ) . '</h2>';
-		echo '<p>' . esc_html__( 'The latest 50 are stored on this WordPress site. Deletion does not remove emails, backups or data held by your providers.', 'doorman-ai' ) . '</p>';
-		if ( ! $rows ) {
-			echo '<p>' . esc_html__( 'None yet.', 'doorman-ai' ) . '</p>';
-			return;
-		}
-		echo '<table class="widefat striped" style="max-width:900px"><thead><tr>';
-		foreach ( array( __( 'When asked', 'doorman-ai' ), __( 'Name', 'doorman-ai' ), __( 'Contact', 'doorman-ai' ), __( 'About', 'doorman-ai' ), __( 'Preferred time', 'doorman-ai' ), __( 'Emailed', 'doorman-ai' ), __( 'Manage', 'doorman-ai' ) ) as $head ) {
-			echo '<th>' . esc_html( $head ) . '</th>';
-		}
-		echo '</tr></thead><tbody>';
-		foreach ( $rows as $r ) {
-			$at = strtotime( (string) ( $r['at'] ?? '' ) );
-			printf(
-				'<tr><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>',
-				esc_html( $at ? wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), $at ) : '' ),
-				esc_html( (string) ( $r['name'] ?? '' ) ),
-				esc_html( (string) ( $r['contact'] ?? '' ) ),
-				esc_html( trim( (string) ( $r['topic'] ?? '' ) . ( '' !== (string) ( $r['notes'] ?? '' ) ? ' (' . $r['notes'] . ')' : '' ) ) ),
-				esc_html( (string) ( $r['when'] ?? '' ) ),
-				'1' === ( $r['mailed'] ?? '' ) ? esc_html__( 'Yes', 'doorman-ai' ) : esc_html__( 'No: check your site\'s email sending', 'doorman-ai' )
-			);
-			$token = VisitorRequests::token( $r );
-			?>
-			<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
-				<input type="hidden" name="action" value="doorman_request_record" />
-				<input type="hidden" name="record" value="<?php echo esc_attr( $token ); ?>" />
-				<?php wp_nonce_field( 'doorman_request_' . $token, 'request_' . $token, false ); ?>
-				<button type="submit" class="button" name="operation" value="export"><?php esc_html_e( 'Export JSON', 'doorman-ai' ); ?></button>
-				<details>
-					<summary><?php esc_html_e( 'Delete', 'doorman-ai' ); ?></summary>
-					<label><input type="checkbox" name="confirmed" value="yes" /><?php esc_html_e( 'Permanently remove from this site', 'doorman-ai' ); ?></label>
-					<button type="submit" class="button-link-delete" name="operation" value="delete"><?php esc_html_e( 'Confirm deletion', 'doorman-ai' ); ?></button>
-				</details>
-			</form></td></tr>
-			<?php
-		}
-		echo '</tbody></table>';
 	}
 
 	/** The latest times the AI provider stopped and started answering. */

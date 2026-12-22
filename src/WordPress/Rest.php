@@ -257,6 +257,23 @@ final class Rest {
 
 	// ---------------------------------------------------------------- website visitors
 
+	/** A cached page can show the latest notice and retry after the visitor agrees. */
+	private function noticeRequired( \WP_REST_Request $request ): ?\WP_REST_Response {
+		$settings = Privacy::settings();
+		$version  = Privacy::noticeVersion( $settings );
+		if ( '' === $version || $version === ( $request->get_json_params()['notice_ack'] ?? null ) ) {
+			return null;
+		}
+		$response = $this->ok( array(
+			'error'          => 'notice_required',
+			'message'        => __( 'Reload this page and agree to the current visitor notice before continuing.', 'doorman-ai' ),
+			'notice'         => $settings['notice'],
+			'notice_version' => $version,
+		) );
+		$response->set_status( 409 );
+		return $response;
+	}
+
 	public function chat( \WP_REST_Request $request ): \WP_REST_Response {
 		if ( ! $this->plugin->setting( 'chat_enabled' ) ) {
 			return $this->fail( 404, 'Chat is turned off.' );
@@ -266,6 +283,10 @@ final class Rest {
 		}
 		if ( ! $this->plugin->limits()->allow( 'chat_' . Limits::visitor(), 20, 5 * MINUTE_IN_SECONDS ) ) {
 			return $this->fail( 429, __( 'You\'re sending messages quickly. Please wait a few minutes.', 'doorman-ai' ) );
+		}
+		$notice = $this->noticeRequired( $request );
+		if ( $notice ) {
+			return $notice;
 		}
 		$messages = array();
 		foreach ( array_slice( (array) $request->get_param( 'messages' ), -40 ) as $message ) {
@@ -418,6 +439,10 @@ final class Rest {
 		if ( ! $this->plugin->limits()->allow( 'chat_' . Limits::visitor(), 20, 5 * MINUTE_IN_SECONDS ) ) {
 			return $this->fail( 429, __( 'You\'re sending messages quickly. Please wait a few minutes.', 'doorman-ai' ) );
 		}
+		$notice = $this->noticeRequired( $request );
+		if ( $notice ) {
+			return $notice;
+		}
 		$fields = array();
 		foreach ( array( 'name', 'contact', 'topic', 'when', 'notes' ) as $field ) {
 			$fields[ $field ] = $request->get_param( $field );
@@ -444,6 +469,10 @@ final class Rest {
 		}
 		if ( ! $this->sameSite( $request ) ) {
 			return $this->fail( 403, 'This endpoint is for this website\'s own widget.' );
+		}
+		$notice = $this->noticeRequired( $request );
+		if ( $notice ) {
+			return $notice;
 		}
 		$limits = $this->plugin->limits();
 		if ( ! $limits->allow( 'voice_' . Limits::visitor(), 4, 10 * MINUTE_IN_SECONDS )
@@ -524,6 +553,12 @@ final class Rest {
 		$raw  = $request->get_param( 'arguments' );
 		$args = ToolRunner::arguments( is_string( $raw ) ? $raw : (string) wp_json_encode( $raw ) );
 		$name = (string) $request->get_param( 'name' );
+		if ( 'capture_lead' === $name ) {
+			$notice = $this->noticeRequired( $request );
+			if ( $notice ) {
+				return $notice;
+			}
+		}
 		$context = array(
 			'channel' => $channel,
 			'page'    => Lead::page( is_string( $request->get_param( 'page' ) ) ? (string) $request->get_param( 'page' ) : '' ),

@@ -44,9 +44,10 @@ function check( ok, name ) {
 }
 
 // The provider list and readiness.
-check( source.includes( "const PROVIDERS = [ 'xai', 'openai', 'gemini', 'deepgram' ];" ), 'the widget knows all four voice providers' );
+const providers = load( [ 'PROVIDERS' ], [], 'PROVIDERS' );
+check( [ 'xai', 'openai', 'gemini', 'deepgram', 'vapi' ].every( name => providers.includes( name ) ), 'the shared widget recognizes all supported voice transports' );
 check( waitsForReady( 'gemini' ) && waitsForReady( 'deepgram' ), 'Gemini and Deepgram take audio only after their setup is confirmed' );
-check( ! waitsForReady( 'openai' ) && ! waitsForReady( 'xai' ), 'OpenAI and xAI take text as soon as the line is open' );
+check( [ 'openai', 'xai', 'vapi' ].every( name => ! waitsForReady( name ) ), 'OpenAI, xAI and Vapi take text as soon as the line is open' );
 
 // Gemini function declarations match the server's.
 const search = { type: 'function', name: 'search_site', description: 'Search.', parameters: { type: 'object', properties: { query: { type: 'string', description: 'Words' } }, required: [ 'query' ] } };

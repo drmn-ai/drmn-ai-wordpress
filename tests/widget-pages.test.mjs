@@ -49,9 +49,12 @@ function setup( url, opts = {} ) {
 	w.AudioContext = FakeCtx;
 	w.AudioWorkletNode = class { constructor() { this.port = {}; } connect() {} disconnect() {} };
 	w.WebSocket = FakeWS;
-	Object.defineProperty( w.navigator, 'mediaDevices', { value: { getUserMedia: async () => ( { getTracks: () => [ { stop() {} } ] } ) } } );
+	const track = { enabled: true, stop() {} };
+	const stream = { getTracks: () => [ track ], getAudioTracks: () => [ track ] };
+	Object.defineProperty( w.navigator, 'mediaDevices', { value: { getUserMedia: async () => stream } } );
 	const posts = [];
 	w.fetch = async ( u, init ) => {
+		if ( opts.onSession && u.endsWith( 'voice/session' ) ) { opts.onSession( track.enabled ); }
 		if ( /chat$/.test( u ) ) {
 			posts.push( JSON.parse( init.body ) );
 			if ( opts.slow ) { await sleep( opts.slow ); }
@@ -61,6 +64,7 @@ function setup( url, opts = {} ) {
 	};
 	w.DoormanAi = { rest: opts.rest || REST, worklet: 'w.js', chat: true, voice: true, color: '#333', position: 'bottom-right',
 		text: { title: 'Assistant', subtitle: '', close: 'Close', input: 'Message', talk: 'Talk', stop: 'Stop', send: 'Send', open: 'Open', greeting: 'Hi!', connecting: 'Connecting…', listening: 'Listening…', ended: 'Call ended.', error: 'Error', mic: 'Mic blocked' } };
+	if ( opts.agreement ) { Object.assign( w.DoormanAi, { privacyNotice: 'Visitor notice', requireAck: true } ); }
 	w.eval( source );
 	const root = w.document.querySelector( 'doorman-ai-widget' ).shadowRoot;
 	const leave = () => w.dispatchEvent( new w.Event( 'pagehide' ) );
@@ -74,7 +78,7 @@ function setup( url, opts = {} ) {
 		w.dispatchEvent( e );
 	};
 	const texts = () => [ ...root.querySelectorAll( '.msg' ) ].map( ( m ) => m.textContent );
-	return { w, root, sockets, posts, navigations, leave, dump, back, texts, kept: () => w.sessionStorage.getItem( KEY ) };
+	return { w, root, sockets, posts, navigations, leave, dump, back, texts, track, kept: () => w.sessionStorage.getItem( KEY ) };
 }
 const say = async ( env, text ) => {
 	env.root.querySelector( 'textarea' ).value = text;
@@ -158,6 +162,56 @@ let kept;
 	await sleep( 2000 );
 	check( env.sockets.length === 1 && ! env.root.querySelector( 'button.resume' ), 'next page: the tap starts the call' );
 	env.root.querySelector( '.talk' ).click();
+}
+
+// Navigating again preserves a pending continuation. Explicitly closing cancels it.
+for ( const agreeFirst of [ false, true ] ) {
+	const pending = setup( 'https://shop.example/docs/', { kept, agreement: true } );
+	if ( agreeFirst ) { pending.root.querySelector( '.privacy button' ).click(); }
+	pending.leave();
+	check( JSON.parse( pending.kept() ).call === true, 'pending continuation survives navigation' );
+	pending.root.querySelector( '.x' ).click();
+	pending.leave();
+	check( ! JSON.parse( pending.kept() ).call && ! pending.root.querySelector( 'button.resume' ), 'closing cancels pending continuation' );
+	const next = setup( 'https://shop.example/', { kept: pending.kept() } );
+	await sleep( 70 );
+	check( ! next.sockets.length && ! next.root.querySelector( 'button.resume' ), 'closed call stays closed on the next page' );
+	next.w.close();
+	pending.w.close();
+}
+
+// The next page must not send microphone audio before a visitor unmutes.
+{
+	const first = setup( 'https://shop.example/docs/wix', { kept } );
+	await sleep( 70 );
+	first.root.querySelector( '.mute' ).click();
+	first.leave();
+	const muted = first.kept();
+	check( JSON.parse( muted ).muted === true, 'leaving a muted call preserves mute' );
+	first.root.querySelector( '.talk' ).click();
+	for ( const agreement of [ false, true ] ) {
+		const sessions = [];
+		const next = setup( 'https://shop.example/docs/', { kept: muted, agreement, onSession: enabled => sessions.push( enabled ) } );
+		if ( agreement ) {
+			check( ! next.root.querySelector( 'button.resume' ) && ! sessions.length, 'continuation waits for agreement' );
+			next.root.querySelector( '.privacy button' ).click();
+			await sleep( 30 );
+			const resume = next.root.querySelector( 'button.resume' );
+			check( resume && ! resume.disabled && ! sessions.length, 'agreement unlocks Continue without starting the microphone' );
+			resume.click();
+		}
+		await sleep( 80 );
+		check( sessions.length === 1 && ! sessions[ 0 ], 'microphone track is disabled before session setup' );
+		const update = next.sockets[ 0 ]?.sent.find( m => m.type === 'session.update' );
+		check( update && /Wix install/.test( update.session.instructions ), 'muted call retains the previous recap' );
+		const mute = next.root.querySelector( '.mute' );
+		check( mute.getAttribute( 'aria-pressed' ) === 'true' && ! next.track.enabled, 'resumed call stays visibly muted' );
+		mute.click();
+		check( next.track.enabled, 'only explicit unmute restores the microphone' );
+		next.root.querySelector( '.talk' ).click();
+		next.w.close();
+	}
+	first.w.close();
 }
 
 // Closing the panel before the page opens cancels it: the close mark, Escape, and a reply that comes in after.
