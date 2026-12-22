@@ -58,6 +58,7 @@ final class Widget {
 						'delay' => Plugin::inviteDelay( $this->plugin->setting( 'invite_delay' ) ),
 					) : null,
 					'text'     => array(
+						'restoreDraft' => __( 'Restore other draft', 'doorman-ai' ),
 						'agree'      => __( 'I agree', 'doorman-ai' ),
 						/* translators: %s: site name */
 						'title'      => '' !== $name ? $name : sprintf( __( '%s assistant', 'doorman-ai' ), $this->plugin->siteName() ),

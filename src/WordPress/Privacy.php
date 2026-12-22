@@ -47,14 +47,36 @@ final class Privacy {
 	}
 
 	public function tidy(): void {
-		$days = self::settings()['days'];
-		if ( ! $days ) {
+		global $wpdb;
+		$db = $this->plugin->db();
+		if ( ! self::settings()['days'] || false === $db->run( 'START TRANSACTION' ) ) {
 			return;
 		}
-		$cutoff = time() - $days * DAY_IN_SECONDS;
-		$db     = $this->plugin->db();
-		$db->run( 'DELETE FROM ' . $db->prefix() . 'leads WHERE resolved_at > 0 AND resolved_at <= ?', array( $cutoff ) );
-		( new VisitorRequests( $this->plugin ) )->expireResolved( $cutoff );
+		// Serialize both deletions with update_option(). Lock before reading the
+		// policy from storage, since the cache can predate a concurrent save.
+		$committed = false;
+		try {
+			if ( false === $db->run( "UPDATE {$wpdb->options} SET option_value = option_value WHERE option_name = ?", array( self::OPTION ) ) ) {
+				return;
+			}
+			$rows   = $db->all( "SELECT option_value FROM {$wpdb->options} WHERE option_name = ?", array( self::OPTION ) );
+			$policy = maybe_unserialize( $rows[0]['option_value'] ?? '' );
+			$days   = $policy['days'] ?? 0;
+			if ( ! $days || ! in_array( $days, self::DAYS, true ) ) {
+				return;
+			}
+			$cutoff = time() - $days * DAY_IN_SECONDS;
+			if ( false === $db->run( 'DELETE FROM ' . $db->prefix() . 'leads WHERE resolved_at > 0 AND resolved_at <= ?', array( $cutoff ) ) ) {
+				return;
+			}
+			( new VisitorRequests( $this->plugin ) )->expireResolved( $cutoff );
+			$committed = false !== $db->run( 'COMMIT' );
+		} finally {
+			if ( ! $committed ) {
+				$db->run( 'ROLLBACK' );
+			}
+			wp_cache_delete( VisitorRequests::OPTION, 'options' );
+		}
 	}
 
 	/** Only substitute zero for a column confirmed missing on a legacy table. */

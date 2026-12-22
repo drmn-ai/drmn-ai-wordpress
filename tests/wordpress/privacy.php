@@ -90,6 +90,17 @@ check_privacy( 400 === $rest->chat( $request( array( 'notice_ack' => $version ) 
 check_privacy( 'ok' === $submit( 'settings', $save + array( 'notice' => 'Updated notice' ) ), 'update notice' );
 check_privacy( 409 === $rest->voiceSession( $request( array( 'notice_ack' => $version ) ) )->get_status(), 'reject outdated notice' );
 remove_filter( 'doorman_ai_voice_ready', '__return_true' );
+// Simulate an older cached policy after the owner disabled or extended expiry.
+$cached = Privacy::settings();
+foreach ( array( 0, 90 ) as $days ) {
+	update_option( 'doorman_ai_privacy', array( 'days' => $days ) + $cached, false );
+	wp_cache_set( 'doorman_ai_privacy', maybe_serialize( $cached ), 'options' );
+	check_privacy( 30 === Privacy::settings()['days'], 'old policy is cached' );
+	$privacy->tidy();
+	check_privacy( 3 === $inbox->counts()['resolved'], 'saved policy protects both stores' );
+	wp_cache_delete( 'doorman_ai_privacy', 'options' );
+}
+update_option( 'doorman_ai_privacy', $cached, false );
 $privacy->tidy();
 check_privacy( array( 'open' => 2, 'unsent' => 2, 'resolved' => 1 ) === $inbox->counts(), 'expires only old resolved form and lead' );
 $_POST = $_REQUEST = array( '_wpnonce' => wp_create_nonce( 'doorman_privacy_' . get_current_blog_id() . '_search' ), 'find' => 'JANE@example.test' );
