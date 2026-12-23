@@ -57,7 +57,19 @@ In **Settings → Doorman.ai**, open the **Chat & Voice** tab. Under **Text Chat
 2. Leave **Chat model** (`grok-4.7`) as it is. **API address** (`https://api.x.ai/v1`) is under **Advanced**.
 3. Click **Save Changes**.
 
-**OpenAI.** Choose **OpenAI** as the chat provider. The model becomes `gpt-5.5` and the address becomes `https://api.openai.com/v1`. Pick another documented model, or **Custom…**, if you want one. The key link opens `platform.openai.com`.
+**OpenAI.** Choose **OpenAI** as the chat provider. The model becomes `gpt-6.2-sol` and the address becomes `https://api.openai.com/v1`. Pick another documented model, or **Custom…**, if you want one. The key link opens `platform.openai.com`.
+
+**Google Gemini.** Choose **Google Gemini**. The model becomes `gemini-3.8-flash` and the address becomes Google's OpenAI-compatible `https://generativelanguage.googleapis.com/v1beta/openai`.
+
+**Meta Muse.** Choose **Meta Muse**. The model becomes `muse-spark-1.3` (Spark 1.2 and 1.1, Ember 1.1 and 1.0, and Wonder 1.0 are also listed) and the address becomes `https://api.meta.ai/v1`. Use a Meta Model API key.
+
+**Anthropic Claude.** Choose **Anthropic Claude**. The model becomes Claude Haiku 5.5 (Sonnet 5.5 and Opus 5.5 are also listed), and chat goes through Anthropic's Messages API with your Anthropic key.
+
+Meta Muse and Claude answer chat and personal agents only. For voice with either, choose OpenAI, Gemini or Deepgram under **Voice Calls** with its own key, or turn voice off.
+
+Each model list starts with the provider's documented models. For xAI, OpenAI, Gemini and Deepgram, newer models and voices the provider lists are added once a day. The Meta Muse and Claude lists ship with the plugin and don't refresh: use **Custom…** for a newer model until a plugin update adds it.
+
+**Switching providers.** A saved key never goes to a provider on another host. Choosing a provider on another host asks for a new key. The check compares the host only, so before you point a custom address at another path or port on the same host, remove or replace the saved key. With the key in `wp-config.php`, the settings page asks you to confirm the change, and confirming clears any key saved on the settings page. The [README](../README.md#ai-provider) gives the order that keeps the old key away from the new provider.
 
 **Another chat API.** Choose **Custom OpenAI-compatible**, open **Advanced**, and paste the provider's HTTPS address. Type the model id under **Custom…**. A model or voice that is not in a dropdown is kept.
 
@@ -121,7 +133,7 @@ The top of **Settings → Doorman.ai** is a checklist. A green check means that 
 | Voice region | Where the Deepgram call is processed. Global, United States, European Union, Australia, or India. The token is still minted at `https://api.deepgram.com/v1/auth/grant`. |
 | Custom model address | Optional OpenAI-compatible chat completions URL. Leave it empty to use the managed model. Deepgram calls it without your chat API key. A Deepgram think provider ignores this address. |
 
-The model and voice lists refresh from each provider once a day, once its key is saved, so new models and voices show up without a plugin update. **Refresh now**, at the top of **Chat & Voice**, refreshes them right away. **Play**, next to each voice list, reads a short sentence in that voice with your key, which the provider bills like any other request. The sample is kept for a week.
+The xAI, OpenAI, Gemini and Deepgram model and voice lists refresh from the provider once a day, once its key is saved, so new models and voices show up without a plugin update. **Refresh now**, at the top of **Chat & Voice**, refreshes them right away. **Play**, next to each voice list, reads a short sentence in that voice with your key, which the provider bills like any other request. The sample is kept for a week.
 
 **Deepgram regions.** Voice region chooses the Voice Agent WebSocket. Global is the default.
 
@@ -256,6 +268,10 @@ Keep **Booking calendar** filled in. When a time can't be booked, the chat shows
 ## What leaves your site
 
 - **To your AI provider (xAI by default):** each visitor or agent question, the conversation so far, and matching text from your public pages, so the provider can write a reply. For an xAI voice call, the visitor's browser sends microphone audio straight to xAI.
+- **To Anthropic, Meta, Google or OpenAI, when that is the chat provider:** the same question, conversation and matching page text, sent with your key for that provider.
+- **To OpenAI or Google, when Voice provider is OpenAI or Gemini:** with OpenAI, your server asks for a short-lived client secret and sends the voice instructions (with your site information) and tools with that request. With Gemini, your server asks only for a single-use token, and the visitor's browser sends the setup, with the same instructions and tools, to Google when the call opens. Either way, the browser then sends microphone audio, and anything typed during the call, straight to the provider.
+- **To the voice provider, at the start of a call:** the last few typed messages and replies, so the call picks up where the chat left off. After a call, its lines go to the chat provider with the next question.
+- **To drmn.ai, only if you connect the optional Mystery shopper:** a random credential for connection checks and profile requests. No AI key, settings, visitor messages or reports. See the [README](../README.md#optional-mystery-shopper).
 - **To Deepgram, when Voice provider is Deepgram:** your server sends the Deepgram API key only to `https://api.deepgram.com/v1/auth/grant` to mint a short-lived token. The visitor's browser then sends microphone audio, and the voice instructions, to Deepgram's Voice Agent. The chat API key stays on the server. A custom model address, if set, is sent as a URL only.
 - **To Google, when booking in the chat is on:** your calendar's busy times are read for the days the assistant searches, and each booking's time, the visitor's name and email, and the topic are sent to create the event.
 - **To personal agents:** the replies, and the public discovery file.
@@ -263,6 +279,10 @@ Keep **Booking calendar** filled in. When a time can't be booked, the chat shows
 - **For a customer who connected an agent to their account:** see [WooCommerce order lookup](woocommerce.md#what-leaves-your-site).
 
 Nothing about visitors who haven't connected an agent is sent beyond the conversation itself.
+
+## Follow up on requests
+
+**Settings → Doorman.ai → Open inbox** lists the latest 50 visitor forms with chat and voice leads. Mark a request resolved once you have replied, or reopen it. **Data & privacy** exports a record as JSON or deletes it, can require visitors to agree to a notice before they chat, and can clean up resolved requests after a set time (off by default). See the [README](../README.md#visitor-inbox) for details.
 
 ## Housekeeping
 
