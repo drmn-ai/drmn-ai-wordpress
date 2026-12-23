@@ -274,11 +274,6 @@ final class ProviderLists {
 		return __( 'Hi there! Thanks for stopping by. How can I help you today?', 'doorman-ai' );
 	}
 
-	/** The OpenAI replacement needs Realtime; the WordPress HTTP preview cannot play it. */
-	public static function openaiPreviewUnavailable(): string {
-		return __( 'OpenAI voice samples are temporarily unavailable because OpenAI is retiring the sample API model. You can still try the chosen voice in the widget after saving.', 'doorman-ai' );
-	}
-
 	/** admin-ajax: plays a voice. Answers {url} or {audio, type}, or an error message. */
 	public function preview(): void {
 		if ( ! current_user_can( 'manage_options' ) ) {
@@ -289,11 +284,7 @@ final class ProviderLists {
 		$provider = isset( $_POST['provider'] ) ? sanitize_key( wp_unslash( (string) $_POST['provider'] ) ) : '';
 		$voice    = isset( $_POST['voice'] ) ? trim( sanitize_text_field( wp_unslash( (string) $_POST['voice'] ) ) ) : '';
 		// phpcs:enable
-		// Support older open admin tabs without sending a request to the retired TTS path.
-		if ( 'openai' === $provider ) {
-			wp_send_json_error( array( 'message' => self::openaiPreviewUnavailable() ), 501 );
-		}
-		if ( ! in_array( $provider, VoicePreview::PROVIDERS, true ) || ! VoicePreview::validVoice( $voice ) ) {
+		if ( ( 'openai' !== $provider && ! in_array( $provider, VoicePreview::PROVIDERS, true ) ) || ! VoicePreview::validVoice( $voice ) ) {
 			wp_send_json_error( array( 'message' => __( 'Pick a voice first.', 'doorman-ai' ) ), 400 );
 		}
 		self::apply();
@@ -306,6 +297,10 @@ final class ProviderLists {
 		$key = $this->keys()[ $provider ] ?? '';
 		if ( '' === $key ) {
 			wp_send_json_error( array( 'message' => $this->noKey( $provider ) ), 400 );
+		}
+		if ( 'openai' === $provider ) {
+			$this->openaiSample( $voice, $key );
+			return;
 		}
 		$text  = $this->sampleText();
 		$cache = 'doorman_ai_sample_' . substr( hash( 'sha256', $provider . '|' . $voice . '|' . $text . '|' . hash( 'sha256', $key ) ), 0, 32 );
@@ -326,6 +321,46 @@ final class ProviderLists {
 		);
 		set_transient( $cache, $answer, self::SAMPLE_TTL );
 		wp_send_json_success( $answer );
+	}
+
+	/** A short-lived credential for the fixed admin sample, never a visitor session. */
+	private function openaiSample( string $voice, string $key ): void {
+		// Per-site/key limit across admins. The bucket is never written to logs or returned.
+		$window = (int) floor( time() / 300 );
+		$bucket = 'doorman_ai_openai_sample_' . substr( hash( 'sha256', $key . '|' . $window ), 0, 32 );
+		$count  = (int) get_transient( $bucket );
+		if ( $count >= 12 ) {
+			wp_send_json_error( array( 'message' => __( 'Too many OpenAI voice samples. Try again in a few minutes.', 'doorman-ai' ) ), 429 );
+		}
+		set_transient( $bucket, $count + 1, 300 );
+
+		$request  = VoicePreview::openaiSampleGrant( $key, $voice );
+		$response = wp_remote_post(
+			$request['url'],
+			array(
+				'timeout'             => 10,
+				'redirection'         => 0,
+				'limit_response_size' => 16384,
+				'headers'             => $request['headers'] + array( 'Content-Type' => 'application/json' ),
+				'body'                => wp_json_encode( $request['body'] ),
+			)
+		);
+		$token = ! is_wp_error( $response ) && 200 === (int) wp_remote_retrieve_response_code( $response )
+			? VoicePreview::openaiSampleToken( (string) wp_remote_retrieve_body( $response ), $key )
+			: '';
+		if ( '' === $token ) {
+			wp_send_json_error( array( 'message' => __( 'OpenAI could not start the voice sample. Check your voice key and usage limits, then try again.', 'doorman-ai' ) ), 502 );
+		}
+		nocache_headers();
+		wp_send_json_success(
+			array(
+				'realtime' => array(
+					'token' => $token,
+					'model' => VoicePreview::OPENAI_SAMPLE_MODEL,
+					'text'  => $this->sampleText(),
+				),
+			)
+		);
 	}
 
 	/** @return array{ok:true,type:string,data:string}|array{ok:false,error:string} */

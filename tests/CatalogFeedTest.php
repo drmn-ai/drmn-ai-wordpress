@@ -206,6 +206,13 @@ try {
 } catch ( InvalidArgumentException $e ) {
 	check( true, 'The retired OpenAI TTS request cannot be constructed' );
 }
+$grant = VoicePreview::openaiSampleGrant( 'sk-standard-private', 'marin' );
+check( 'https://api.openai.com/v1/realtime/client_secrets' === $grant['url'] && 'Bearer sk-standard-private' === $grant['headers']['Authorization'], 'OpenAI sample requests a short-lived credential by authenticated HTTP' );
+$sample_session = (array) $grant['body']['session'];
+check( 30 === $grant['body']['expires_after']['seconds'] && 'gpt-realtime-2.1-mini' === $sample_session['model'] && 'marin' === $sample_session['audio']['output']['voice'], 'OpenAI sample grants use the fixed model, chosen voice and 30-second expiry' );
+check( null === $sample_session['audio']['input']['turn_detection'] && empty( $sample_session['tools'] ) && 'none' === $sample_session['tool_choice'] && ! str_contains( (string) json_encode( $grant['body'] ), 'sk-standard-private' ), 'OpenAI sample grants contain no reusable key, automatic microphone turns or tools' );
+check( 'ek_d34db33f0123' === VoicePreview::openaiSampleToken( '{"value":"ek_d34db33f0123"}', 'sk-standard-private' ), 'only a Realtime client key reaches the browser' );
+check( '' === VoicePreview::openaiSampleToken( '{"value":"sk-standard-private"}', 'sk-standard-private' ) && '' === VoicePreview::openaiSampleToken( '{"value":"ek_d34db33f0123"}', 'ek_d34db33f0123' ) && '' === VoicePreview::openaiSampleToken( '{"error":"fake"}', 'sk-standard-private' ), 'OpenAI sample cannot leak the configured key or provider error' );
 $g  = VoicePreview::request( 'gemini', 'Kore', 'gk', 'Hello' );
 $gb = json_decode( $g['body'], true );
 check( str_ends_with( $g['url'], '/models/' . VoicePreview::GEMINI_TTS_FALLBACK . ':generateContent' ) && 'Kore' === $gb['generationConfig']['speechConfig']['voiceConfig']['prebuiltVoiceConfig']['voiceName'] && 'gk' === $g['headers']['x-goog-api-key'], 'a Gemini sample asks for audio in that voice' );

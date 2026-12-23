@@ -34,6 +34,36 @@ final class VoicePreview {
 	/** Largest sample passed to the browser. A few seconds of speech is far less. */
 	public const MAX_BYTES = 2000000;
 
+	public const OPENAI_SAMPLE_MODEL = 'gpt-realtime-2.1-mini';
+
+	/** An isolated sample grant. The site key is used only for this server-side request. */
+	public static function openaiSampleGrant( string $key, string $voice ): array {
+		$request = Voice::openaiSecretRequest(
+			$key,
+			array(
+				'type'              => 'realtime',
+				'model'             => self::OPENAI_SAMPLE_MODEL,
+				'output_modalities' => array( 'audio' ),
+				'max_output_tokens' => 256,
+				'tools'             => array(),
+				'tool_choice'       => 'none',
+				'audio'             => array(
+					'input'  => array( 'turn_detection' => null ),
+					'output' => array( 'voice' => $voice, 'format' => array( 'type' => 'audio/pcm', 'rate' => 24000 ) ),
+				),
+			)
+		);
+		$request['body']['expires_after']['seconds'] = 30;
+		return $request;
+	}
+
+	/** A standard key or unexpected provider payload must never reach the browser. */
+	public static function openaiSampleToken( string $body, string $key ): string {
+		$data = json_decode( $body, true );
+		$token = is_array( $data ) ? ( $data['value'] ?? '' ) : '';
+		return is_string( $token ) && preg_match( '/\Aek_[A-Za-z0-9._~-]{8,509}\z/D', $token ) && ! hash_equals( $key, $token ) ? $token : '';
+	}
+
 	/** A voice id the providers use: letters, digits and . _ : - only. */
 	public static function validVoice( string $voice ): bool {
 		return strlen( $voice ) <= 100 && (bool) preg_match( '/^[A-Za-z0-9][A-Za-z0-9._:-]*$/', $voice );

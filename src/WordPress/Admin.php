@@ -484,9 +484,9 @@ final class Admin {
 				$voice_provider . '_voice_name',
 				__( 'Voice', 'doorman-ai' ),
 				Voice::PROVIDER_OPENAI === $voice_provider ? ProviderCatalog::openaiVoices() : ProviderCatalog::geminiVoices(),
-				Voice::PROVIDER_OPENAI === $voice_provider ? __( 'Documented OpenAI Realtime voices. marin is the default. OpenAI publishes no voice list, so this one comes with the plugin.', 'doorman-ai' ) . ' ' . ProviderLists::openaiPreviewUnavailable() : __( 'Gemini\'s 30 prebuilt voices, and any new ones Gemini lists, refreshed daily. Kore is the default. Play reads a short sentence in the chosen voice with your Gemini key. Any other voice name can be entered as Custom.', 'doorman-ai' ),
+				Voice::PROVIDER_OPENAI === $voice_provider ? __( 'Documented OpenAI Realtime voices. marin is the default. OpenAI publishes no voice list, so this one comes with the plugin. Play reads a short sentence in the chosen voice via OpenAI Realtime without using your microphone.', 'doorman-ai' ) : __( 'Gemini\'s 30 prebuilt voices, and any new ones Gemini lists, refreshed daily. Kore is the default. Play reads a short sentence in the chosen voice with your Gemini key. Any other voice name can be entered as Custom.', 'doorman-ai' ),
 				$voice_provider,
-				Voice::PROVIDER_OPENAI === $voice_provider ? '' : $voice_provider
+				$voice_provider
 			);
 			$this->preset(
 				$voice_provider . '_voice_model',
@@ -904,23 +904,95 @@ html[data-doorman-tab="shopper"] #doorman-ai-tabs ~ .submit{display:none}
 		++previewRun;
 		if ( pending ) {
 			if ( pending.controller ) { pending.controller.abort(); }
+			if ( pending.close ) { pending.close(); }
 			pending.button.disabled = false;
+			pending.button.textContent = preview.play;
 			pending.status.textContent = '';
 			pending = null;
 		}
 		stopPlaying();
 	}
+	// The OpenAI admin sample is a one-shot text request. It never opens the widget or a microphone.
+	function openaiSample( grant, voice, state ) {
+		return new Promise( function ( resolve, reject ) {
+			if ( ! window.WebSocket || ! grant || typeof grant.model !== 'string' || ! /^gpt-realtime-[A-Za-z0-9.-]{1,64}$/.test( grant.model ) ||
+				typeof grant.text !== 'string' || typeof grant.token !== 'string' || ! /^ek_[A-Za-z0-9._~-]{8,509}$/.test( grant.token ) ) {
+				reject( new Error( 'Realtime sample unavailable' ) );
+				return;
+			}
+			var socket = new window.WebSocket( 'wss://api.openai.com/v1/realtime?model=' + encodeURIComponent( grant.model ), [ 'realtime', 'openai-insecure-api-key.' + grant.token ] );
+			var timer = setTimeout( function () { finish(); }, 20000 );
+			var done = false, started = false, responseId = '', length = 0, chunks = [];
+			function finish( source ) {
+				if ( done ) { return; }
+				done = true;
+				clearTimeout( timer );
+				try { socket.close(); } catch ( error ) { /* Already closed. */ }
+				if ( source ) { resolve( source ); } else { reject( new Error( 'Realtime sample unavailable' ) ); }
+			}
+			function wave() {
+				var bytes = new Uint8Array( 44 + length ), header = new DataView( bytes.buffer );
+				function tag( offset, value ) {
+					for ( var j = 0; j < value.length; ++j ) { bytes[offset + j] = value.charCodeAt( j ); }
+				}
+				tag( 0, 'RIFF' ); header.setUint32( 4, 36 + length, true );
+				tag( 8, 'WAVEfmt ' ); header.setUint32( 16, 16, true );
+				header.setUint16( 20, 1, true ); header.setUint16( 22, 1, true );
+				header.setUint32( 24, 24000, true ); header.setUint32( 28, 48000, true );
+				header.setUint16( 32, 2, true ); header.setUint16( 34, 16, true );
+				tag( 36, 'data' ); header.setUint32( 40, length, true );
+				var offset = 44, encoded = '';
+				chunks.forEach( function ( chunk ) {
+					for ( var j = 0; j < chunk.length; ++j ) { bytes[offset++] = chunk.charCodeAt( j ); }
+				} );
+				for ( var i = 0; i < bytes.length; i += 24576 ) {
+					encoded += btoa( String.fromCharCode.apply( null, bytes.subarray( i, i + 24576 ) ) );
+				}
+				return 'data:audio/wav;base64,' + encoded;
+			}
+			state.close = function () { finish(); };
+			socket.addEventListener( 'error', function () { finish(); } );
+			socket.addEventListener( 'close', function () { finish(); } );
+			socket.addEventListener( 'message', function ( message ) {
+				if ( done ) { return; }
+				try {
+					if ( typeof message.data !== 'string' || message.data.length > 2700000 ) { finish(); return; }
+					var event = JSON.parse( message.data );
+					if ( event.type === 'session.created' && ! started ) {
+						started = true;
+						socket.send( JSON.stringify( { type: 'response.create', response: {
+							conversation: 'none', output_modalities: [ 'audio' ], max_output_tokens: 256, tool_choice: 'none',
+							instructions: 'Read the user message verbatim as a voice sample. Do not add or answer anything.',
+							input: [ { type: 'message', role: 'user', content: [ { type: 'input_text', text: grant.text } ] } ],
+							audio: { output: { voice: voice, format: { type: 'audio/pcm', rate: 24000 } } }
+						} } ) );
+					} else if ( event.type === 'response.created' && started && ! responseId && event.response && typeof event.response.id === 'string' ) {
+						responseId = event.response.id;
+					} else if ( event.type === 'response.output_audio.delta' && responseId && event.response_id === responseId ) {
+						if ( typeof event.delta !== 'string' || ! /^[A-Za-z0-9+/]+={0,2}$/.test( event.delta ) ) { finish(); return; }
+						var chunk = atob( event.delta );
+						length += chunk.length;
+						if ( length > 1999956 ) { finish(); return; }
+						chunks.push( chunk );
+					} else if ( event.type === 'response.done' && responseId && event.response && event.response.id === responseId ) {
+						finish( event.response.status === 'completed' && length && length % 2 === 0 ? wave() : '' );
+					} else if ( event.type === 'error' ) { finish(); }
+				} catch ( error ) { finish(); }
+			} );
+		} );
+	}
 	document.querySelectorAll( '.doorman-play' ).forEach( function ( button ) {
 		var row = button.closest( 'tr' );
 		var select = row ? row.querySelector( 'select' ) : null;
 		var status = row ? row.querySelector( '.doorman-play-status' ) : null;
+		var readyOpenAI = null;
 		if ( ! preview || ! select || ! status || ! window.fetch ) { button.hidden = true; return; }
 		function say( text, error ) {
 			status.textContent = text;
 			status.classList.toggle( 'is-error', !! error );
 		}
 		button.addEventListener( 'click', function () {
-			if ( playing && playing.button === button ) { cancelPreview(); return; }
+			if ( ( playing && playing.button === button ) || ( pending && pending.button === button ) ) { cancelPreview(); return; }
 			cancelPreview();
 			var run = previewRun;
 			var voice = String( currentChoice( select ) || '' ).trim();
@@ -934,17 +1006,32 @@ html[data-doorman-tab="shopper"] #doorman-ai-tabs ~ .submit{display:none}
 			pending = { button: button, status: status, controller: controller };
 			button.disabled = true;
 			say( preview.loading, false );
-			fetch( preview.url, { method: 'POST', body: body, credentials: 'same-origin', signal: controller ? controller.signal : undefined } )
-				.then( function ( response ) { return response.json(); } )
-				.then( function ( answer ) {
+			var state = pending;
+			var openai = button.getAttribute( 'data-provider' ) === 'openai';
+			var load = openai && readyOpenAI && readyOpenAI.voice === voice
+				? Promise.resolve( { success: true, data: { cached: readyOpenAI.source } } )
+				: fetch( preview.url, { method: 'POST', body: body, credentials: 'same-origin', signal: controller ? controller.signal : undefined } )
+					.then( function ( response ) { return response.json(); } );
+			load.then( async function ( answer ) {
 					if ( run !== previewRun ) { return; }
-					pending = null;
-					button.disabled = false;
 					if ( ! answer || ! answer.success || ! answer.data ) {
+						pending = null;
+						button.disabled = false;
 						say( ( answer && answer.data && answer.data.message ) || preview.failed, true );
 						return;
 					}
-					var source = answer.data.url ? answer.data.url : 'data:' + answer.data.type + ';base64,' + answer.data.audio;
+					var source;
+					if ( openai && answer.data.realtime ) {
+						button.disabled = false;
+						button.textContent = preview.stop;
+						source = await openaiSample( answer.data.realtime, voice, state );
+						if ( run !== previewRun ) { return; }
+						readyOpenAI = { voice: voice, source: source };
+					} else {
+						source = answer.data.cached || ( answer.data.url ? answer.data.url : 'data:' + answer.data.type + ';base64,' + answer.data.audio );
+					}
+					pending = null;
+					button.disabled = false;
 					var audio = new Audio( source );
 					playing = { audio: audio, button: button, status: status };
 					audio.addEventListener( 'ended', function () { if ( playing && playing.audio === audio ) { stopPlaying(); } } );
@@ -980,6 +1067,7 @@ html[data-doorman-tab="shopper"] #doorman-ai-tabs ~ .submit{display:none}
 		if ( custom ) { custom.addEventListener( 'input', voiceChanged ); }
 	} );
 	if ( voiceSelect ) { voiceSelect.addEventListener( 'change', cancelPreview ); }
+	if ( window.addEventListener ) { window.addEventListener( 'pagehide', cancelPreview ); }
 
 	var tabs = [ 'assistant', 'chat', 'requests', 'alerts', 'shopper' ];
 	var tabInput = document.getElementById( 'doorman-ai-tab-input' );
