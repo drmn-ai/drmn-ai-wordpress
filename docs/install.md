@@ -133,7 +133,7 @@ The top of **Settings → Doorman.ai** is a checklist. A green check means that 
 | Voice region | Where the Deepgram call is processed. Global, United States, European Union, Australia, or India. The token is still minted at `https://api.deepgram.com/v1/auth/grant`. |
 | Custom model address | Optional OpenAI-compatible chat completions URL. Leave it empty to use the managed model. Deepgram calls it without your chat API key. A Deepgram think provider ignores this address. |
 
-The model and voice lists refresh from each provider once a day, once its key is saved, so new models and voices show up without a plugin update. **Refresh now**, at the top of **Chat & Voice**, refreshes them right away. **Play**, next to each voice list, reads a short sentence in that voice with your key, which the provider bills like any other request. The sample is kept for a week.
+The xAI, OpenAI, Gemini and Deepgram model and voice lists refresh from the provider once a day, once its key is saved, so new models and voices show up without a plugin update. **Refresh now**, at the top of **Chat & Voice**, refreshes them right away. **Play**, next to each voice list, reads a short sentence in that voice with your key, which the provider bills like any other request. The sample is kept for a week.
 
 **Deepgram regions.** Voice region chooses the Voice Agent WebSocket. Global is the default.
 
