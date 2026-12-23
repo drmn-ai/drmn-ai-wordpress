@@ -274,6 +274,11 @@ final class ProviderLists {
 		return __( 'Hi there! Thanks for stopping by. How can I help you today?', 'doorman-ai' );
 	}
 
+	/** The OpenAI replacement needs Realtime; the WordPress HTTP preview cannot play it. */
+	public static function openaiPreviewUnavailable(): string {
+		return __( 'OpenAI voice samples are temporarily unavailable because OpenAI is retiring the sample API model. You can still try the chosen voice in the widget after saving.', 'doorman-ai' );
+	}
+
 	/** admin-ajax: plays a voice. Answers {url} or {audio, type}, or an error message. */
 	public function preview(): void {
 		if ( ! current_user_can( 'manage_options' ) ) {
@@ -284,6 +289,10 @@ final class ProviderLists {
 		$provider = isset( $_POST['provider'] ) ? sanitize_key( wp_unslash( (string) $_POST['provider'] ) ) : '';
 		$voice    = isset( $_POST['voice'] ) ? trim( sanitize_text_field( wp_unslash( (string) $_POST['voice'] ) ) ) : '';
 		// phpcs:enable
+		// Support older open admin tabs without sending a request to the retired TTS path.
+		if ( 'openai' === $provider ) {
+			wp_send_json_error( array( 'message' => self::openaiPreviewUnavailable() ), 501 );
+		}
 		if ( ! in_array( $provider, VoicePreview::PROVIDERS, true ) || ! VoicePreview::validVoice( $voice ) ) {
 			wp_send_json_error( array( 'message' => __( 'Pick a voice first.', 'doorman-ai' ) ), 400 );
 		}

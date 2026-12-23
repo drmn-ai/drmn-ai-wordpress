@@ -7,7 +7,6 @@
  * Endpoints (checked December 20, 2026):
  * - xAI: POST https://api.x.ai/v1/tts, answers the audio itself, or JSON with base64 `audio` and
  *   `content_type` when timestamps are asked for.
- * - OpenAI: POST https://api.openai.com/v1/audio/speech, answers mp3 bytes.
  * - Gemini: POST …/v1beta/models/{tts model}:generateContent with responseModalities AUDIO,
  *   answers base64 audio in candidates[0].content.parts[].inlineData (WAV, or headerless
  *   24 kHz 16-bit PCM from older models, which gets a WAV header here).
@@ -28,9 +27,8 @@ defined( 'ABSPATH' ) || exit;
 
 final class VoicePreview {
 
-	public const PROVIDERS = array( 'xai', 'openai', 'gemini', 'deepgram' );
+	public const PROVIDERS = array( 'xai', 'gemini', 'deepgram' );
 
-	public const OPENAI_TTS_FALLBACK = 'gpt-4o-mini-tts';
 	public const GEMINI_TTS_FALLBACK = 'gemini-3.8-flash-tts';
 
 	/** Largest sample passed to the browser. A few seconds of speech is far less. */
@@ -68,22 +66,6 @@ final class VoicePreview {
 						)
 					),
 				);
-			case 'openai':
-				return array(
-					'url'     => ProviderCatalog::OPENAI_BASE . '/audio/speech',
-					'headers' => array(
-						'Authorization' => 'Bearer ' . $key,
-						'Content-Type'  => 'application/json',
-					),
-					'body'    => self::json(
-						array(
-							'model'           => ProviderCatalog::previewModel( 'openai_tts_model', self::OPENAI_TTS_FALLBACK ),
-							'voice'           => $voice,
-							'input'           => $text,
-							'response_format' => 'mp3',
-						)
-					),
-				);
 			case 'gemini':
 				$model = ProviderCatalog::previewModel( 'gemini_tts_model', self::GEMINI_TTS_FALLBACK );
 				return array(
@@ -104,7 +86,7 @@ final class VoicePreview {
 						)
 					),
 				);
-			default:
+			case 'deepgram':
 				$version = str_starts_with( $voice, 'flux-' ) ? 'v2' : 'v1';
 				return array(
 					'url'     => 'https://api.deepgram.com/' . $version . '/speak?model=' . rawurlencode( $voice ),
@@ -114,6 +96,8 @@ final class VoicePreview {
 					),
 					'body'    => self::json( array( 'text' => $text ) ),
 				);
+			default:
+				throw new \InvalidArgumentException( 'Provider does not support HTTP voice samples.' );
 		}
 	}
 

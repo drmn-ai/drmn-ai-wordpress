@@ -484,9 +484,9 @@ final class Admin {
 				$voice_provider . '_voice_name',
 				__( 'Voice', 'doorman-ai' ),
 				Voice::PROVIDER_OPENAI === $voice_provider ? ProviderCatalog::openaiVoices() : ProviderCatalog::geminiVoices(),
-				Voice::PROVIDER_OPENAI === $voice_provider ? __( 'Documented OpenAI Realtime voices. marin is the default. OpenAI publishes no voice list, so this one comes with the plugin. Play reads a short sentence in the chosen voice with your OpenAI key.', 'doorman-ai' ) : __( 'Gemini\'s 30 prebuilt voices, and any new ones Gemini lists, refreshed daily. Kore is the default. Play reads a short sentence in the chosen voice with your Gemini key. Any other voice name can be entered as Custom.', 'doorman-ai' ),
+				Voice::PROVIDER_OPENAI === $voice_provider ? __( 'Documented OpenAI Realtime voices. marin is the default. OpenAI publishes no voice list, so this one comes with the plugin.', 'doorman-ai' ) . ' ' . ProviderLists::openaiPreviewUnavailable() : __( 'Gemini\'s 30 prebuilt voices, and any new ones Gemini lists, refreshed daily. Kore is the default. Play reads a short sentence in the chosen voice with your Gemini key. Any other voice name can be entered as Custom.', 'doorman-ai' ),
 				$voice_provider,
-				$voice_provider
+				Voice::PROVIDER_OPENAI === $voice_provider ? '' : $voice_provider
 			);
 			$this->preset(
 				$voice_provider . '_voice_model',
