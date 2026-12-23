@@ -133,6 +133,8 @@ Theme demo pages with placeholder text (lorem ipsum) and empty pages are always 
 
 Model and voice lists refresh from each provider once a day, for the providers whose key is saved (xAI with the chat key when chat is on xAI; OpenAI and Gemini with their voice key or the chat key; Deepgram with its key). New models and voices appear after the documented ones. If a provider can't be reached, the list from before stays, and the bundled list is always there. **Chat & Voice** shows when the lists were last refreshed and has a **Refresh now** link. Opening the settings page also queues a refresh for WordPress's scheduler when a key changed or the lists are more than a day old. A sample from **Play** is kept for a week, so playing the same voice again doesn't call the provider.
 
+For an official OpenAI, xAI or Gemini chat endpoint, **Chat & Voice** warns if the saved model previously appeared for that key but disappears from a complete model list. A failed, empty or paginated refresh cannot create a warning. This is an availability hint, not proof of retirement; it never changes the saved model. Custom endpoints and voice models do not use this check.
+
 Before going back to a plugin version without OpenAI and Gemini voice, set **Voice provider** back to xAI or Deepgram, or turn voice off. Older versions read an unknown voice provider as xAI. After switching to OpenAI or Gemini, a page that was already open still runs the old widget until it is reloaded, so its next call can fail once.
 
 **Deepgram regions.** The browser opens one of these Voice Agent sockets. The token is still minted at `https://api.deepgram.com/v1/auth/grant`.

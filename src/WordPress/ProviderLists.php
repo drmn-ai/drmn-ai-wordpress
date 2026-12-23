@@ -22,6 +22,7 @@ declare(strict_types=1);
 namespace DoormanAi\WordPress;
 
 use DoormanAi\Core\CatalogFeed;
+use DoormanAi\Core\CatalogModelHealth;
 use DoormanAi\Core\ProviderCatalog;
 use DoormanAi\Core\Voice;
 use DoormanAi\Core\VoicePreview;
@@ -60,7 +61,7 @@ final class ProviderLists {
 	}
 
 	/**
-	 * @return array{updated:int,keys:string,providers:array<string,array{at:int,ok:bool,error:string,lists:array<string,array<string,string>>}>}
+	 * @return array{updated:int,keys:string,chat_catalog:array,providers:array<string,array{at:int,ok:bool,error:string,lists:array<string,array<string,string>>}>}
 	 */
 	public static function stored(): array {
 		$raw = get_option( self::OPTION, array() );
@@ -68,6 +69,7 @@ final class ProviderLists {
 		return array(
 			'updated'   => (int) ( $raw['updated'] ?? 0 ),
 			'keys'      => (string) ( $raw['keys'] ?? '' ),
+			'chat_catalog' => is_array( $raw['chat_catalog'] ?? null ) ? $raw['chat_catalog'] : array(),
 			'providers' => is_array( $raw['providers'] ?? null ) ? $raw['providers'] : array(),
 		);
 	}
@@ -135,6 +137,28 @@ final class ProviderLists {
 		return hash( 'sha256', (string) wp_json_encode( array_map( static fn( $key ) => hash( 'sha256', $key ), $keys ) ) );
 	}
 
+	/**
+	 * Only compare catalogs fetched with the credential that serves this exact
+	 * hosted chat model. An independent voice key may see a different catalog.
+	 *
+	 * @param array<string,string> $keys Provider list credentials.
+	 * @return array{provider:string,model:string,identity:string}|null
+	 */
+	private function chatCatalogIdentity( array $keys ): ?array {
+		$base     = (string) $this->plugin->setting( 'base_url' );
+		$provider = CatalogModelHealth::provider( $base );
+		$model    = trim( (string) $this->plugin->setting( 'model' ) );
+		$key      = trim( (string) $this->plugin->setting( 'api_key' ) );
+		if ( '' === $provider || '' === $key || '' === $model || ! hash_equals( $key, $keys[ $provider ] ?? '' ) ) {
+			return null;
+		}
+		return array(
+			'provider' => $provider,
+			'model'    => $model,
+			'identity' => hash_hmac( 'sha256', $provider . '|' . $model, $key ),
+		);
+	}
+
 	/** The daily refresh, from WP-Cron. */
 	public function run(): void {
 		$this->refresh();
@@ -147,7 +171,10 @@ final class ProviderLists {
 	public function refresh(): void {
 		$stored = self::stored();
 		$keys   = $this->keys();
+		$chat   = $this->chatCatalogIdentity( $keys );
 		$now    = time();
+		$prior  = $stored['chat_catalog'];
+		$stored['chat_catalog'] = array();
 		foreach ( CatalogFeed::PROVIDERS as $provider ) {
 			if ( ! isset( $keys[ $provider ] ) ) {
 				unset( $stored['providers'][ $provider ] ); // No key now, so lists read with an old key go.
@@ -162,6 +189,14 @@ final class ProviderLists {
 					continue;
 				}
 				$answers[ $name ] = $got;
+			}
+			if ( $chat && $chat['provider'] === $provider ) {
+				$previous_state = ( $prior['identity'] ?? '' ) === $chat['identity'] ? (string) ( $prior['state'] ?? '' ) : 'unseen';
+				$observed       = CatalogModelHealth::sees( $provider, $chat['model'], $answers['models'] ?? array() );
+				$stored['chat_catalog'] = array(
+					'identity' => $chat['identity'],
+					'state'    => CatalogModelHealth::next( $previous_state, $observed ),
+				);
 			}
 			$previous = is_array( $stored['providers'][ $provider ] ?? null ) ? $stored['providers'][ $provider ] : array();
 			$lists    = CatalogFeed::parse( $provider, $answers );
@@ -255,6 +290,11 @@ final class ProviderLists {
 		if ( $failed ) {
 			/* translators: %s: provider names and what went wrong */
 			$line .= ' ' . sprintf( __( 'These couldn\'t be read last time, so their lists are the ones from before: %s', 'doorman-ai' ), implode( '; ', $failed ) );
+		}
+		$chat = $this->chatCatalogIdentity( $this->keys() );
+		if ( $chat && ( $stored['chat_catalog']['identity'] ?? '' ) === $chat['identity'] && ( $stored['chat_catalog']['state'] ?? '' ) === 'missing' ) {
+			/* translators: %1$s: selected model ID; %2$s: provider name. */
+			$line .= ' ' . sprintf( __( 'Model warning: %1$s appeared in an earlier catalog from %2$s but is missing from the latest complete list for this key. This is not proof of retirement. Test the selected model before changing it.', 'doorman-ai' ), $chat['model'], $this->providerName( $chat['provider'] ) );
 		}
 		return $line;
 	}
