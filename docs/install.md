@@ -67,9 +67,9 @@ In **Settings → Doorman.ai**, open the **Chat & Voice** tab. Under **Text Chat
 
 Meta Muse and Claude answer chat and personal agents only. For voice with either, choose OpenAI, Gemini or Deepgram under **Voice Calls** with its own key, or turn voice off.
 
-Each model list starts with the provider's documented models, then any newer ones the provider lists. The lists refresh once a day.
+Each model list starts with the provider's documented models. For xAI, OpenAI, Gemini and Deepgram, newer models and voices the provider lists are added once a day. The Meta Muse and Claude lists ship with the plugin and don't refresh: use **Custom…** for a newer model until a plugin update adds it.
 
-**Switching providers.** A saved key never goes to a provider at another address. Choosing a provider at another address asks for a new key. With the key in `wp-config.php`, the settings page asks you to confirm the change, and confirming clears any key saved on the settings page. The [README](../README.md#ai-provider) gives the order that keeps the old key away from the new provider.
+**Switching providers.** A saved key never goes to a provider on another host. Choosing a provider on another host asks for a new key. The check compares the host only, so before you point a custom address at another path or port on the same host, remove or replace the saved key. With the key in `wp-config.php`, the settings page asks you to confirm the change, and confirming clears any key saved on the settings page. The [README](../README.md#ai-provider) gives the order that keeps the old key away from the new provider.
 
 **Another chat API.** Choose **Custom OpenAI-compatible**, open **Advanced**, and paste the provider's HTTPS address. Type the model id under **Custom…**. A model or voice that is not in a dropdown is kept.
 
