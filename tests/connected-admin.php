@@ -17,7 +17,7 @@ function wp_remote_post( $url, $request ) {
 }
 function wp_remote_retrieve_response_code( $response ) { return 200; }
 function wp_remote_retrieve_body( $response ) {
-	return '{"choices":[{"message":{"content":"Draft answer"}}]}';
+	return '{"usage":{"prompt_tokens":32,"completion_tokens":5},"choices":[{"message":{"content":"Draft answer"}}]}';
 }
 function expect( bool $ok, string $label ): void {
 	if ( ! $ok ) {
@@ -26,12 +26,13 @@ function expect( bool $ok, string $label ): void {
 }
 
 $wpdb = new DoormanTestWpdb();
-$settings = array( 'api_key' => 'private-key', 'requests_email' => 'private@example.org', 'business' => 'Live facts', 'chat_enabled' => 1 );
+$settings = array( 'api_key' => 'private-key', 'requests_email' => 'private@example.org', 'business' => 'Live facts', 'booking_url' => 'https://calendar.example.org/reserve', 'chat_enabled' => 1 );
 $GLOBALS['doorman_test_options'][ Plugin::OPTION ] = $settings;
 set_transient( 'dai_overview', 'Saved site cache', 600 );
 $admin = new ConnectedAdmin( Plugin::instance() );
 $data = $admin->dispatch( array( 'op' => 'read' ) );
 expect( ! str_contains( json_encode( $data ), 'private' ), 'No keys or private addresses in the snapshot' );
+expect( ! str_contains( json_encode( $data ), 'calendar.example.org' ), 'Booking URL stays local to WordPress' );
 expect( isset( $data['usage']['requests'], $data['integrations']['Website & commerce']['WooCommerce'] ), 'Usage and capabilities present' );
 $input = array(
 	'base' => $data['settings'],
@@ -54,10 +55,13 @@ foreach ( array( 'web', 'agent' ) as $channel ) {
 	$result = $admin->dispatch( $input );
 	expect( 'Draft answer' === $result['answer'], 'Test gets an answer' );
 	$body = end( $GLOBALS['sent'] );
-	$prompt = json_encode( $body );
+	$prompt = json_encode( $body, JSON_UNESCAPED_SLASHES );
+	expect( str_contains( $prompt, 'agent' === $channel ? $settings['booking_url'] : '[[booking]]' ), 'Saved calendar enables the correct booking instructions for each channel' );
 	expect( ! isset( $body['tools'] ) && str_contains( $prompt, 'Trial facts' ) && ! str_contains( $prompt, 'Live facts' ), 'Draft-only context, no tools' );
 	expect( ( 'agent' === $channel ) === str_contains( $prompt, 'Test assistant' ), 'Correct visitor channel' );
 }
+$usage = $admin->dispatch( array( 'op' => 'read' ) )['usage'];
+expect( 2 === $usage['requests'] && 64 === $usage['prompt'] && 10 === $usage['reply'], 'Usage counts both test channels exactly once' );
 expect( 'Saved site cache' === get_transient( 'dai_overview' ), 'Live knowledge cache intact' );
 expect( $settings === get_option( Plugin::OPTION ), 'No settings saved' );
 $input['base']['business'] = 'Earlier facts';

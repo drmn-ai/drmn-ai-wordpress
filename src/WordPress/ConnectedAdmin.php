@@ -158,11 +158,12 @@ final class ConnectedAdmin {
 			'instructions' => $draft['instructions'],
 			'requests' => $draft['requests_enabled'],
 			'requests_ask' => $site->setting( 'requests_ask' ),
+			'booking_url' => (string) $site->setting( 'booking_url' ),
 		);
 		foreach ( array( 'base_url', 'api_key', 'model', 'max_reply_tokens' ) as $key ) {
 			$config[ $key ] = $site->setting( $key );
 		}
-		$brain = new ChatBrain( $site->http(), $knowledge, $config );
+		$brain = new ChatBrain( $site->http(), $knowledge, $config, array( Usage::class, 'record' ) );
 		$message = ( 'agent' === $channel ? "[The user's personal agent] " : '' ) . $text;
 		return $brain->reply( array( array( 'role' => 'user', 'content' => $message ) ), array( 'channel' => $channel, 'agent' => 'Test assistant', 'human' => false ) );
 	}
