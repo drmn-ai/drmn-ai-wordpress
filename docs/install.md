@@ -247,7 +247,7 @@ With this on, the assistant offers two or three open times from your Google Cale
 6. Under **Clients**, create an **OAuth client ID** of type **Web application**. Under **Authorized redirect URIs**, paste the address shown on the Doorman.ai settings page (step below). It looks like `https://your-domain/wp-admin/admin-post.php?action=doorman_ai_google_callback`.
 7. Copy the client ID and client secret.
 
-**In WordPress**, under **Settings → Doorman.ai → Requests & Agents**, find **Book appointments in the chat (Google Calendar)**:
+**In WordPress**, under **Settings → Doorman.ai → Integrations**, find **Book appointments in the chat (Google Calendar)**:
 
 | Setting | Default | What it does |
 |---|---|---|
@@ -325,3 +325,9 @@ These aren't built, so don't plan on them yet:
 - MCP and server-sent events (SSE) for agents.
 
 Copyright (C) 2026 Arnaud Budkiewicz.
+
+### Check integrations
+
+In **Settings → Doorman.ai → Integrations**, review the saved setup by type. WooCommerce must be active for product, cart and guest order tools. Personal agent order access has its own switch and also needs a working agent endpoint and account sign-in. Choose capabilities below the checks, then save to refresh the summary. The checks never read a customer order, send a lead or spend provider credit.
+
+**Configured** describes local settings. Confirm delivery or provider access separately. Shopify uses the [separate Shopify install](https://drmn.ai/docs/shopify). Planned connectors do not run or request access.
