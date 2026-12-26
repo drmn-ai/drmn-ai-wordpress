@@ -331,3 +331,14 @@ Copyright (C) 2026 Arnaud Budkiewicz.
 In **Settings → Doorman.ai → Integrations**, review the saved setup by type. WooCommerce must be active for product, cart and guest order tools. Personal agent order access has its own switch and also needs a working agent endpoint and account sign-in. Choose capabilities below the checks, then save to refresh the summary. The checks never read a customer order, send a lead or spend provider credit.
 
 **Configured** describes local settings. Confirm delivery or provider access separately. Shopify uses the [separate Shopify install](https://drmn.ai/docs/shopify). Planned connectors do not run or request access.
+
+### Optional Doorman Admin preview
+
+Use **Settings → Doorman.ai → Open Doorman Admin** on HTTPS. Keep the WordPress tab open. Sign in with one of the configured providers, then return to the Admin tab. The plugin still works without a drmn.ai account. If your browser or site policy blocks the new tab, use the existing local controls.
+
+1. Check your site, provider, integration status and usage for the last 30 days.
+2. Choose House rules and edit the greeting, instructions or business facts.
+3. In Playground, test one text question as a human visitor or a personal agent. Each test shares the daily allowance of 100 steps with Mystery shopper. The site sends the draft, relevant site knowledge and test question to your configured chat provider. Charges may apply. No voice calls or business tools run.
+4. Review and send the draft to WordPress. Check the changes in the original tab, choose **Apply draft to form**, then **Save Changes**. Reload before saving to discard unsaved edits.
+
+The connection ends after 30 minutes, when you leave WordPress settings or when you choose **End session**. Sign out in Admin separately. Only the browser tabs exchange the selected fields and answers. The Admin site handles authentication and normal network metadata. No administrator cookie, provider key, order or visitor record is sent to Admin. Do not put secrets in public facts or test questions.

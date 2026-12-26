@@ -31,6 +31,7 @@ final class Admin {
 
 	public function register(): void {
 		( new Shopper( $this->plugin ) )->register();
+		( new ConnectedAdmin( $this->plugin ) )->register();
 		add_action( 'admin_post_doorman_inbox_status', array( new Inbox( $this->plugin ), 'handle' ) );
 		add_action( 'admin_post_doorman_privacy', array( new Privacy( $this->plugin ), 'handle' ) );
 		add_action( 'admin_menu', array( $this, 'menu' ) );
@@ -1124,6 +1125,7 @@ JS;
 			<h1>Doorman.ai</h1>
 			<p><?php esc_html_e( 'A chat and voice assistant for your visitors, and a Personal Agent Protocol endpoint for their AI agents.', 'doorman-ai' ); ?></p>
 
+			<?php ( new ConnectedAdmin( $this->plugin ) )->panel(); ?>
 			<?php $inbox->summary(); ?>
 			<h2><?php esc_html_e( 'Status', 'doorman-ai' ); ?></h2>
 			<table class="widefat striped" style="max-width:900px">

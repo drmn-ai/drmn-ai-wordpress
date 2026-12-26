@@ -147,10 +147,10 @@ final class WpKnowledge implements Knowledge {
 	 * @param array<string,mixed> $settings `business` (the owner's facts), `pages_scope` (`all` or `menus`),
 	 *                                    `skip_pages` (one page per line).
 	 */
-	public function __construct( private array $settings = array() ) {}
+	public function __construct( private array $settings = array(), private bool $preview = false ) {}
 
 	public function overview(): string {
-		$cached = get_transient( 'dai_overview' );
+		$cached = $this->preview ? false : get_transient( 'dai_overview' );
 		if ( is_string( $cached ) ) {
 			return $cached;
 		}
@@ -196,7 +196,9 @@ final class WpKnowledge implements Knowledge {
 			$lines   = array_merge( $lines, $listed );
 		}
 		$overview = implode( "\n", $lines );
-		set_transient( 'dai_overview', $overview, 10 * MINUTE_IN_SECONDS );
+		if ( ! $this->preview ) {
+			set_transient( 'dai_overview', $overview, 10 * MINUTE_IN_SECONDS );
+		}
 		return $overview;
 	}
 
