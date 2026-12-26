@@ -55,13 +55,14 @@ final class Shopper {
 		return is_bool( $result['connected'] ?? null ) ? $result : null;
 	}
 
+	/** A posted field, read only after ajax() has checked the nonce. */
 	private static function field( string $name ): string {
-		$value = $_POST[ $name ] ?? '';
-		return is_string( $value ) ? sanitize_textarea_field( wp_unslash( $value ) ) : '';
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- ajax() verifies the nonce before any field is read.
+		return isset( $_POST[ $name ] ) && is_string( $_POST[ $name ] ) ? sanitize_textarea_field( wp_unslash( $_POST[ $name ] ) ) : '';
 	}
 
 	public function ajax(): void {
-		if ( 'POST' !== ( $_SERVER['REQUEST_METHOD'] ?? '' ) || ! current_user_can( 'manage_options' ) || ! check_ajax_referer( self::ACTION, 'nonce', false ) ) {
+		if ( 'POST' !== Request::method() || ! current_user_can( 'manage_options' ) || ! check_ajax_referer( self::ACTION, 'nonce', false ) ) {
 			wp_send_json_error( 'denied', 403 );
 		}
 		$user  = get_current_user_id();

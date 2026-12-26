@@ -64,7 +64,7 @@ final class SignIn {
 		if ( ! $this->plugin->agentsReady() ) {
 			$this->page( 404, __( 'Not available', 'doorman-ai' ), '<p>' . esc_html__( 'This site doesn\'t offer sign-in to AI agents.', 'doorman-ai' ) . '</p>' );
 		}
-		$post = 'POST' === ( $_SERVER['REQUEST_METHOD'] ?? 'GET' );
+		$post = 'POST' === Request::method();
 		switch ( $page ) {
 			case self::AUTHORIZE:
 				$post ? $this->authorizeDecision() : $this->authorize();

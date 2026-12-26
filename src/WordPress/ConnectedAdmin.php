@@ -68,11 +68,13 @@ final class ConnectedAdmin {
 	}
 
 	public function ajax(): void {
-		if ( 'POST' !== ( $_SERVER['REQUEST_METHOD'] ?? '' ) || ! current_user_can( 'manage_options' ) || ! check_ajax_referer( self::ACTION, 'nonce', false ) ) {
+		if ( 'POST' !== Request::method() || ! current_user_can( 'manage_options' ) || ! check_ajax_referer( self::ACTION, 'nonce', false ) ) {
 			wp_send_json_error( 'denied', 403 );
 		}
-		$json = $_POST['request'] ?? null;
-		$input = is_string( $json ) && strlen( $json ) <= 131072 ? json_decode( wp_unslash( $json ), true, 6 ) : null;
+		// A JSON request body: it is decoded here and dispatch() validates each field it uses.
+		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+		$json  = isset( $_POST['request'] ) && is_string( $_POST['request'] ) ? wp_unslash( $_POST['request'] ) : null;
+		$input = is_string( $json ) && strlen( $json ) <= 131072 ? json_decode( $json, true, 6 ) : null;
 		if ( ! is_array( $input ) ) {
 			wp_send_json_error( 'invalid', 400 );
 		}
