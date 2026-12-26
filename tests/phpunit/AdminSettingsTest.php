@@ -468,11 +468,12 @@ final class AdminSettingsTest extends TestCase {
 		$this->save( $settings );
 		$admin  = $this->admin();
 		$form   = new ReflectionMethod( Admin::class, 'settingsForm' );
-		$script = new ReflectionMethod( Admin::class, 'settingsScript' );
+		$catalog = new ReflectionMethod( Admin::class, 'scriptCatalog' );
 		ob_start();
 		try {
 			$form->invoke( $admin );
-			$script->invoke( $admin );
+			// The settings script gets this catalog through wp_add_inline_script(); see Admin::enqueue().
+			echo wp_json_encode( $catalog->invoke( $admin ) );
 			return (string) ob_get_clean();
 		} catch ( \Throwable $error ) {
 			ob_end_clean();

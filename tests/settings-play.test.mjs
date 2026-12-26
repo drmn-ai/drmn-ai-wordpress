@@ -1,15 +1,9 @@
 // The Play buttons next to the voice lists in Settings → Doorman.ai: node tests/settings-play.test.mjs
-// Runs the settings script from src/WordPress/Admin.php against a small stand-in page, with the
+// Runs the settings script, assets/admin.js, against a small stand-in page, with the
 // provider's answer and the browser's audio player faked.
 import { readFileSync } from 'node:fs';
 
-const php = readFileSync( new URL( '../src/WordPress/Admin.php', import.meta.url ), 'utf8' );
-const found = php.match( /echo <<<'JS'\n([\s\S]*?)\nJS;/ );
-if ( ! found ) {
-	console.error( 'settings script not found in src/WordPress/Admin.php' );
-	process.exit( 2 );
-}
-const script = found[ 1 ];
+const script = readFileSync( new URL( '../assets/admin.js', import.meta.url ), 'utf8' );
 
 let failed = 0;
 function check( ok, name ) {
