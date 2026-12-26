@@ -84,7 +84,7 @@ defined( 'ABSPATH' ) || exit;
 		<label><?php esc_html_e( 'Resolved requests', 'doorman-ai' ); ?>
 			<select name="days">
 				<?php foreach ( self::DAYS as $days ) : ?>
-					<option value="<?php echo esc_attr( $days ); ?>" <?php selected( $days, $settings['days'] ); ?>><?php echo esc_html( $days ? sprintf( __( 'Delete after %d days', 'doorman-ai' ), $days ) : __( 'Keep until manually deleted', 'doorman-ai' ) ); ?></option>
+					<option value="<?php echo esc_attr( $days ); ?>" <?php selected( $days, $settings['days'] ); ?>><?php /* translators: %d: number of days */ echo esc_html( $days ? sprintf( __( 'Delete after %d days', 'doorman-ai' ), $days ) : __( 'Keep until manually deleted', 'doorman-ai' ) ); ?></option>
 				<?php endforeach; ?>
 			</select>
 		</label>

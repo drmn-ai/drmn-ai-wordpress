@@ -1,7 +1,7 @@
 === Doorman.ai ===
 Contributors: arnaudbudkiewicz
 Tags: chatbot, voice, ai, agents, assistant
-Requires at least: 6.4
+Requires at least: 6.5
 Tested up to: 7.1
 Requires PHP: 8.1
 Stable tag: 0.4.0

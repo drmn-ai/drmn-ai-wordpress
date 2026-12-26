@@ -361,7 +361,7 @@ final class GithubUpdater {
 		if ( strlen( $url ) > 2048 || preg_match( '/[\s\x00\\\\<>"\']/', $url ) ) {
 			return null;
 		}
-		$parts = parse_url( $url );
+		$parts = wp_parse_url( $url );
 		if ( ! is_array( $parts ) || 'https' !== ( $parts['scheme'] ?? '' ) ) {
 			return null;
 		}
@@ -752,7 +752,7 @@ final class GithubUpdater {
 		if ( ! str_starts_with( $url, 'https://' ) || strlen( $url ) > 2048 || preg_match( '/[\s\x00\\\\<>"\']/', $url ) ) {
 			return null;
 		}
-		$parts = parse_url( $url );
+		$parts = wp_parse_url( $url );
 		if ( ! is_array( $parts ) || isset( $parts['user'] ) || isset( $parts['pass'] ) ) {
 			return null;
 		}

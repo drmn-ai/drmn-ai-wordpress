@@ -129,7 +129,7 @@ final class Lead {
 			return null;
 		}
 		$url   = str_replace( array( "\r", "\n", "\0" ), '', $url );
-		$parts = parse_url( $url );
+		$parts = wp_parse_url( $url );
 		if ( ! is_array( $parts ) || empty( $parts['host'] ) || ! is_string( $parts['host'] ) ) {
 			return null;
 		}

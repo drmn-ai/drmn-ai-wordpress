@@ -116,7 +116,7 @@ final class ChatBrain implements Brain {
 			}
 			if ( null === $response || 200 !== $response['status'] ) {
 				// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- kept as text; the settings page and admin notice escape it with esc_html() when they show it.
-				throw new ProviderError( $response['status'] ?? null, (string) ( $response['body'] ?? '' ), (string) parse_url( $url, PHP_URL_HOST ) );
+				throw new ProviderError( $response['status'] ?? null, (string) ( $response['body'] ?? '' ), (string) wp_parse_url( $url, PHP_URL_HOST ) );
 			}
 			$answer = json_decode( $response['body'], true );
 			$answer = is_array( $answer ) ? $answer : array();
@@ -166,7 +166,7 @@ final class ChatBrain implements Brain {
 			if ( '' === $text && 'length' !== ( $choice['finish_reason'] ?? '' ) ) {
 				// No text and not because of the length cap: the provider answered with nothing.
 				// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- kept as text; the settings page and admin notice escape it with esc_html() when they show it.
-				throw new ProviderError( 200, (string) $response['body'], (string) parse_url( $url, PHP_URL_HOST ) );
+				throw new ProviderError( 200, (string) $response['body'], (string) wp_parse_url( $url, PHP_URL_HOST ) );
 			}
 			if ( '' !== $text && 'length' === ( $choice['finish_reason'] ?? '' ) ) {
 				$text .= ' …'; // Cut off at the length cap; show that it was.
@@ -215,7 +215,7 @@ final class ChatBrain implements Brain {
 	}
 
 	private function host(): string {
-		return strtolower( (string) parse_url( (string) ( $this->settings['base_url'] ?? '' ), PHP_URL_HOST ) );
+		return strtolower( (string) wp_parse_url( (string) ( $this->settings['base_url'] ?? '' ), PHP_URL_HOST ) );
 	}
 
 	/**

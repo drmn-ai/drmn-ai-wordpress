@@ -218,7 +218,7 @@ final class VoicePreview {
 				}
 			}
 		}
-		$message = trim( (string) preg_replace( '/\s+/u', ' ', strip_tags( $message ) ) );
+		$message = trim( (string) preg_replace( '/\s+/u', ' ', wp_strip_all_tags( $message ) ) );
 		if ( strlen( $message ) > 200 ) {
 			$message = substr( $message, 0, 200 ) . '…';
 		}

@@ -804,7 +804,8 @@ final class ProviderHealth {
 		$old    = array_keys( array_filter( $rows, fn( $since ) => $since < $before ) );
 		foreach ( array_chunk( $old, 100 ) as $chunk ) {
 			$in = implode( ', ', array_fill( 0, count( $chunk ), '%s' ) );
-			// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+			// $in is one %s placeholder per name in $chunk.
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare
 			$wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->options} WHERE option_name IN ( {$in} )", $chunk ) );
 		}
 	}

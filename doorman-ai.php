@@ -3,7 +3,7 @@
  * Plugin Name:       Doorman.ai
  * Description:       A chat and voice assistant for your visitors, and a Personal Agent Protocol endpoint for their AI agents. Install, paste an API key, done.
  * Version:           0.4.0
- * Requires at least: 6.4
+ * Requires at least: 6.5
  * Requires PHP:      8.1
  * Author:            Arnaud Budkiewicz
  * License:           GPL-2.0-or-later

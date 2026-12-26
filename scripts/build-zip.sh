@@ -63,7 +63,7 @@ def wporg_text(rel: str, text: str) -> str:
             sys.exit("GitHub update paragraph not found in readme.txt")
     return text
 skip_dirs = {".git", ".github", "tests", "docs", "scripts", "node_modules", ".cursor", "vendor", ".phpunit.cache"}
-skip_names = {".gitignore", ".gitattributes", ".DS_Store", "composer.json", "composer.lock", "phpunit.xml.dist"}
+skip_names = {".gitignore", ".gitattributes", ".DS_Store", "composer.json", "composer.lock", "phpunit.xml.dist", "CLA.md", "CONTRIBUTING.md"}
 
 def allowed(path: Path) -> bool:
     rel = path.relative_to(root)
