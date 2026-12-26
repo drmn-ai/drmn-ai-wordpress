@@ -452,12 +452,7 @@ final class Admin {
 		$this->select(
 			'voice_provider',
 			__( 'Voice provider', 'doorman-ai' ),
-			array(
-				'xai'      => __( 'xAI (Grok Voice)', 'doorman-ai' ),
-				'openai'   => __( 'OpenAI (Realtime)', 'doorman-ai' ),
-				'gemini'   => __( 'Google Gemini (Live)', 'doorman-ai' ),
-				'deepgram' => __( 'Deepgram', 'doorman-ai' ),
-			),
+			Integrations::voiceProviders(),
 			__( 'xAI, OpenAI and Gemini voice models hear and speak in one model, and visitors can type during a call. xAI uses the API key and address from Text Chat. OpenAI and Gemini use the Text Chat key when chat is on the same provider, or a key of their own. Deepgram uses its own key. Chat stays on the provider above either way, and a call picks up what was typed before it.', 'doorman-ai' )
 		);
 		$xai_base_ok = ProviderCatalog::CHAT_XAI === ProviderCatalog::chatProviderId( $base );

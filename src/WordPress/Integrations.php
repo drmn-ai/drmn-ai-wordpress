@@ -10,6 +10,16 @@ use DoormanAi\Core\ProviderCatalog;
 
 final class Integrations {
 	/** @return array<string,string> */
+	public static function voiceProviders(): array {
+		return array(
+			'xai'      => __( 'xAI (Grok Voice)', 'doorman-ai' ),
+			'openai'   => __( 'OpenAI (Realtime)', 'doorman-ai' ),
+			'gemini'   => __( 'Google Gemini (Live)', 'doorman-ai' ),
+			'deepgram' => __( 'Deepgram', 'doorman-ai' ),
+		);
+	}
+
+	/** @return array<string,string> */
 	public static function commerce( bool $shop, bool $guest, bool $orders, bool $agents, bool $signin ): array {
 		return array(
 			'store' => $shop ? 'detected' : 'missing',
@@ -30,6 +40,8 @@ final class Integrations {
 		);
 		$provider = ProviderCatalog::chatProviderId( (string) $plugin->setting( 'base_url' ) );
 		$label = ProviderCatalog::chatProviders()[ $provider ]['label'] ?? __( 'Custom chat provider', 'doorman-ai' );
+		$voice = $plugin->voiceProvider();
+		$voiceLabel = self::voiceProviders()[ $voice ] ?? $voice;
 		$calendar = $caps->get( 'calendar-booking' );
 		return array(
 			__( 'Website & commerce', 'doorman-ai' ) => array(
@@ -53,7 +65,7 @@ final class Integrations {
 			__( 'Payments', 'doorman-ai' ) => array( 'Stripe' => 'planned' ),
 			__( 'AI providers', 'doorman-ai' ) => array( $label => trim( (string) $plugin->setting( 'api_key' ) ) ? 'configured' : 'setup' ),
 			__( 'Voice providers', 'doorman-ai' ) => array(
-				$plugin->voiceProvider() => ! $plugin->setting( 'voice_enabled' ) ? 'off' : ( $plugin->voiceReady() ? 'configured' : 'setup' ),
+				$voiceLabel => ! $plugin->setting( 'voice_enabled' ) ? 'off' : ( $plugin->voiceReady() ? 'configured' : 'setup' ),
 				'ElevenLabs' => 'planned',
 			),
 			__( 'Personal agents', 'doorman-ai' ) => array(
