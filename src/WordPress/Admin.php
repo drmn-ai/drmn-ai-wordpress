@@ -519,7 +519,7 @@ final class Admin {
 			'deepgram_think_model',
 			__( 'Think model', 'doorman-ai' ),
 			ProviderCatalog::thinkModels( $think_id ),
-			__( 'Models Deepgram manages for the think provider, refreshed daily. The default for OpenAI is gpt-4o-mini. Custom keeps any other model id. Deepgram\'s think-fast model requires the Model Improvement Program.', 'doorman-ai' ),
+			__( 'Models Deepgram manages for the think provider, refreshed daily. The default for OpenAI is gpt-6-luna. Custom keeps any other model id. Deepgram\'s think-fast model requires the Model Improvement Program.', 'doorman-ai' ),
 			'deepgram'
 		);
 		$this->preset(
