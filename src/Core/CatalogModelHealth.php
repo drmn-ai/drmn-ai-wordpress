@@ -56,7 +56,9 @@ final class CatalogModelHealth {
 				return null;
 			}
 			$normalized = $gemini ? substr( $id, strlen( 'models/' ) ) : $id;
-			if ( $model === $normalized || ( $gemini && $model === $id ) ) {
+			// A saved alias that the list gives beside a versioned id is still advertised.
+			$aliases = ! $gemini && is_array( $row['aliases'] ?? null ) ? $row['aliases'] : array();
+			if ( $model === $normalized || ( $gemini && $model === $id ) || in_array( $model, $aliases, true ) ) {
 				$found = true;
 			}
 		}

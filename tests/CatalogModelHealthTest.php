@@ -24,3 +24,5 @@ check( 'missing' === CatalogModelHealth::next( 'present', false ), 'confirmed ab
 check( 'present' === CatalogModelHealth::next( 'present', null ), 'outage cannot introduce a warning' );
 check( 'missing' === CatalogModelHealth::next( 'missing', null ), 'outage does not undo the last confirmed observation' );
 check( 'present' === CatalogModelHealth::next( 'missing', true ), 'a returned model clears the warning' );
+check( true === CatalogModelHealth::sees( 'xai', 'grok-4.3', array( 'data' => array( array( 'id' => 'grok-4.3-1225', 'aliases' => array( 'grok-4.3' ) ) ) ) ), 'a saved alias listed beside a versioned id counts as advertised' );
+check( false === CatalogModelHealth::sees( 'xai', 'grok-4.3', array( 'data' => array( array( 'id' => 'grok-4.3-1225', 'aliases' => 'grok-4.3' ) ) ) ), 'aliases must be a list' );
