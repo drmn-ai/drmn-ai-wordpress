@@ -188,13 +188,14 @@ A Deepgram call uses one WebSocket. The server mints a JWT at `POST https://api.
 
 ### Capabilities
 
-Each extra behavior is a capability: its own module, with its own on/off switch, under **Settings → Doorman.ai → Capabilities**. An add-on plugin registers another one on `doorman_ai_register_capabilities` with the same interface. See [Capabilities](docs/capabilities.md).
+Each extra behavior is a capability: its own module, with its own on/off switch, under **Settings → Doorman.ai → Integrations → Capabilities**. An add-on plugin registers another one on `doorman_ai_register_capabilities` with the same interface. See [Capabilities](docs/capabilities.md).
 
 | Capability | Default | What it does |
 |---|---|---|
 | Signed-in order lookup | On when WooCommerce is active | The existing read-only order lookup for a personal agent connected to a customer account. Turning it off removes `orders:read` and leaves account sign-in on. |
 | Lead capture and human handoff | On | When the assistant cannot answer, or a visitor asks for a person, a quote, or a follow-up, it collects a name, an email, and a short summary, and only sends them after the visitor confirms. Leads are stored, emailed (to the address you set, or the admin email), and can be forwarded to a webhook or to Contact Form 7, WPForms, Gravity Forms, or Fluent Forms. |
 | Deeper WooCommerce | On when WooCommerce is active | In chat and voice: check one order by order number and billing email (both must match; a wrong email looks the same as an unknown order), look up live price, sale price, stock, and variations, and show a one-click add-to-cart button. |
+| Book appointments in the chat (Google Calendar) | Off | [Connect Google Calendar](docs/install.md#9-book-appointments-in-the-chat-optional) to offer open times and book the time the visitor chooses. |
 
 Lead capture allows 5 leads per visitor and 50 for the whole site each day. Guest order lookup allows 8 checks per visitor every 10 minutes.
 
