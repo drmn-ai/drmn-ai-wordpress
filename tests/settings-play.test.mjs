@@ -245,6 +245,20 @@ const grant = { success: true, data: { realtime: { token: 'ek_d34db33f0123', mod
 	ws.message( { type: 'response.done', response: { id: 'sample', status: 'incomplete' } } );
 	await h.settle();
 	check( ws.closed && h.players.length === 0 && openai.status.classList.contains( 'is-error' ), 'OpenAI partial output is not played and exposes a safe error' );
+	check( openai.button.textContent === 'Play' && ! openai.button.disabled, 'a failed OpenAI sample restores Play' );
+	await openai.button.fire( 'click' );
+	await h.answer( 1, grant );
+	const retry = h.sockets[1];
+	retry.message( { type: 'session.created' } );
+	retry.message( { type: 'response.created', response: { id: 'retry' } } );
+	retry.message( { type: 'response.output_audio.delta', response_id: 'retry', delta: 'AAAAAA==' } );
+	retry.message( { type: 'response.done', response: { id: 'retry', status: 'completed' } } );
+	await h.settle();
+	check( h.players.length === 1 && openai.button.textContent === 'Stop', 'Play retries after an incomplete response' );
+	h.players[0].end();
+	await openai.button.fire( 'click' );
+	await h.settle();
+	check( h.players.length === 2 && h.sent.length === 2 && h.sockets.length === 2, 'replaying the last completed OpenAI sample does not mint a new grant' );
 }
 
 if ( failed ) {
