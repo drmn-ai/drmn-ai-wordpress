@@ -128,7 +128,7 @@ The top of **Settings → Doorman.ai** is a checklist. A green check means that 
 | Voice model | Default `grok-voice-latest`. `grok-voice-3.0` is also listed, with any newer voice model xAI lists. Custom keeps any other id. |
 | Deepgram API key | Minted into a short-lived token for each call. Stored as entered; the settings field is masked. Or set with `DOORMAN_AI_DEEPGRAM_API_KEY` in `wp-config.php`, which hides the field. |
 | Speech model | `nova-3` (the default), `nova-2`, or `flux-general-en`. A Flux model uses the v2 API. Custom keeps any other id. |
-| Think provider / Think model | Who answers during a Deepgram call. The model list follows the provider, and changing the provider selects its documented default (`gpt-4o-mini` for OpenAI). Custom keeps any other model id. |
+| Think provider / Think model | Who answers during a Deepgram call. The model list follows the provider, and changing the provider selects its documented default (`gpt-6-luna` for OpenAI). Custom keeps any other model id. |
 | Speak voice | Aura-2 voices, then Deepgram's English Flux voices, with the featured American ones first (Jordan, Cole and Cliff, then Sienna, Jess, Heather and Hannah). Default `aura-2-thalia-en`. A Flux voice such as `flux-jordan-en` uses the v2 API. **Play** plays a sample of the chosen voice. Custom keeps any other Deepgram voice id. |
 | Voice region | Where the Deepgram call is processed. Global, United States, European Union, Australia, or India. The token is still minted at `https://api.deepgram.com/v1/auth/grant`. |
 | Custom model address | Optional OpenAI-compatible chat completions URL. Leave it empty to use the managed model. Deepgram calls it without your chat API key. A Deepgram think provider ignores this address. |
