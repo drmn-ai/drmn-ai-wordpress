@@ -74,7 +74,21 @@ final class Voice {
 
 	public const DEFAULT_LISTEN         = 'nova-3';
 	public const DEFAULT_THINK_PROVIDER = 'open_ai';
-	public const DEFAULT_THINK_MODEL    = 'gpt-4o-mini';
+	public const DEFAULT_THINK_MODEL    = 'gpt-6-luna';
+
+	/**
+	 * Deepgram-managed OpenAI think models that OpenAI shuts down on January 14, 2027. OpenAI names
+	 * gpt-6-luna as the replacement (developers.openai.com/api/docs/deprecations), and Deepgram lists
+	 * it as a managed open_ai model. Value: shutdown date (UTC) and replacement.
+	 *
+	 * @var array<string,array{0:string,1:string}>
+	 */
+	public const THINK_RETIREMENTS = array(
+		'gpt-4o-mini'  => array( '2027-01-14', 'gpt-6-luna' ),
+		'gpt-4.1-mini' => array( '2027-01-14', 'gpt-6-luna' ),
+		'gpt-4o'       => array( '2027-01-14', 'gpt-6-luna' ),
+		'gpt-4.1'      => array( '2027-01-14', 'gpt-6-luna' ),
+	);
 	public const DEFAULT_SPEAK          = 'aura-2-thalia-en';
 
 	/** @var array<string,string> Region code => Voice Agent WebSocket URL. Empty is the global endpoint. */
@@ -408,6 +422,20 @@ final class Voice {
 	}
 
 	/**
+	 * The think model a call uses: the saved one, or, from the start of its shutdown date (UTC), the
+	 * replacement on the same Deepgram-managed provider. Only open_ai with no custom endpoint moves.
+	 * The saved setting is not changed, and nothing here reacts to an error, a timeout or a rate limit.
+	 */
+	public static function thinkModel( string $provider, string $model, string $endpoint, int $now ): string {
+		$retired = self::THINK_RETIREMENTS[ $model ] ?? null;
+		if ( null === $retired || 'open_ai' !== self::thinkProvider( $provider ) || '' !== $endpoint ) {
+			return $model;
+		}
+		$cutoff = strtotime( $retired[0] . 'T00:00:00Z' );
+		return false !== $cutoff && $now >= $cutoff ? $retired[1] : $model;
+	}
+
+	/**
 	 * The Settings message sent after Deepgram's Welcome. Audio is 24 kHz linear16, the same
 	 * PCM the widget already records and plays.
 	 *
@@ -424,6 +452,7 @@ final class Voice {
 		$model  = '' !== $model ? $model : self::DEFAULT_THINK_MODEL;
 
 		$endpoint = self::effectiveEndpoint( $think, (string) ( $args['think_endpoint'] ?? '' ) );
+		$model    = self::thinkModel( $think, $model, $endpoint, isset( $args['now'] ) ? (int) $args['now'] : time() );
 		$prompt   = self::capPrompt( (string) ( $args['instructions'] ?? '' ), '' === $endpoint );
 		$thinkBody = array(
 			'provider'  => array(

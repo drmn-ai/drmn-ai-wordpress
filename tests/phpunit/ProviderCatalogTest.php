@@ -62,7 +62,7 @@ final class ProviderCatalogTest extends TestCase {
 			$default = ProviderCatalog::thinkDefault( $provider );
 			$this->assertArrayHasKey( $default, ProviderCatalog::thinkModels( $provider ) );
 		}
-		$this->assertSame( 'gpt-4o-mini', ProviderCatalog::thinkDefault( 'not-a-provider' ) );
+		$this->assertSame( 'gpt-6-luna', ProviderCatalog::thinkDefault( 'not-a-provider' ) );
 	}
 
 	public function testSavedValuesMatchAPresetOrFallBackToCustom(): void {
@@ -93,7 +93,7 @@ final class ProviderCatalogTest extends TestCase {
 		$this->assertSame( 'https://console.x.ai/', $script['chat']['xai']['console'] );
 		$this->assertSame( 'https://platform.openai.com/api-keys', $script['chat']['openai']['console'] );
 		$this->assertSame( '', $script['chat']['custom']['console'] );
-		$this->assertSame( 'gpt-4o-mini', $script['think']['open_ai']['defaultModel'] );
+		$this->assertSame( 'gpt-6-luna', $script['think']['open_ai']['defaultModel'] );
 		$this->assertContains( 'flux-kit-en', array_column( $script['speak'], 'id' ) );
 		$this->assertContains( 'eve', array_column( $script['xaiVoices'], 'id' ) );
 	}
