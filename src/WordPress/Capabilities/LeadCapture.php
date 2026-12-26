@@ -369,7 +369,7 @@ final class LeadCapture extends PluginCapability {
 				''
 			);
 		}
-		fclose( $out );
+		fclose( $out ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose -- closes the php://output stream of the CSV download, not a file.
 		exit;
 	}
 

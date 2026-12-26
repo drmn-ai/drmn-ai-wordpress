@@ -1,0 +1,30 @@
+/* Doorman.ai settings page. */
+.doorman-ai-js .doorman-ai-panel{display:none}
+html[data-doorman-tab="assistant"] .doorman-ai-panel-assistant,
+html[data-doorman-tab="chat"] .doorman-ai-panel-chat,
+html[data-doorman-tab="requests"] .doorman-ai-panel-requests,
+html[data-doorman-tab="integrations"] .doorman-ai-panel-integrations,
+html[data-doorman-tab="alerts"] .doorman-ai-panel-alerts,
+html[data-doorman-tab="shopper"] .doorman-ai-panel-shopper{display:block}
+html[data-doorman-tab="shopper"] #doorman-ai-tabs ~ .submit{display:none}
+.doorman-ai-js tr[data-voice-for]{display:none}
+.doorman-ai-js .doorman-voice.is-xai tr[data-voice-for="xai"],
+.doorman-ai-js .doorman-voice.is-openai tr[data-voice-for="openai"],
+.doorman-ai-js .doorman-voice.is-gemini tr[data-voice-for="gemini"],
+.doorman-ai-js .doorman-voice.is-deepgram tr[data-voice-for="deepgram"]{display:table-row}
+.doorman-ai-js .doorman-voice-only{display:none}
+.doorman-ai-js .doorman-voice.is-deepgram .doorman-voice-only-deepgram{display:block}
+.doorman-ai-js .doorman-chat.is-off .doorman-chat-config,
+.doorman-ai-js .doorman-voice.is-off .doorman-voice-config{display:none}
+.doorman-ai-js .doorman-custom{display:none}
+.doorman-ai-js tr.is-custom .doorman-custom{display:inline-block;margin-left:6px}
+.doorman-ai-settings .doorman-xai-warning{color:#b32d2e;font-weight:600}
+.doorman-ai-settings .doorman-play{vertical-align:middle}
+.doorman-ai-settings .doorman-play-status{margin-left:4px;color:#50575e}
+.doorman-ai-settings .doorman-play-status.is-error{color:#b32d2e}
+.doorman-inventory{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));align-items:start;max-width:960px}
+.doorman-inventory caption{text-align:left;margin-bottom:6px}
+.doorman-inventory td{text-align:right}
+.doorman-ai-settings .nav-tab-wrapper{margin-top:1.2em}
+.doorman-ai-settings details.doorman-advanced{margin:0 0 1em}
+.doorman-ai-settings details.doorman-advanced summary{cursor:pointer}

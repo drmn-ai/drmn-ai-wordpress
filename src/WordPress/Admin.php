@@ -36,8 +36,37 @@ final class Admin {
 		add_action( 'admin_post_doorman_privacy', array( new Privacy( $this->plugin ), 'handle' ) );
 		add_action( 'admin_menu', array( $this, 'menu' ) );
 		add_action( 'admin_init', array( $this, 'init' ) );
+		add_action( 'admin_enqueue_scripts', array( $this, 'enqueue' ) );
 		add_filter( 'plugin_action_links_' . plugin_basename( DOORMAN_AI_FILE ), array( $this, 'links' ) );
 		add_filter( 'wp_redirect', array( $this, 'preserveTab' ) );
+	}
+
+	/**
+	 * Styles and scripts for Settings → Doorman.ai. The tab picker runs in the head; the settings
+	 * script runs in the footer with the provider catalog it needs. The Inbox and Privacy views use neither.
+	 */
+	public function enqueue( string $hook ): void {
+		if ( 'settings_page_' . self::PAGE !== $hook || '' !== $this->requestedView() ) {
+			return;
+		}
+		$base = plugins_url( 'assets/', DOORMAN_AI_FILE );
+		wp_enqueue_style( 'doorman-ai-admin', $base . 'admin.css', array(), DOORMAN_AI_VERSION );
+		wp_register_script( 'doorman-ai-admin-tabs', false, array(), DOORMAN_AI_VERSION, false );
+		wp_enqueue_script( 'doorman-ai-admin-tabs' );
+		wp_add_inline_script( 'doorman-ai-admin-tabs', $this->tabBootScript() );
+		$json = wp_json_encode( $this->scriptCatalog() );
+		if ( ! is_string( $json ) ) {
+			return;
+		}
+		wp_enqueue_script( 'doorman-ai-admin', $base . 'admin.js', array(), DOORMAN_AI_VERSION, true );
+		wp_add_inline_script( 'doorman-ai-admin', 'var doormanAiCatalog = ' . $json . ';', 'before' );
+	}
+
+	/** Which view of the settings page is open: '' for the settings, or 'inbox' or 'privacy'. */
+	private function requestedView(): string {
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only view selection.
+		$view = isset( $_GET['view'] ) && is_string( $_GET['view'] ) ? sanitize_key( wp_unslash( $_GET['view'] ) ) : '';
+		return in_array( $view, array( 'inbox', 'privacy' ), true ) ? $view : '';
 	}
 
 	public function menu(): void {
@@ -187,8 +216,8 @@ final class Admin {
 		if ( ! str_contains( $location, 'page=' . self::PAGE ) ) {
 			return $location;
 		}
-		$raw = $_POST['doorman_ai_tab'] ?? ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing
-		$raw = is_string( $raw ) ? sanitize_key( wp_unslash( $raw ) ) : '';
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- options.php checked the settings nonce before redirecting; this only picks the tab to return to.
+		$raw = isset( $_POST['doorman_ai_tab'] ) && is_string( $_POST['doorman_ai_tab'] ) ? sanitize_key( wp_unslash( $_POST['doorman_ai_tab'] ) ) : '';
 		if ( ! in_array( $raw, self::TAB_IDS, true ) ) {
 			return $location;
 		}
@@ -274,8 +303,8 @@ final class Admin {
 	}
 
 	private function requestedTab(): string {
-		$raw = $_GET['tab'] ?? ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-		$tab = is_string( $raw ) ? sanitize_key( wp_unslash( $raw ) ) : '';
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only tab selection.
+		$tab = isset( $_GET['tab'] ) && is_string( $_GET['tab'] ) ? sanitize_key( wp_unslash( $_GET['tab'] ) ) : '';
 		return in_array( $tab, self::TAB_IDS, true ) ? $tab : 'assistant';
 	}
 
@@ -365,7 +394,6 @@ final class Admin {
 		$chat_class = 'doorman-chat' . ( $chat_on ? '' : ' is-off' );
 		$voice_class = 'doorman-voice' . ( $voice_on ? '' : ' is-off' ) . ' is-' . $voice_id;
 		$name       = Plugin::OPTION;
-		$this->tabBoot();
 		echo '<form method="post" action="options.php">';
 		settings_fields( self::PAGE );
 		echo '<input type="hidden" name="doorman_ai_tab" id="doorman-ai-tab-input" value="' . esc_attr( $tab ) . '">';
@@ -375,7 +403,6 @@ final class Admin {
 			echo '<a href="#' . esc_attr( $id ) . '" class="' . esc_attr( $class ) . '" data-tab="' . esc_attr( $id ) . '">' . esc_html( $this->tabLabel( $id ) ) . '</a>';
 		}
 		echo '</nav>';
-		echo '<script>(function(){var id=document.documentElement.getAttribute("data-doorman-tab");if(!id){return;}document.querySelectorAll("#doorman-ai-tabs .nav-tab").forEach(function(link){var on=link.getAttribute("data-tab")===id;link.classList.toggle("nav-tab-active",on);});var input=document.getElementById("doorman-ai-tab-input");if(input){input.value=id;}})();</script>';
 
 		echo '<div class="doorman-ai-panel doorman-ai-panel-assistant" id="doorman-panel-assistant">';
 		echo '<h2>' . esc_html__( 'Assistant & Widget', 'doorman-ai' ) . '</h2>';
@@ -437,8 +464,7 @@ final class Admin {
 			__( 'The selected provider\'s models: the documented ones first, then any new ones it lists, refreshed daily. Custom keeps any other model id.', 'doorman-ai' )
 		);
 		echo '</tbody></table>';
-		$advanced_open = ProviderCatalog::CHAT_CUSTOM === $chat_id ? ' open' : '';
-		echo '<details id="fd-chat-advanced" class="doorman-advanced doorman-chat-config"' . $advanced_open . '>';
+		echo '<details id="fd-chat-advanced" class="doorman-advanced doorman-chat-config"' . ( ProviderCatalog::CHAT_CUSTOM === $chat_id ? ' open' : '' ) . '>';
 		echo '<summary>' . esc_html__( 'Advanced', 'doorman-ai' ) . '</summary>';
 		echo '<table class="form-table" role="presentation">';
 		$this->text( 'base_url', __( 'API address', 'doorman-ai' ), __( 'Filled in for xAI, OpenAI, Gemini, Meta Muse and Anthropic Claude. For a custom provider, paste the OpenAI-style base URL. xAI voice needs https://api.x.ai/v1. HTTPS only. An empty address is saved as the xAI default.', 'doorman-ai' ) );
@@ -456,7 +482,7 @@ final class Admin {
 			__( 'xAI, OpenAI and Gemini voice models hear and speak in one model, and visitors can type during a call. xAI uses the API key and address from Text Chat. OpenAI and Gemini use the Text Chat key when chat is on the same provider, or a key of their own. Deepgram uses its own key. Chat stays on the provider above either way, and a call picks up what was typed before it.', 'doorman-ai' )
 		);
 		$xai_base_ok = ProviderCatalog::CHAT_XAI === ProviderCatalog::chatProviderId( $base );
-		echo '<tr' . $this->voiceAttr( 'xai' ) . '><th scope="row">' . esc_html__( 'xAI voice', 'doorman-ai' ) . '</th><td>';
+		echo '<tr' . ' data-voice-for="' . esc_attr( 'xai' ) . '"' . '><th scope="row">' . esc_html__( 'xAI voice', 'doorman-ai' ) . '</th><td>';
 		echo '<p class="description">' . esc_html__( 'Uses the xAI API key and address from Text Chat above.', 'doorman-ai' ) . '</p>';
 		echo '<p id="fd-xai-base-warning" class="doorman-xai-warning"' . ( $xai_base_ok ? ' hidden' : '' ) . '>' . esc_html__( 'xAI voice calls need the Text Chat API address to be https://api.x.ai/v1. The address above is different, so voice will not connect until Text Chat points at xAI.', 'doorman-ai' ) . '</p>';
 		echo '</td></tr>';
@@ -544,8 +570,7 @@ final class Admin {
 			'deepgram'
 		);
 		echo '</tbody></table>';
-		$endpoint_open = '' !== trim( (string) $p->setting( 'deepgram_think_endpoint' ) ) ? ' open' : '';
-		echo '<details id="fd-deepgram-advanced" class="doorman-advanced doorman-voice-config doorman-voice-only doorman-voice-only-deepgram"' . $endpoint_open . '>';
+		echo '<details id="fd-deepgram-advanced" class="doorman-advanced doorman-voice-config doorman-voice-only doorman-voice-only-deepgram"' . ( '' !== trim( (string) $p->setting( 'deepgram_think_endpoint' ) ) ? ' open' : '' ) . '>';
 		echo '<summary>' . esc_html__( 'Advanced', 'doorman-ai' ) . '</summary>';
 		echo '<table class="form-table" role="presentation">';
 		$this->text( 'deepgram_think_endpoint', __( 'Custom model address', 'doorman-ai' ), __( 'Optional. Leave empty to use the managed model above. If you paste an address, Deepgram calls it without your chat API key. Use a managed model when the address needs that key. A Deepgram think provider ignores this address.', 'doorman-ai' ) );
@@ -611,46 +636,17 @@ final class Admin {
 		};
 	}
 
-	private function tabBoot(): void {
+	/**
+	 * Picks the open tab before the panels show, so the page doesn't flash every panel first.
+	 * Printed in the page head by enqueue(); the CSS that hides the other panels is assets/admin.css.
+	 */
+	private function tabBootScript(): string {
 		$ids = wp_json_encode( self::TAB_IDS );
 		if ( ! is_string( $ids ) ) {
 			$ids = '["assistant","chat","requests","alerts","shopper"]';
 		}
-		echo '<style>
-.doorman-ai-js .doorman-ai-panel{display:none}
-html[data-doorman-tab="assistant"] .doorman-ai-panel-assistant,
-html[data-doorman-tab="chat"] .doorman-ai-panel-chat,
-html[data-doorman-tab="requests"] .doorman-ai-panel-requests,
-html[data-doorman-tab="integrations"] .doorman-ai-panel-integrations,
-html[data-doorman-tab="alerts"] .doorman-ai-panel-alerts,
-html[data-doorman-tab="shopper"] .doorman-ai-panel-shopper{display:block}
-html[data-doorman-tab="shopper"] #doorman-ai-tabs ~ .submit{display:none}
-.doorman-ai-js tr[data-voice-for]{display:none}
-.doorman-ai-js .doorman-voice.is-xai tr[data-voice-for="xai"],
-.doorman-ai-js .doorman-voice.is-openai tr[data-voice-for="openai"],
-.doorman-ai-js .doorman-voice.is-gemini tr[data-voice-for="gemini"],
-.doorman-ai-js .doorman-voice.is-deepgram tr[data-voice-for="deepgram"]{display:table-row}
-.doorman-ai-js .doorman-voice-only{display:none}
-.doorman-ai-js .doorman-voice.is-deepgram .doorman-voice-only-deepgram{display:block}
-.doorman-ai-js .doorman-chat.is-off .doorman-chat-config,
-.doorman-ai-js .doorman-voice.is-off .doorman-voice-config{display:none}
-.doorman-ai-js .doorman-custom{display:none}
-.doorman-ai-js tr.is-custom .doorman-custom{display:inline-block;margin-left:6px}
-.doorman-ai-settings .doorman-xai-warning{color:#b32d2e;font-weight:600}
-.doorman-ai-settings .doorman-play{vertical-align:middle}
-.doorman-ai-settings .doorman-play-status{margin-left:4px;color:#50575e}
-.doorman-ai-settings .doorman-play-status.is-error{color:#b32d2e}
-.doorman-inventory{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));align-items:start;max-width:960px}
-.doorman-inventory caption{text-align:left;margin-bottom:6px}
-.doorman-inventory td{text-align:right}
-.doorman-ai-settings .nav-tab-wrapper{margin-top:1.2em}
-.doorman-ai-settings details.doorman-advanced{margin:0 0 1em}
-.doorman-ai-settings details.doorman-advanced summary{cursor:pointer}
-</style>';
-		echo '<script>';
-		echo 'document.documentElement.classList.add("doorman-ai-js");';
-		echo '(function(){var tabs=' . $ids . ';var hash=(location.hash||"").replace(/^#/,"");var query=new URLSearchParams(location.search).get("tab")||"";var pick=tabs.indexOf(hash)!==-1?hash:(tabs.indexOf(query)!==-1?query:"assistant");document.documentElement.setAttribute("data-doorman-tab",pick);})();';
-		echo '</script>';
+		return 'document.documentElement.classList.add("doorman-ai-js");'
+			. '(function(){var tabs=' . $ids . ';var hash=(location.hash||"").replace(/^#/,"");var query=new URLSearchParams(location.search).get("tab")||"";var pick=tabs.indexOf(hash)!==-1?hash:(tabs.indexOf(query)!==-1?query:"assistant");document.documentElement.setAttribute("data-doorman-tab",pick);})();';
 	}
 
 	/** When the model and voice lists were last refreshed, with a link to refresh them now. */
@@ -672,7 +668,7 @@ html[data-doorman-tab="shopper"] #doorman-ai-tabs ~ .submit{display:none}
 		$match   = ProviderCatalog::match( $current, $options );
 		$name    = Plugin::OPTION;
 		$class   = 'doorman-preset' . ( ProviderCatalog::CUSTOM === $match['choice'] ? ' is-custom' : '' );
-		echo '<tr class="' . esc_attr( $class ) . '"' . ( '' !== $provider ? $this->voiceAttr( $provider ) : '' ) . '>';
+		echo '<tr class="' . esc_attr( $class ) . '"' . ( '' !== $provider ? ' data-voice-for="' . esc_attr( $provider ) . '"' : '' ) . '>';
 		echo '<th scope="row"><label for="fd-' . esc_attr( $key ) . '-choice">' . esc_html( $label ) . '</label></th><td>';
 		echo '<select id="fd-' . esc_attr( $key ) . '-choice" name="' . esc_attr( $name . '[' . $key . '_choice]' ) . '">';
 		foreach ( $options as $value => $text ) {
@@ -707,8 +703,7 @@ html[data-doorman-tab="shopper"] #doorman-ai-tabs ~ .submit{display:none}
 		} else {
 			echo '<input id="fd-key" type="password" class="regular-text" autocomplete="off" name="' . esc_attr( $name ) . '[api_key]" value="' . esc_attr( '' !== $key ? str_repeat( '•', 12 ) . substr( $key, -4 ) : '' ) . '">';
 			echo '<p class="description" id="fd-key-note"><span id="fd-key-before">' . esc_html( $copy['before'] ) . '</span>';
-			$hidden = '' === $chat['console'] ? ' hidden' : '';
-			echo '<a id="fd-key-console" href="' . esc_url( '' !== $chat['console'] ? $chat['console'] : 'https://console.x.ai/' ) . '" target="_blank"' . $hidden . '>' . esc_html( $chat['console_label'] ) . '</a>';
+			echo '<a id="fd-key-console" href="' . esc_url( '' !== $chat['console'] ? $chat['console'] : 'https://console.x.ai/' ) . '" target="_blank"' . ( '' === $chat['console'] ? ' hidden' : '' ) . '>' . esc_html( $chat['console_label'] ) . '</a>';
 			echo '<span id="fd-key-after">' . esc_html( $copy['after'] ) . '</span> ';
 			echo '<span id="fd-key-stored">' . esc_html__( 'It is stored in this site\'s database.', 'doorman-ai' ) . '</span></p>';
 			if ( '' !== $key ) {
@@ -718,404 +713,18 @@ html[data-doorman-tab="shopper"] #doorman-ai-tabs ~ .submit{display:none}
 		echo '</td></tr>';
 	}
 
-	private function settingsScript(): void {
-		$json = wp_json_encode( $this->scriptCatalog() );
-		if ( ! is_string( $json ) ) {
-			return;
-		}
-		echo '<script>var doormanAiCatalog = ' . $json . ";\n";
-		echo <<<'JS'
-( function () {
-	var catalog = window.doormanAiCatalog || doormanAiCatalog;
-	if ( ! catalog || ! catalog.chat ) { return; }
-
-	function normalize( url ) {
-		return String( url || '' ).trim().replace( /\/+$/, '' ).toLowerCase();
-	}
-	function isPresetBase( url ) {
-		var value = normalize( url );
-		return Object.keys( catalog.chat ).filter( function ( id ) { return id !== 'custom'; } ).some( function ( id ) {
-			return catalog.chat[ id ] && normalize( catalog.chat[ id ].baseUrl ) === value;
-		} );
-	}
-	function syncCustom( select ) {
-		var row = select && select.closest ? select.closest( 'tr' ) : null;
-		if ( ! row ) { return; }
-		row.classList.toggle( 'is-custom', select.value === catalog.custom );
-	}
-	function fillSelect( select, models, selectedId ) {
-		if ( ! select ) { return; }
-		var row = select.closest( 'tr' );
-		var input = row ? row.querySelector( '.doorman-custom' ) : null;
-		while ( select.firstChild ) { select.removeChild( select.firstChild ); }
-		( models || [] ).forEach( function ( model ) {
-			var opt = document.createElement( 'option' );
-			opt.value = model.id;
-			opt.textContent = model.label;
-			select.appendChild( opt );
-		} );
-		var custom = document.createElement( 'option' );
-		custom.value = catalog.custom;
-		custom.textContent = catalog.customLabel || 'Custom…';
-		select.appendChild( custom );
-		var known = ( models || [] ).some( function ( model ) { return model.id === selectedId; } );
-		if ( known ) {
-			select.value = selectedId;
-		} else {
-			select.value = catalog.custom;
-			if ( input && selectedId && selectedId !== catalog.custom ) { input.value = selectedId; }
-		}
-		syncCustom( select );
-		mirrorChoice( select );
-	}
-	function mirrorChoice( select ) {
-		var row = select && select.closest ? select.closest( 'tr' ) : null;
-		var hidden = row ? row.querySelector( '.doorman-preset-value' ) : null;
-		if ( hidden ) { hidden.value = currentChoice( select ); }
-	}
-	function currentChoice( select ) {
-		if ( ! select ) { return ''; }
-		if ( select.value === catalog.custom ) {
-			var row = select.closest( 'tr' );
-			var input = row ? row.querySelector( '.doorman-custom' ) : null;
-			return input ? input.value : '';
-		}
-		return select.value;
-	}
-	function updateKeyNote( spec ) {
-		var before = document.getElementById( 'fd-key-before' );
-		var after = document.getElementById( 'fd-key-after' );
-		var link = document.getElementById( 'fd-key-console' );
-		if ( before ) { before.textContent = spec.keyBefore || ''; }
-		if ( after ) { after.textContent = spec.keyAfter || ''; }
-		if ( link ) {
-			if ( spec.console ) {
-				link.hidden = false;
-				link.href = spec.console;
-				link.textContent = spec.consoleLabel || spec.console;
-			} else {
-				link.hidden = true;
-			}
-		}
-	}
-	function updateXaiWarning() {
-		var warn = document.getElementById( 'fd-xai-base-warning' );
-		var base = document.getElementById( 'fd-base_url' );
-		if ( ! warn || ! base ) { return; }
-		warn.hidden = normalize( base.value ) === normalize( catalog.xaiBase );
-	}
-
-	var chatSelect = document.getElementById( 'fd-chat_provider' );
-	var baseInput = document.getElementById( 'fd-base_url' );
-	var modelSelect = document.getElementById( 'fd-model-choice' );
-	var advanced = document.getElementById( 'fd-chat-advanced' );
-	var rememberedBase = chatSelect && chatSelect.value === 'custom' && baseInput ? baseInput.value : '';
-	var rememberedModel = chatSelect && chatSelect.value === 'custom' ? currentChoice( modelSelect ) : '';
-
-	function applyChatProvider() {
-		if ( ! chatSelect ) { return; }
-		var spec = catalog.chat[ chatSelect.value ] || catalog.chat.xai;
-		if ( chatSelect.value === 'custom' ) {
-			if ( baseInput && isPresetBase( baseInput.value ) && rememberedBase ) { baseInput.value = rememberedBase; }
-			if ( advanced ) { advanced.open = true; }
-			fillSelect( modelSelect, [], rememberedModel || currentChoice( modelSelect ) );
-		} else {
-			if ( baseInput && ! isPresetBase( baseInput.value ) ) { rememberedBase = baseInput.value; }
-			if ( modelSelect && modelSelect.value === catalog.custom ) { rememberedModel = currentChoice( modelSelect ); }
-			if ( baseInput ) { baseInput.value = spec.baseUrl; }
-			if ( advanced ) { advanced.open = false; }
-			fillSelect( modelSelect, spec.models, spec.defaultModel );
-		}
-		updateKeyNote( spec );
-		updateXaiWarning();
-	}
-	if ( chatSelect ) { chatSelect.addEventListener( 'change', applyChatProvider ); }
-	if ( baseInput ) {
-		baseInput.addEventListener( 'input', function () {
-			if ( chatSelect && chatSelect.value === 'custom' ) { rememberedBase = baseInput.value; }
-			updateXaiWarning();
-		} );
-	}
-	var modelCustom = document.getElementById( 'fd-model-custom' );
-	if ( modelCustom ) {
-		modelCustom.addEventListener( 'input', function () {
-			if ( chatSelect && chatSelect.value === 'custom' ) { rememberedModel = modelCustom.value; }
-		} );
-	}
-
-	var thinkSelect = document.getElementById( 'fd-deepgram_think_provider' );
-	var thinkModel = document.getElementById( 'fd-deepgram_think_model-choice' );
-	if ( thinkSelect ) {
-		thinkSelect.addEventListener( 'change', function () {
-			var spec = catalog.think[ thinkSelect.value ] || catalog.think.open_ai;
-			fillSelect( thinkModel, spec.models, spec.defaultModel );
-		} );
-	}
-
-	document.querySelectorAll( '.doorman-preset select' ).forEach( function ( select ) {
-		var row = select.closest( 'tr' );
-		var input = row ? row.querySelector( '.doorman-custom' ) : null;
-		syncCustom( select );
-		mirrorChoice( select );
-		select.addEventListener( 'change', function () { syncCustom( select ); mirrorChoice( select ); } );
-		if ( input ) { input.addEventListener( 'input', function () { mirrorChoice( select ); } ); }
-	} );
-	var settingsForm = chatSelect ? chatSelect.form : null;
-	if ( settingsForm ) {
-		settingsForm.addEventListener( 'submit', function () {
-			document.querySelectorAll( '.doorman-preset select' ).forEach( mirrorChoice );
-		} );
-	}
-
-	function bindOff( boxId, selector ) {
-		var box = document.getElementById( boxId );
-		var root = document.querySelector( selector );
-		if ( ! box || ! root ) { return; }
-		var apply = function () { root.classList.toggle( 'is-off', ! box.checked ); };
-		box.addEventListener( 'change', apply );
-		apply();
-	}
-	bindOff( 'fd-chat_enabled', '.doorman-chat' );
-	bindOff( 'fd-voice_enabled', '.doorman-voice' );
-
-	var voiceSelect = document.getElementById( 'fd-voice_provider' );
-	var voiceRoot = document.querySelector( '.doorman-voice' );
-	function applyVoice() {
-		if ( ! voiceRoot ) { return; }
-		var chosen = voiceSelect ? voiceSelect.value : 'xai';
-		[ 'xai', 'openai', 'gemini', 'deepgram' ].forEach( function ( id ) {
-			voiceRoot.classList.toggle( 'is-' + id, id === chosen );
-		} );
-		updateXaiWarning();
-	}
-	if ( voiceSelect ) { voiceSelect.addEventListener( 'change', applyVoice ); }
-	applyVoice();
-
-	var preview = catalog.preview || null;
-	var playing = null;
-	var pending = null;
-	var previewRun = 0;
-	function stopPlaying() {
-		if ( ! playing ) { return; }
-		playing.audio.pause();
-		playing.button.textContent = preview.play;
-		playing.status.textContent = '';
-		playing = null;
-	}
-	// One sample at a time. Starting another, or changing a voice or the voice provider, stops the
-	// one playing and drops a request still on its way, so a late answer never plays.
-	function cancelPreview() {
-		++previewRun;
-		if ( pending ) {
-			if ( pending.controller ) { pending.controller.abort(); }
-			if ( pending.close ) { pending.close(); }
-			pending.button.disabled = false;
-			pending.button.textContent = preview.play;
-			pending.status.textContent = '';
-			pending = null;
-		}
-		stopPlaying();
-	}
-	// The OpenAI admin sample is a one-shot text request. It never opens the widget or a microphone.
-	function openaiSample( grant, voice, state ) {
-		return new Promise( function ( resolve, reject ) {
-			if ( ! window.WebSocket || ! grant || typeof grant.model !== 'string' || ! /^gpt-realtime-[A-Za-z0-9.-]{1,64}$/.test( grant.model ) ||
-				typeof grant.text !== 'string' || typeof grant.token !== 'string' || ! /^ek_[A-Za-z0-9._~-]{8,509}$/.test( grant.token ) ) {
-				reject( new Error( 'Realtime sample unavailable' ) );
-				return;
-			}
-			var socket = new window.WebSocket( 'wss://api.openai.com/v1/realtime?model=' + encodeURIComponent( grant.model ), [ 'realtime', 'openai-insecure-api-key.' + grant.token ] );
-			var timer = setTimeout( function () { finish(); }, 20000 );
-			var done = false, started = false, responseId = '', length = 0, chunks = [];
-			function finish( source ) {
-				if ( done ) { return; }
-				done = true;
-				clearTimeout( timer );
-				try { socket.close(); } catch ( error ) { /* Already closed. */ }
-				if ( source ) { resolve( source ); } else { reject( new Error( 'Realtime sample unavailable' ) ); }
-			}
-			function wave() {
-				var bytes = new Uint8Array( 44 + length ), header = new DataView( bytes.buffer );
-				function tag( offset, value ) {
-					for ( var j = 0; j < value.length; ++j ) { bytes[offset + j] = value.charCodeAt( j ); }
-				}
-				tag( 0, 'RIFF' ); header.setUint32( 4, 36 + length, true );
-				tag( 8, 'WAVEfmt ' ); header.setUint32( 16, 16, true );
-				header.setUint16( 20, 1, true ); header.setUint16( 22, 1, true );
-				header.setUint32( 24, 24000, true ); header.setUint32( 28, 48000, true );
-				header.setUint16( 32, 2, true ); header.setUint16( 34, 16, true );
-				tag( 36, 'data' ); header.setUint32( 40, length, true );
-				var offset = 44, encoded = '';
-				chunks.forEach( function ( chunk ) {
-					for ( var j = 0; j < chunk.length; ++j ) { bytes[offset++] = chunk.charCodeAt( j ); }
-				} );
-				for ( var i = 0; i < bytes.length; i += 24576 ) {
-					encoded += btoa( String.fromCharCode.apply( null, bytes.subarray( i, i + 24576 ) ) );
-				}
-				return 'data:audio/wav;base64,' + encoded;
-			}
-			state.close = function () { finish(); };
-			socket.addEventListener( 'error', function () { finish(); } );
-			socket.addEventListener( 'close', function () { finish(); } );
-			socket.addEventListener( 'message', function ( message ) {
-				if ( done ) { return; }
-				try {
-					if ( typeof message.data !== 'string' || message.data.length > 2700000 ) { finish(); return; }
-					var event = JSON.parse( message.data );
-					if ( event.type === 'session.created' && ! started ) {
-						started = true;
-						socket.send( JSON.stringify( { type: 'response.create', response: {
-							conversation: 'none', output_modalities: [ 'audio' ], max_output_tokens: 256, tool_choice: 'none',
-							instructions: 'Read the user message verbatim as a voice sample. Do not add or answer anything.',
-							input: [ { type: 'message', role: 'user', content: [ { type: 'input_text', text: grant.text } ] } ],
-							audio: { output: { voice: voice, format: { type: 'audio/pcm', rate: 24000 } } }
-						} } ) );
-					} else if ( event.type === 'response.created' && started && ! responseId && event.response && typeof event.response.id === 'string' ) {
-						responseId = event.response.id;
-					} else if ( event.type === 'response.output_audio.delta' && responseId && event.response_id === responseId ) {
-						if ( typeof event.delta !== 'string' || ! /^[A-Za-z0-9+/]+={0,2}$/.test( event.delta ) ) { finish(); return; }
-						var chunk = atob( event.delta );
-						length += chunk.length;
-						if ( length > 1999956 ) { finish(); return; }
-						chunks.push( chunk );
-					} else if ( event.type === 'response.done' && responseId && event.response && event.response.id === responseId ) {
-						finish( event.response.status === 'completed' && length && length % 2 === 0 ? wave() : '' );
-					} else if ( event.type === 'error' ) { finish(); }
-				} catch ( error ) { finish(); }
-			} );
-		} );
-	}
-	document.querySelectorAll( '.doorman-play' ).forEach( function ( button ) {
-		var row = button.closest( 'tr' );
-		var select = row ? row.querySelector( 'select' ) : null;
-		var status = row ? row.querySelector( '.doorman-play-status' ) : null;
-		var readyOpenAI = null;
-		if ( ! preview || ! select || ! status || ! window.fetch ) { button.hidden = true; return; }
-		function say( text, error ) {
-			status.textContent = text;
-			status.classList.toggle( 'is-error', !! error );
-		}
-		button.addEventListener( 'click', function () {
-			if ( ( playing && playing.button === button ) || ( pending && pending.button === button ) ) { cancelPreview(); return; }
-			cancelPreview();
-			var run = previewRun;
-			var voice = String( currentChoice( select ) || '' ).trim();
-			if ( ! voice ) { say( preview.failed, true ); return; }
-			var body = new FormData();
-			body.append( 'action', preview.action );
-			body.append( '_ajax_nonce', preview.nonce );
-			body.append( 'provider', button.getAttribute( 'data-provider' ) || '' );
-			body.append( 'voice', voice );
-			var controller = window.AbortController ? new AbortController() : null;
-			pending = { button: button, status: status, controller: controller };
-			button.disabled = true;
-			say( preview.loading, false );
-			var state = pending;
-			var openai = button.getAttribute( 'data-provider' ) === 'openai';
-			var load = openai && readyOpenAI && readyOpenAI.voice === voice
-				? Promise.resolve( { success: true, data: { cached: readyOpenAI.source } } )
-				: fetch( preview.url, { method: 'POST', body: body, credentials: 'same-origin', signal: controller ? controller.signal : undefined } )
-					.then( function ( response ) { return response.json(); } );
-			load.then( async function ( answer ) {
-					if ( run !== previewRun ) { return; }
-					if ( ! answer || ! answer.success || ! answer.data ) {
-						pending = null;
-						button.disabled = false;
-						say( ( answer && answer.data && answer.data.message ) || preview.failed, true );
-						return;
-					}
-					var source;
-					if ( openai && answer.data.realtime ) {
-						button.disabled = false;
-						button.textContent = preview.stop;
-						source = await openaiSample( answer.data.realtime, voice, state );
-						if ( run !== previewRun ) { return; }
-						readyOpenAI = { voice: voice, source: source };
-					} else {
-						source = answer.data.cached || ( answer.data.url ? answer.data.url : 'data:' + answer.data.type + ';base64,' + answer.data.audio );
-					}
-					pending = null;
-					button.disabled = false;
-					var audio = new Audio( source );
-					playing = { audio: audio, button: button, status: status };
-					audio.addEventListener( 'ended', function () { if ( playing && playing.audio === audio ) { stopPlaying(); } } );
-					audio.addEventListener( 'error', function () {
-						if ( ! playing || playing.audio !== audio ) { return; }
-						stopPlaying();
-						say( preview.failed, true );
-					} );
-					button.textContent = preview.stop;
-					say( preview.playing + ': ' + voice, false );
-					var started = audio.play();
-					if ( started && started.catch ) {
-						started.catch( function () {
-							if ( ! playing || playing.audio !== audio ) { return; }
-							stopPlaying();
-							say( preview.blocked, true );
-						} );
-					}
-				} )
-				.catch( function () {
-					if ( run !== previewRun ) { return; }
-					pending = null;
-					button.disabled = false;
-					button.textContent = preview.play;
-					say( preview.failed, true );
-				} );
-		} );
-		function voiceChanged() {
-			if ( ( playing && playing.button === button ) || ( pending && pending.button === button ) ) { cancelPreview(); }
-			if ( status.classList.contains( 'is-error' ) ) { say( '', false ); }
-		}
-		select.addEventListener( 'change', voiceChanged );
-		var custom = row.querySelector( '.doorman-custom' );
-		if ( custom ) { custom.addEventListener( 'input', voiceChanged ); }
-	} );
-	if ( voiceSelect ) { voiceSelect.addEventListener( 'change', cancelPreview ); }
-	if ( window.addEventListener ) { window.addEventListener( 'pagehide', cancelPreview ); }
-
-	var tabs = [ 'assistant', 'chat', 'requests', 'integrations', 'alerts', 'shopper' ];
-	var tabInput = document.getElementById( 'doorman-ai-tab-input' );
-	function showTab( id, updateUrl ) {
-		if ( tabs.indexOf( id ) === -1 ) { id = 'assistant'; }
-		document.documentElement.setAttribute( 'data-doorman-tab', id );
-		document.querySelectorAll( '#doorman-ai-tabs .nav-tab' ).forEach( function ( link ) {
-			var on = link.getAttribute( 'data-tab' ) === id;
-			link.classList.toggle( 'nav-tab-active', on );
-			if ( on ) { link.setAttribute( 'aria-current', 'page' ); }
-			else { link.removeAttribute( 'aria-current' ); }
-		} );
-		if ( tabInput ) { tabInput.value = id; }
-		if ( updateUrl && window.history && history.replaceState ) {
-			history.replaceState( null, '', location.pathname + location.search + '#' + id );
-		}
-	}
-	document.querySelectorAll( '#doorman-ai-tabs .nav-tab' ).forEach( function ( link ) {
-		link.addEventListener( 'click', function ( event ) {
-			event.preventDefault();
-			showTab( link.getAttribute( 'data-tab' ) || 'assistant', true );
-		} );
-	} );
-	showTab( document.documentElement.getAttribute( 'data-doorman-tab' ) || 'assistant', false );
-	updateXaiWarning();
-} )();
-JS;
-		echo '</script>';
-	}
-
 	// ---------------------------------------------------------------- page
 
 	public function page(): void {
 		if ( ! current_user_can( 'manage_options' ) ) {
 			return;
 		}
-		if ( 'privacy' === ( $_GET['view'] ?? '' ) ) {
+		if ( 'privacy' === $this->requestedView() ) {
 			( new Privacy( $this->plugin ) )->page();
 			return;
 		}
 		$inbox = new Inbox( $this->plugin );
-		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only view selection.
-		if ( 'inbox' === ( $_GET['view'] ?? '' ) ) {
+		if ( 'inbox' === $this->requestedView() ) {
 			$inbox->page();
 			return;
 		}
@@ -1155,7 +764,6 @@ JS;
 
 		</div>
 		<?php
-		$this->settingsScript();
 	}
 
 	/** @return array<int,array{0:bool,1:string,2:string}> */
@@ -1169,6 +777,9 @@ JS;
 		$pretty = '' !== (string) get_option( 'permalink_structure' );
 		$rows[] = array( $pretty, __( 'Permalinks', 'doorman-ai' ), $pretty ? __( 'Pretty permalinks are on.', 'doorman-ai' ) : __( 'Choose any structure other than "Plain" in Settings → Permalinks.', 'doorman-ai' ) );
 
+		if ( $p->setting( 'agents_enabled' ) && ! function_exists( 'openssl_verify' ) ) {
+			$rows[] = array( false, 'OpenSSL', __( 'Personal agents sign their requests, and checking those signatures needs PHP\'s OpenSSL extension. Ask your host to turn it on.', 'doorman-ai' ) );
+		}
 		if ( $p->setting( 'agents_enabled' ) ) {
 			$url   = set_url_scheme( home_url( '/.well-known/poppy.json' ), 'https' );
 			$root  = 'https://' . $p->domain() . '/.well-known/poppy.json';
@@ -1385,8 +996,7 @@ JS;
 		}
 		echo '<tr><th scope="row"><label for="fd-cap-' . esc_attr( $id . '-' . $key ) . '">' . esc_html( $label ) . '</label></th><td>';
 		if ( 'textarea' === $type ) {
-			$extra = '' !== $placeholder ? ' placeholder="' . esc_attr( $placeholder ) . '"' : '';
-			echo '<textarea id="fd-cap-' . esc_attr( $id . '-' . $key ) . '" class="large-text" rows="3" name="' . esc_attr( $name ) . '"' . $extra . '>' . esc_textarea( $value ) . '</textarea>';
+			echo '<textarea id="fd-cap-' . esc_attr( $id . '-' . $key ) . '" class="large-text" rows="3" name="' . esc_attr( $name ) . '"' . ( '' !== $placeholder ? ' placeholder="' . esc_attr( $placeholder ) . '"' : '' ) . '>' . esc_textarea( $value ) . '</textarea>';
 		} elseif ( 'secret' === $type ) {
 			// Shown masked, like the API keys. The capability keeps the stored value when the mask comes back.
 			$shown = '' !== $value ? str_repeat( '•', 12 ) . mb_substr( $value, -4 ) : '';
@@ -1396,14 +1006,9 @@ JS;
 			echo '<input id="fd-cap-' . esc_attr( $id . '-' . $key ) . '" type="number" min="0" class="small-text" name="' . esc_attr( $name ) . '" value="' . esc_attr( $shown ) . '">';
 		} else {
 			$input = 'email' === $type || 'url' === $type ? $type : 'text';
-			$extra = '';
-			if ( '' !== $placeholder ) {
-				$extra .= ' placeholder="' . esc_attr( $placeholder ) . '"';
-			}
-			if ( $width >= 4 && $width <= 24 ) {
-				$extra .= ' style="width:' . $width . 'em"';
-			}
-			echo '<input id="fd-cap-' . esc_attr( $id . '-' . $key ) . '" type="' . esc_attr( $input ) . '" class="regular-text" name="' . esc_attr( $name ) . '" value="' . esc_attr( $value ) . '"' . $extra . '>';
+			echo '<input id="fd-cap-' . esc_attr( $id . '-' . $key ) . '" type="' . esc_attr( $input ) . '" class="regular-text" name="' . esc_attr( $name ) . '" value="' . esc_attr( $value ) . '"'
+				. ( '' !== $placeholder ? ' placeholder="' . esc_attr( $placeholder ) . '"' : '' )
+				. ( $width >= 4 && $width <= 24 ? ' style="width:' . absint( $width ) . 'em"' : '' ) . '>';
 		}
 		if ( '' !== $help ) {
 			echo '<p class="description">' . esc_html( $help ) . '</p>';
@@ -1425,7 +1030,7 @@ JS;
 		$constant = Voice::PROVIDER_OPENAI === $provider ? Voice::OPENAI_KEY_CONSTANT : Voice::GEMINI_KEY_CONSTANT;
 		$label    = Voice::PROVIDER_OPENAI === $provider ? __( 'OpenAI API key', 'doorman-ai' ) : __( 'Gemini API key', 'doorman-ai' );
 		$console  = Voice::PROVIDER_OPENAI === $provider ? ProviderCatalog::OPENAI_CONSOLE : ProviderCatalog::GEMINI_CONSOLE;
-		echo '<tr' . $this->voiceAttr( $provider ) . '><th scope="row"><label for="fd-' . esc_attr( $provider ) . '-key">' . esc_html( $label ) . '</label></th><td>';
+		echo '<tr' . ' data-voice-for="' . esc_attr( $provider ) . '"' . '><th scope="row"><label for="fd-' . esc_attr( $provider ) . '-key">' . esc_html( $label ) . '</label></th><td>';
 		if ( defined( $constant ) ) {
 			/* translators: %s: constant name */
 			echo '<p>' . esc_html( sprintf( __( 'Set in wp-config.php with %s.', 'doorman-ai' ), $constant ) ) . '</p>';
@@ -1448,8 +1053,7 @@ JS;
 		$p    = $this->plugin;
 		$name = Plugin::OPTION;
 		$key  = (string) $p->setting( 'deepgram_api_key' );
-		$attr = $this->voiceAttr( 'deepgram' );
-		echo '<tr' . $attr . '><th scope="row"><label for="fd-deepgram-key">' . esc_html__( 'Deepgram API key', 'doorman-ai' ) . '</label></th><td>';
+		echo '<tr data-voice-for="deepgram"><th scope="row"><label for="fd-deepgram-key">' . esc_html__( 'Deepgram API key', 'doorman-ai' ) . '</label></th><td>';
 		if ( null !== Voice::constantName() ) {
 			/* translators: %s: constant name */
 			echo '<p>' . esc_html( sprintf( __( 'Set in wp-config.php with %s.', 'doorman-ai' ), Voice::KEY_CONSTANT ) ) . '</p>';
@@ -1501,9 +1105,6 @@ JS;
 	}
 
 	/** Marks a settings row so the voice-provider script can show it. No-JS leaves every row visible. */
-	private function voiceAttr( string $provider ): string {
-		return ' data-voice-for="' . esc_attr( $provider ) . '"';
-	}
 
 	private function text( string $key, string $label, string $help = '', string $provider = '' ): void {
 		printf(
@@ -1513,7 +1114,7 @@ JS;
 			esc_attr( Plugin::OPTION ),
 			esc_attr( (string) $this->plugin->setting( $key ) ),
 			$help ? '<p class="description">' . esc_html( $help ) . '</p>' : '',
-			'' !== $provider ? $this->voiceAttr( $provider ) : ''
+			'' !== $provider ? ' data-voice-for="' . esc_attr( $provider ) . '"' : ''
 		);
 	}
 
@@ -1581,7 +1182,7 @@ JS;
 	 */
 	private function select( string $key, string $label, array $choices, string $help = '', string $provider = '' ): void {
 		$current = (string) $this->plugin->setting( $key );
-		echo '<tr' . ( '' !== $provider ? $this->voiceAttr( $provider ) : '' ) . '><th scope="row"><label for="fd-' . esc_attr( $key ) . '">' . esc_html( $label ) . '</label></th><td>';
+		echo '<tr' . ( '' !== $provider ? ' data-voice-for="' . esc_attr( $provider ) . '"' : '' ) . '><th scope="row"><label for="fd-' . esc_attr( $key ) . '">' . esc_html( $label ) . '</label></th><td>';
 		echo '<select id="fd-' . esc_attr( $key ) . '" name="' . esc_attr( Plugin::OPTION . '[' . $key . ']' ) . '">';
 		foreach ( $choices as $value => $text ) {
 			$value = (string) $value;

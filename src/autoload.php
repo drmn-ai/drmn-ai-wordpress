@@ -1,6 +1,6 @@
 <?php
 /**
- * Minimal PSR-4 autoloader for Doorman.ai and its bundled libraries.
+ * Minimal PSR-4 autoloader for Doorman.ai.
  */
 
 declare(strict_types=1);
@@ -13,9 +13,7 @@ spl_autoload_register(
 		if ( null === $map ) {
 			$root = dirname( __DIR__ );
 			$map  = array(
-				'DoormanAi\\'               => $root . '/src/',
-				'phpseclib3\\'              => $root . '/lib/phpseclib3/',
-				'ParagonIE\\ConstantTime\\' => $root . '/lib/ParagonIE/ConstantTime/',
+				'DoormanAi\\' => $root . '/src/',
 			);
 		}
 		foreach ( $map as $prefix => $dir ) {
@@ -30,5 +28,4 @@ spl_autoload_register(
 	}
 );
 
-require_once dirname( __DIR__ ) . '/lib/phpseclib3/bootstrap.php';
 require_once __DIR__ . '/Core/Contracts.php';

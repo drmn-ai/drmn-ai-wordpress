@@ -10,8 +10,8 @@ The assistant runs inside WordPress. It does not ship with a customer hostname, 
 
 | | |
 |---|---|
-| WordPress | 6.4 or later |
-| PHP | 8.1 or later |
+| WordPress | 6.5 or later |
+| PHP | 8.1 or later, with the OpenSSL extension for personal agents |
 | HTTPS | Required for voice and for personal agents. Chat works without it. |
 | Permalinks | Any structure other than Plain, for personal agents |
 | Domain name | A real hostname, not a bare IP address, for personal agents |
@@ -21,7 +21,7 @@ The assistant runs inside WordPress. It does not ship with a customer hostname, 
 
 ## Install
 
-Doorman.ai is distributed as a GitHub Release, not from WordPress.org.
+Doorman.ai is distributed as a GitHub Release. A copy for the wordpress.org plugin directory is built from the same code (see [Releasing](#releasing)); until it is listed there, GitHub Releases are the way to install it.
 
 1. Download [doorman-ai.zip](https://github.com/drmn-ai/drmn-ai-wordpress/releases/latest/download/doorman-ai.zip).
 2. In WordPress, go to **Plugins → Add New → Upload Plugin**.
@@ -232,7 +232,9 @@ node tests/widget-pages.test.mjs # opening another page in the same tab and keep
 
 `php tests/wordpress/run.php /path/to/wordpress` runs the database tests against a throwaway WordPress with Doorman.ai active. `tests/e2e/` and `tests/woocommerce/orders.php` need that kind of site too. See [docs/TESTING.md](docs/TESTING.md).
 
-`scripts/build-zip.sh` writes `doorman-ai.zip` in the repository root. It checks that the plugin header, `DOORMAN_AI_VERSION`, and the readme.txt Stable tag are the same version, and that the zip has a single top-level `doorman-ai/` folder. The zip leaves out `.git`, `.github`, `tests`, `docs`, `scripts`, and `node_modules`.
+`scripts/build-zip.sh` writes `doorman-ai.zip` in the repository root. It checks that the plugin header, `DOORMAN_AI_VERSION`, and the readme.txt Stable tag are the same version, and that the zip has a single top-level `doorman-ai/` folder. The zip leaves out `.git`, `.github`, `tests`, `docs`, `scripts`, `node_modules`, `CLA.md`, and `CONTRIBUTING.md`.
+
+`scripts/build-zip.sh --wporg` writes `doorman-ai-wordpress-org.zip`, the copy for the wordpress.org directory. wordpress.org delivers that copy's updates, so it leaves out `src/WordPress/GithubUpdater.php`, the `Update URI` header, the code between the `github-release:start` and `github-release:end` markers in `src/WordPress/Plugin.php`, and the readme paragraph about GitHub updates. It refuses to finish if any of them is left.
 
 ## Releasing
 
@@ -244,7 +246,7 @@ git tag v0.3.11
 git push origin v0.3.11
 ```
 
-The [Release workflow](.github/workflows/release.yml) runs on every tag that starts with `v`. It refuses the tag when it does not match those three version strings, builds `doorman-ai.zip`, and attaches the zip to a GitHub Release.
+The [Release workflow](.github/workflows/release.yml) runs on every tag that starts with `v`. It refuses the tag when it does not match those three version strings, builds `doorman-ai.zip` and `doorman-ai-wordpress-org.zip`, and attaches both to a GitHub Release.
 
 The stable download URL is:
 
@@ -266,4 +268,4 @@ Copyright (C) 2026 Arnaud Budkiewicz.
 
 The plugin is free software, licensed under [GPL-2.0-or-later](https://www.gnu.org/licenses/gpl-2.0.html). See [LICENSE](LICENSE).
 
-Bundled libraries keep their own licenses: phpseclib and paragonie/constant_time_encoding are MIT. Their license files are in `lib/`.
+The plugin bundles no third-party libraries. Signatures from personal agents (ES256 and PS384) are checked with PHP's OpenSSL extension.

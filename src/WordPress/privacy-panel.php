@@ -7,8 +7,8 @@ defined( 'ABSPATH' ) || exit;
 	<h1><?php esc_html_e( 'Data & privacy', 'doorman-ai' ); ?></h1>
 	<p><a href="<?php echo esc_url( admin_url( 'options-general.php?page=' . Admin::PAGE ) ); ?>"><?php esc_html_e( 'Back to Doorman.ai settings', 'doorman-ai' ); ?></a>
 		· <a href="<?php echo esc_url( Inbox::url() ); ?>"><?php esc_html_e( 'Open inbox', 'doorman-ai' ); ?></a></p>
-	<?php if ( 'settings' === ( $_GET['saved'] ?? '' ) || 'deleted' === ( $_GET['saved'] ?? '' ) ) : ?>
-		<div class="notice notice-success"><p><?php echo esc_html( 'deleted' === $_GET['saved'] ? __( 'Record deleted from this site.', 'doorman-ai' ) : __( 'Privacy settings saved.', 'doorman-ai' ) ); ?></p></div>
+	<?php if ( 'settings' === $saved || 'deleted' === $saved ) : ?>
+		<div class="notice notice-success"><p><?php echo esc_html( 'deleted' === $saved ? __( 'Record deleted from this site.', 'doorman-ai' ) : __( 'Privacy settings saved.', 'doorman-ai' ) ); ?></p></div>
 	<?php endif; ?>
 	<h2><?php esc_html_e( 'Visitor data', 'doorman-ai' ); ?></h2>
 	<?php if ( $legacy ) : ?>
@@ -84,7 +84,7 @@ defined( 'ABSPATH' ) || exit;
 		<label><?php esc_html_e( 'Resolved requests', 'doorman-ai' ); ?>
 			<select name="days">
 				<?php foreach ( self::DAYS as $days ) : ?>
-					<option value="<?php echo esc_attr( $days ); ?>" <?php selected( $days, $settings['days'] ); ?>><?php echo esc_html( $days ? sprintf( __( 'Delete after %d days', 'doorman-ai' ), $days ) : __( 'Keep until manually deleted', 'doorman-ai' ) ); ?></option>
+					<option value="<?php echo esc_attr( $days ); ?>" <?php selected( $days, $settings['days'] ); ?>><?php /* translators: %d: number of days */ echo esc_html( $days ? sprintf( __( 'Delete after %d days', 'doorman-ai' ), $days ) : __( 'Keep until manually deleted', 'doorman-ai' ) ); ?></option>
 				<?php endforeach; ?>
 			</select>
 		</label>

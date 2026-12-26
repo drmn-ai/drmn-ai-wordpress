@@ -1,10 +1,10 @@
 === Doorman.ai ===
 Contributors: arnaudbudkiewicz
 Tags: chatbot, voice, ai, agents, assistant
-Requires at least: 6.4
-Tested up to: 6.9
+Requires at least: 6.5
+Tested up to: 7.1
 Requires PHP: 8.1
-Stable tag: 0.3.17
+Stable tag: 0.4.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -29,6 +29,44 @@ Install, activate, paste an API key. The plugin is free. No mandatory Doorman fe
 
 Copyright (C) 2026 Arnaud Budkiewicz.
 
+== Installation ==
+
+1. In WordPress, go to Plugins → Add New, search for Doorman.ai, and click Install Now, then Activate.
+2. Open Settings → Doorman.ai and paste an API key from your AI provider: xAI, OpenAI, Anthropic, Meta or Google Gemini. A key can also be set in wp-config.php, for example define( 'DOORMAN_AI_API_KEY', 'your-key-here' );
+3. The Status checklist at the top of the settings page shows whether the assistant answers. The chat button then appears on your site.
+4. Optional: turn on voice, choose a voice provider, and turn on the capabilities you want under Integrations.
+
+Personal agents sign their requests, and the plugin checks those signatures with PHP's OpenSSL extension, which almost every host has. The Status checklist says so if yours doesn't.
+
+== Frequently Asked Questions ==
+
+= Does Doorman.ai cost anything? =
+
+The plugin is free. Your AI provider bills you for the questions it answers, on your own account. Settings → Doorman.ai has a daily limit on replies and voice calls, and a cap on reply length, so you control what it can spend.
+
+= What is the Personal Agent Protocol? =
+
+An open way for a person's own AI agent to find a business, sign its person in, and ask questions. Doorman.ai publishes /.well-known/poppy.json on your site and answers agents there.
+
+= Can an AI agent change or place orders? =
+
+No. With WooCommerce, an agent that a customer connected can read that customer's own orders. It can't change, cancel, or place them.
+
+= What happens when my AI provider stops answering? =
+
+The site's administrators get an email and a notice in wp-admin, and visitors see a clear message that the assistant is unavailable. The plugin checks again every hour.
+
+= Where is visitor data kept? =
+
+On your own site. Settings → Doorman.ai → Open inbox lists visitor requests and leads, and Data & privacy exports or deletes them.
+
+== Screenshots ==
+
+1. Settings → Doorman.ai, with the chat and voice providers.
+2. The Status checklist on the settings page.
+3. The notice administrators see when the AI provider stops answering.
+4. The alert log at the bottom of the settings page.
+
 == External services ==
 
 Optional Doorman Admin opens https://app.drmn.ai/connect only when requested. Your selected sign-in provider authenticates you. Admin handles an account identifier and normal network metadata. The two tabs share settings, business facts, model name, integration status, usage totals and test answers in memory for up to 30 minutes. API keys and visitor records stay out of this connection. WordPress sends draft tests and site context to your chosen AI provider. Charges may apply. See https://drmn.ai/docs/data.
@@ -41,13 +79,17 @@ This plugin sends data to the AI provider you configure, by default xAI (https:/
 * When a visitor starts a voice call with xAI, your server asks xAI for a short-lived token, and the visitor's browser then sends microphone audio directly to xAI.
 * When Voice provider is OpenAI (https://openai.com), your server asks OpenAI for a short-lived client secret at https://api.openai.com/v1/realtime/client_secrets, sending the voice instructions (which include your site information) and tools. The visitor's browser then connects to OpenAI over WebRTC (https://api.openai.com/v1/realtime/calls) and sends microphone audio and any text typed during the call there. OpenAI transcribes what the visitor says.
 * When Voice provider is Gemini (https://ai.google.dev), your server asks Google for a single-use token at https://generativelanguage.googleapis.com/v1beta/auth_tokens. The visitor's browser then opens the Gemini Live WebSocket and sends the voice instructions, tools, microphone audio and any text typed during the call there. Gemini transcribes what the visitor says.
-* Choosing Anthropic Claude sends messages, site instructions, relevant content and tool results to https://api.anthropic.com/v1/messages using your own Anthropic API key. Usage fees and Anthropic's terms apply. See https://platform.claude.com/docs/en/models/overview. Voice uses a separate provider.
-* When Chat provider is Meta Muse, chat and agent messages, instructions, relevant site content and tool results go to https://api.meta.ai/v1/chat/completions with your own Meta key. See https://dev.meta.ai/ for service terms and model access. For voice, select a separate provider with its own key.
+* Choosing Anthropic Claude sends messages, site instructions, relevant content and tool results to https://api.anthropic.com/v1/messages using your own Anthropic API key. Usage fees and Anthropic's terms apply. See https://www.anthropic.com/legal/commercial-terms for Anthropic's terms and https://www.anthropic.com/legal/privacy for its privacy policy. Voice uses a separate provider.
+* When Chat provider is Meta Muse, chat and agent messages, instructions, relevant site content and tool results go to https://api.meta.ai/v1/chat/completions with your own Meta key. See https://dev.meta.ai/ for service terms and model access, and https://www.facebook.com/privacy/policy/ for Meta's privacy policy. For voice, select a separate provider with its own key.
 * When Chat provider is Google Gemini, chat questions go to Google's OpenAI-compatible address, https://generativelanguage.googleapis.com/v1beta/openai.
 * Chat and voice share the conversation. When a visitor starts a call after typing, the last few typed messages and replies (up to about 1,500 characters) go to the voice provider with the call. When they type after a call, the lines said on the call go to the chat provider with the next question. If chat and voice use different providers, each one receives what was said through the other.
 * When Voice provider is Deepgram (https://deepgram.com), your server asks Deepgram for a short-lived token at https://api.deepgram.com/v1/auth/grant with Authorization: Token. The Deepgram API key stays on the server. The visitor's browser then connects to the Voice Agent WebSocket for the region you chose (global wss://agent.deepgram.com/v1/agent/converse, or the United States, European Union, Australia, or India endpoint) and sends microphone audio there. Chat still uses the AI provider configured above. The chat API key is not included in the voice session. A custom model address, if set, is a URL only.
 
 See https://x.ai for xAI's terms of service and privacy policy, https://openai.com/policies for OpenAI's, https://ai.google.dev/gemini-api/terms for the Gemini API's, and https://deepgram.com for Deepgram's.
+
+Once a day, WP-Cron asks each provider whose key is saved for its current list of models and voices, with that key, so the settings page can offer new ones. The request sends nothing else. On the settings page, Play next to a voice asks that provider to read one short sample sentence in that voice, with the site's key. Samples are kept for a week.
+
+Google Calendar booking is off until you connect a calendar under Settings → Doorman.ai → Integrations, with an OAuth client you create in Google Cloud. Signing in goes through https://accounts.google.com and https://oauth2.googleapis.com. While a visitor books, the plugin asks https://www.googleapis.com/calendar/v3/ for the calendar's busy times (never what the events are), and after the visitor confirms, adds an event with their name, email and the details they gave, and invites them. See https://policies.google.com/terms and https://policies.google.com/privacy.
 
 When a personal agent contacts your site, the plugin fetches that agent's public identity document and keys from the address the agent gives, to verify its requests.
 
@@ -77,6 +119,13 @@ Doorman.ai is the new name of Open Concierge. WordPress sees it as a new plugin,
 Personal agents find the new endpoint through /.well-known/poppy.json on their next visit. An OPEN_CONCIERGE_API_KEY constant in wp-config.php keeps working; DOORMAN_AI_API_KEY is the new name. Deepgram voice uses DOORMAN_AI_DEEPGRAM_API_KEY, which is separate from the chat key.
 
 == Changelog ==
+
+= 0.4.0 =
+* Ready for the wordpress.org plugin directory. Sites that install it from wordpress.org get updates from there, through WordPress's own updater. The copy on GitHub Releases keeps its own update check.
+* The settings page loads its script and styles as files (admin.js and admin.css) instead of printing them in the page, and the sign-in pages for AI agents load signin.css.
+* Every form field and address parameter the plugin reads is unslashed and sanitized before use.
+* Personal agents' ES256 and PS384 signatures are checked with PHP's OpenSSL extension. The bundled phpseclib library is gone, and the zip is smaller.
+* The readme lists every outside service the plugin can contact, including the daily model list refresh, voice samples and Google Calendar booking, and has Installation and FAQ sections.
 
 = 0.3.17 =
 * Open Settings → Doorman.ai → Integrations to check saved providers, WooCommerce permissions and booking options. Planned integrations and separate installs are labeled.

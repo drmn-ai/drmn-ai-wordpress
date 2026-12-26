@@ -79,6 +79,9 @@ final class VisitorRequests {
 		if ( ! $old && add_option( self::OPTION, $next, '', false ) ) {
 			return true;
 		}
+		// A compare-and-swap on this plugin's own option row, so two requests saved at the same moment
+		// can't overwrite each other. WordPress has no API for a conditional update, and it is never cached.
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 		$written = $wpdb->query(
 			$wpdb->prepare(
 				"UPDATE {$wpdb->options} SET option_value = %s WHERE option_name = %s AND BINARY option_value = %s",

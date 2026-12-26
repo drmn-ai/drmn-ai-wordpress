@@ -225,6 +225,25 @@ if ( ! function_exists( 'add_filter' ) ) {
 if ( ! function_exists( 'do_action' ) ) {
 	function do_action( ...$args ): void {}
 }
+if ( ! function_exists( 'absint' ) ) {
+	function absint( $value ): int {
+		return abs( (int) $value );
+	}
+}
+if ( ! function_exists( 'wp_generate_uuid4' ) ) {
+	function wp_generate_uuid4(): string {
+		$b    = random_bytes( 16 );
+		$b[6] = chr( ( ord( $b[6] ) & 0x0f ) | 0x40 );
+		$b[8] = chr( ( ord( $b[8] ) & 0x3f ) | 0x80 );
+		return vsprintf( '%s%s-%s-%s-%s-%s%s%s', str_split( bin2hex( $b ), 4 ) );
+	}
+}
+if ( ! function_exists( 'apply_filters' ) ) {
+	/** No filters are hooked in these tests, so a filtered value comes back unchanged. */
+	function apply_filters( string $hook, $value, ...$args ) {
+		return $value;
+	}
+}
 
 if ( ! function_exists( 'wp_timezone_string' ) ) {
 	function wp_timezone_string(): string {
@@ -370,6 +389,13 @@ if ( ! function_exists( 'human_time_diff' ) ) {
 	}
 }
 
+if ( ! function_exists( 'wp_strip_all_tags' ) ) {
+	function wp_strip_all_tags( string $text, bool $remove_breaks = false ): string {
+		$text = (string) preg_replace( '@<(script|style)[^>]*?>.*?</\\1>@si', '', $text );
+		$text = strip_tags( $text );
+		return trim( $remove_breaks ? (string) preg_replace( '/[\r\n\t ]+/', ' ', $text ) : $text );
+	}
+}
 if ( ! function_exists( 'wp_parse_url' ) ) {
 	function wp_parse_url( string $url, int $component = -1 ) {
 		return parse_url( $url, $component );

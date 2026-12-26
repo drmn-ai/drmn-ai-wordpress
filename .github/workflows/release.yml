@@ -49,8 +49,11 @@ jobs:
             exit 1
           fi
 
-      - name: Build doorman-ai.zip
-        run: bash scripts/build-zip.sh "${GITHUB_REF_NAME#v}"
+      - name: Build doorman-ai.zip and the wordpress.org copy
+        run: |
+          set -euo pipefail
+          bash scripts/build-zip.sh "${GITHUB_REF_NAME#v}"
+          bash scripts/build-zip.sh --wporg "${GITHUB_REF_NAME#v}"
 
       - name: Publish GitHub Release
         env:
@@ -58,11 +61,12 @@ jobs:
         run: |
           set -euo pipefail
           ver="${GITHUB_REF_NAME#v}"
-          gh release create "$GITHUB_REF_NAME" doorman-ai.zip \
+          gh release create "$GITHUB_REF_NAME" doorman-ai.zip doorman-ai-wordpress-org.zip \
             --title "$GITHUB_REF_NAME" \
             --notes "$(printf '%s\n' \
               "Doorman.ai ${ver} for WordPress." \
               "" \
               "Install from Plugins → Add New → Upload Plugin, using the doorman-ai.zip asset on this release." \
+              "doorman-ai-wordpress-org.zip is the copy for the wordpress.org directory, without the GitHub updater." \
               "" \
               "Stable download: https://github.com/drmn-ai/drmn-ai-wordpress/releases/latest/download/doorman-ai.zip")"

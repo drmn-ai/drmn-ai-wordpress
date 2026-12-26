@@ -108,6 +108,7 @@ final class AgentDirectory {
 			$cached = $this->cache->get( $cache_key );
 			if ( is_array( $cached ) ) {
 				if ( isset( $cached['failed'] ) ) {
+					// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- a Personal Agent Protocol error, sent to the agent as JSON and never printed as HTML.
 					throw PapError::invalidSession( (string) $cached['failed'] );
 				}
 				return $cached;
@@ -194,7 +195,7 @@ final class AgentDirectory {
 		if ( strlen( $url ) > 2048 || preg_match( '/[\s\x00-\x1f]/', $url ) ) {
 			return null;
 		}
-		$parts = parse_url( $url );
+		$parts = wp_parse_url( $url );
 		if ( ! is_array( $parts ) || 'https' !== strtolower( $parts['scheme'] ?? '' ) || empty( $parts['host'] )
 			|| isset( $parts['user'] ) || isset( $parts['pass'] ) || isset( $parts['fragment'] ) ) {
 			return null;

@@ -649,6 +649,7 @@ final class Conversations {
 		}
 		if ( null === $account ) {
 			$needed = '' !== (string) $rows[0]['scopes'] ? (string) $rows[0]['scopes'] : implode( ' ', array_keys( $this->accounts ? $this->accounts->scopes() : array() ) );
+			// phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped -- a Personal Agent Protocol error, sent to the agent as JSON.
 			throw new PapError(
 				'insufficient_scope',
 				401,
@@ -656,6 +657,7 @@ final class Conversations {
 				array( 'scope' => $needed ),
 				array( 'WWW-Authenticate' => 'Bearer scope="' . $needed . '"' )
 			);
+			// phpcs:enable WordPress.Security.EscapeOutput.ExceptionNotEscaped
 		}
 		if ( (int) $rows[0]['account'] !== (int) $account ) {
 			throw PapError::notFound();
@@ -685,6 +687,7 @@ final class Conversations {
 	private function refuseIfDirectOpen( array $conversation ): void {
 		$open = $this->db->all( 'SELECT id FROM ' . $this->t( 'conversations' ) . ' WHERE parent_id = ? AND closed = 0 LIMIT 1', array( (string) $conversation['id'] ) );
 		if ( $open ) {
+			// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- a Personal Agent Protocol error, sent to the agent as JSON and never printed as HTML.
 			throw new PapError( 'direct_conversation_open', 409, '', array( 'conversation_id' => (string) $open[0]['id'] ) );
 		}
 	}
@@ -774,6 +777,7 @@ final class Conversations {
 		}
 		foreach ( array( 'data', 'context', 'extensions' ) as $field ) {
 			if ( array_key_exists( $field, $message ) && ! $object->message->$field instanceof \stdClass ) {
+				// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- a Personal Agent Protocol error, sent to the agent as JSON and never printed as HTML.
 				throw PapError::invalidRequest( "{$field} must be a JSON object." );
 			}
 		}

@@ -394,7 +394,7 @@ final class CatalogFeed {
 	}
 
 	private static function label( string $text ): string {
-		$text = trim( (string) preg_replace( '/\s+/u', ' ', strip_tags( $text ) ) );
+		$text = trim( (string) preg_replace( '/\s+/u', ' ', wp_strip_all_tags( $text ) ) );
 		return function_exists( 'mb_substr' ) ? mb_substr( $text, 0, self::MAX_LABEL ) : substr( $text, 0, self::MAX_LABEL );
 	}
 
@@ -404,7 +404,7 @@ final class CatalogFeed {
 
 	/** A sample is played by the admin's browser, so only Deepgram's own hosts are kept. */
 	private static function deepgramHost( string $url ): bool {
-		$host = strtolower( (string) parse_url( $url, PHP_URL_HOST ) );
+		$host = strtolower( (string) wp_parse_url( $url, PHP_URL_HOST ) );
 		return 'deepgram.com' === $host || str_ends_with( $host, '.deepgram.com' );
 	}
 

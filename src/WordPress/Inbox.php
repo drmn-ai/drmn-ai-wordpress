@@ -101,11 +101,14 @@ final class Inbox {
 	}
 
 	public function handle(): void {
-		if ( 'POST' !== ( $_SERVER['REQUEST_METHOD'] ?? '' ) || ! current_user_can( 'manage_options' ) ) {
+		if ( 'POST' !== Request::method() || ! current_user_can( 'manage_options' ) ) {
 			wp_die( esc_html__( 'Not allowed.', 'doorman-ai' ), '', array( 'response' => 403 ) );
 		}
-		$key = is_string( $_POST['record'] ?? null ) ? wp_unslash( $_POST['record'] ) : '';
-		$op = $_POST['operation'] ?? '';
+		// The nonce is checked below, once the record and operation it was made for are known.
+		// phpcs:disable WordPress.Security.NonceVerification.Missing
+		$key = isset( $_POST['record'] ) && is_string( $_POST['record'] ) ? sanitize_text_field( wp_unslash( $_POST['record'] ) ) : '';
+		$op  = isset( $_POST['operation'] ) && is_string( $_POST['operation'] ) ? sanitize_key( wp_unslash( $_POST['operation'] ) ) : '';
+		// phpcs:enable WordPress.Security.NonceVerification.Missing
 		if ( ! in_array( $op, array( 'resolve', 'reopen' ), true ) || strlen( $key ) > 100 ) {
 			wp_die( esc_html__( 'Unknown inbox action.', 'doorman-ai' ), '', array( 'response' => 400 ) );
 		}
@@ -125,8 +128,9 @@ final class Inbox {
 		if ( ! $updated ) {
 			wp_die( esc_html__( 'The inbox changed or could not be saved. Reload it before trying again.', 'doorman-ai' ), '', array( 'response' => 409, 'back_link' => true ) );
 		}
-		$filter = is_string( $_POST['queue'] ?? null ) && isset( self::FILTERS[ $_POST['queue'] ] ) ? $_POST['queue'] : 'open';
-		$page = max( 1, (int) ( $_POST['paged'] ?? 1 ) );
+		$queue  = isset( $_POST['queue'] ) && is_string( $_POST['queue'] ) ? sanitize_key( wp_unslash( $_POST['queue'] ) ) : '';
+		$filter = isset( self::FILTERS[ $queue ] ) ? $queue : 'open';
+		$page   = max( 1, isset( $_POST['paged'] ) ? absint( wp_unslash( $_POST['paged'] ) ) : 1 );
 		wp_safe_redirect( add_query_arg( 'updated_request', $op, self::url( $filter, $page ) ) );
 		exit;
 	}
@@ -169,15 +173,16 @@ final class Inbox {
 			return;
 		}
 		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- view selection only.
-		$filter = is_string( $_GET['queue'] ?? null ) && isset( self::FILTERS[ $_GET['queue'] ] ) ? $_GET['queue'] : 'open';
-		$pages = max( 1, (int) ceil( $counts[ $filter ] / self::SIZE ) );
-		$page = min( $pages, max( 1, (int) ( $_GET['paged'] ?? 1 ) ) );
-		$updated = $_GET['updated_request'] ?? '';
-		// phpcs:enable
+		$queue   = isset( $_GET['queue'] ) && is_string( $_GET['queue'] ) ? sanitize_key( wp_unslash( $_GET['queue'] ) ) : '';
+		$filter  = isset( self::FILTERS[ $queue ] ) ? $queue : 'open';
+		$pages   = max( 1, (int) ceil( $counts[ $filter ] / self::SIZE ) );
+		$page    = min( $pages, max( 1, isset( $_GET['paged'] ) ? absint( wp_unslash( $_GET['paged'] ) ) : 1 ) );
+		$updated = isset( $_GET['updated_request'] ) && is_string( $_GET['updated_request'] ) ? sanitize_key( wp_unslash( $_GET['updated_request'] ) ) : '';
+		// phpcs:enable WordPress.Security.NonceVerification.Recommended
 		$labels = array( 'open' => __( 'Open', 'doorman-ai' ), 'unsent' => __( 'No email', 'doorman-ai' ), 'resolved' => __( 'Resolved', 'doorman-ai' ) );
-		$linked = isset( $_GET['record'] );
+		$linked = isset( $_GET['record'] ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only link to one request.
 		if ( $linked ) {
-			$key   = is_string( $_GET['record'] ) ? wp_unslash( $_GET['record'] ) : '';
+			$key   = is_string( $_GET['record'] ) ? sanitize_text_field( wp_unslash( $_GET['record'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only link to one request.
 			$item  = ( new Privacy( $this->plugin ) )->request( $key );
 			$items = $item ? array( $item ) : array();
 			$pages = 1;

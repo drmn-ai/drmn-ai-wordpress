@@ -108,8 +108,10 @@ final class Privacy {
 		return $rows ? Inbox::lead( $rows[0] ) : null;
 	}
 
+	/** A posted field. handle() and page() check the nonce for the record or search it names. */
 	private static function field( string $key ): string {
-		return is_string( $_POST[ $key ] ?? null ) ? wp_unslash( $_POST[ $key ] ) : '';
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- the caller verifies the nonce for this record.
+		return isset( $_POST[ $key ] ) && is_string( $_POST[ $key ] ) ? sanitize_textarea_field( wp_unslash( $_POST[ $key ] ) ) : '';
 	}
 
 	private static function nonce( string $key ): string {
@@ -169,7 +171,7 @@ final class Privacy {
 	}
 
 	public function handle(): void {
-		if ( 'POST' !== ( $_SERVER['REQUEST_METHOD'] ?? '' ) || ! current_user_can( 'manage_options' ) ) {
+		if ( 'POST' !== Request::method() || ! current_user_can( 'manage_options' ) ) {
 			wp_die( esc_html__( 'Not allowed.', 'doorman-ai' ), '', array( 'response' => 403 ) );
 		}
 		$key = self::field( 'record' );
@@ -267,21 +269,25 @@ final class Privacy {
 			return;
 		}
 		$tabs = array( 'leads' => __( 'Leads', 'doorman-ai' ), 'forms' => __( 'Chat forms', 'doorman-ai' ), 'agents' => __( 'Agent conversations', 'doorman-ai' ) );
-		$kind = is_string( $_GET['kind'] ?? null ) && isset( $tabs[ $_GET['kind'] ] ) ? $_GET['kind'] : '';
-		$page = is_numeric( $_GET['paged'] ?? null ) ? max( 1, min( 1000000, (int) $_GET['paged'] ) ) : 1;
+		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only list filters and links.
+		$kind = isset( $_GET['kind'] ) && is_string( $_GET['kind'] ) ? sanitize_key( wp_unslash( $_GET['kind'] ) ) : '';
+		$kind = isset( $tabs[ $kind ] ) ? $kind : '';
+		$page = isset( $_GET['paged'] ) ? max( 1, min( 1000000, absint( wp_unslash( $_GET['paged'] ) ) ) ) : 1;
 		$term = '';
-		if ( 'POST' === ( $_SERVER['REQUEST_METHOD'] ?? '' ) && isset( $_POST['find'] ) ) {
+		if ( 'POST' === Request::method() && isset( $_POST['find'] ) ) {
 			check_admin_referer( self::nonce( 'search' ) );
 			$term = sanitize_text_field( self::field( 'find' ) );
 		}
 		$linked = isset( $_GET['record'] );
 		$legacy = ( 'leads' === $kind || $linked ) && array_diff( array( 'inbox_version', 'resolved_at' ), Tables::leadColumns() );
 		if ( $linked ) {
-			$record = $this->request( is_string( $_GET['record'] ) ? wp_unslash( $_GET['record'] ) : '' );
+			$record = $this->request( is_string( $_GET['record'] ) ? sanitize_text_field( wp_unslash( $_GET['record'] ) ) : '' );
 			$rows   = $record ? array( self::index( $record ) ) : array();
 		} else {
 			$rows = $this->records( $kind, $term, $page );
 		}
+		$saved    = isset( $_GET['saved'] ) && is_string( $_GET['saved'] ) ? sanitize_key( wp_unslash( $_GET['saved'] ) ) : '';
+		// phpcs:enable WordPress.Security.NonceVerification.Recommended
 		$more     = count( $rows ) > self::SIZE;
 		$settings = self::settings();
 		$provider = ProviderCatalog::chatProviderId( (string) $this->plugin->setting( 'base_url' ) );
