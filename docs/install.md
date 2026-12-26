@@ -128,7 +128,7 @@ The top of **Settings → Doorman.ai** is a checklist. A green check means that 
 | Voice model | Default `grok-voice-latest`. `grok-voice-3.0` is also listed, with any newer voice model xAI lists. Custom keeps any other id. |
 | Deepgram API key | Minted into a short-lived token for each call. Stored as entered; the settings field is masked. Or set with `DOORMAN_AI_DEEPGRAM_API_KEY` in `wp-config.php`, which hides the field. |
 | Speech model | `nova-3` (the default), `nova-2`, or `flux-general-en`. A Flux model uses the v2 API. Custom keeps any other id. |
-| Think provider / Think model | Who answers during a Deepgram call. The model list follows the provider, and changing the provider selects its documented default (`gpt-4o-mini` for OpenAI). Custom keeps any other model id. |
+| Think provider / Think model | Who answers during a Deepgram call. The model list follows the provider, and changing the provider selects its documented default (`gpt-6-luna` for OpenAI). Custom keeps any other model id. |
 | Speak voice | Aura-2 voices, then Deepgram's English Flux voices, with the featured American ones first (Jordan, Cole and Cliff, then Sienna, Jess, Heather and Hannah). Default `aura-2-thalia-en`. A Flux voice such as `flux-jordan-en` uses the v2 API. **Play** plays a sample of the chosen voice. Custom keeps any other Deepgram voice id. |
 | Voice region | Where the Deepgram call is processed. Global, United States, European Union, Australia, or India. The token is still minted at `https://api.deepgram.com/v1/auth/grant`. |
 | Custom model address | Optional OpenAI-compatible chat completions URL. Leave it empty to use the managed model. Deepgram calls it without your chat API key. A Deepgram think provider ignores this address. |
@@ -149,7 +149,7 @@ The widget appears on every page of the public site. Its header says it's an AI 
 
 **What the assistant knows.** It answers from your site's name, tagline, home page, list of published pages, and a keyword search of your published, public content (pages, posts, products, and other public post types). Password-protected content is left out. It doesn't browse other websites. It is told to say it doesn't know, and point to a relevant page or your contact page, rather than invent prices, policies, or availability.
 
-**Capabilities.** Under **Settings → Doorman.ai → Capabilities**, each extra behavior is its own module with its own switch. The three that ship with the plugin are signed-in order lookup, lead capture and human handoff, and Deeper WooCommerce. An add-on plugin registers another one on `doorman_ai_register_capabilities` without changing Doorman.ai. See [Capabilities](capabilities.md).
+**Capabilities.** Under **Settings → Doorman.ai → Integrations → Capabilities**, each extra behavior is its own module with its own switch. The plugin includes signed-in order lookup, lead capture and human handoff, Deeper WooCommerce, and Google Calendar booking. An add-on plugin registers another one on `doorman_ai_register_capabilities` without changing Doorman.ai. See [Capabilities](capabilities.md).
 
 **What it still can't do.** It cannot place, change, or cancel an order on its own, and it cannot hand a conversation to a live person. Lead capture can take a confirmed follow-up. With WooCommerce, Deeper WooCommerce can check one order, look up a live price, and show an add-to-cart button the visitor clicks.
 

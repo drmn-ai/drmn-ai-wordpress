@@ -168,7 +168,7 @@ check( 'eve — energetic, upbeat' === $voices['eve'], 'a bundled voice keeps it
 check( array_keys( $bundled_xai ) === array_slice( array_keys( $voices ), 0, count( $bundled_xai ) ) && 'v_123' === array_key_last( $voices ), 'new voices follow the bundled ones' );
 check( isset( ProviderCatalog::chatModels( 'openai' )['gpt-6.4'] ) && 'gpt-6.2-sol' === array_key_first( ProviderCatalog::chatModels( 'openai' ) ), 'new chat models follow the bundled ones and the default stays first' );
 check( 'gpt-6.2-sol' === ProviderCatalog::chatDefaultModel( 'openai' ), 'the default chat model is unchanged' );
-check( isset( ProviderCatalog::thinkModels( 'open_ai' )['gpt-7-nova'] ) && 'gpt-4o-mini' === ProviderCatalog::thinkDefault( 'open_ai' ), 'new think models are added and the default stays' );
+check( isset( ProviderCatalog::thinkModels( 'open_ai' )['gpt-7-nova'] ) && 'gpt-6-luna' === ProviderCatalog::thinkDefault( 'open_ai' ), 'new think models are added and the default stays' );
 check( isset( ProviderCatalog::speakVoices()['aura-2-zeus-en'] ) && isset( ProviderCatalog::listenModels()['nova-9-general'] ), 'new Deepgram voices and speech models are added' );
 check( isset( ProviderCatalog::geminiVoices()['Nimbus'] ) && isset( ProviderCatalog::geminiVoiceModels()['gemini-3.9-live'] ), 'new Gemini voices and Live models are added' );
 check( isset( ProviderCatalog::openaiVoiceModels()['gpt-realtime-2.2'] ) && isset( ProviderCatalog::xaiVoiceModels()['grok-voice-4.0'] ), 'new voice models are added' );

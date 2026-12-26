@@ -5,6 +5,7 @@
 
 declare(strict_types=1);
 
+use DoormanAi\Core\ProviderCatalog;
 use DoormanAi\Core\ProviderError;
 use DoormanAi\Core\Voice;
 
@@ -95,7 +96,7 @@ $deepgram = Voice::clientConfig(
 		'greeting'       => 'Hello there',
 		'listen_model'   => 'nova-3',
 		'think_provider' => 'open_ai',
-		'think_model'    => 'gpt-4o-mini',
+		'think_model'    => '',
 		'speak_model'    => 'aura-2-thalia-en',
 		'chat_api_key'   => 'chat-secret',
 	)
@@ -110,7 +111,7 @@ check( 'linear16' === $settings['audio']['input']['encoding'] && 24000 === $sett
 check( 'linear16' === $settings['audio']['output']['encoding'] && 24000 === $settings['audio']['output']['sample_rate'] && 'none' === $settings['audio']['output']['container'], 'output audio matches what the widget plays' );
 check( array( 'type' => 'deepgram', 'model' => 'nova-3' ) === $settings['agent']['listen']['provider'], 'nova-3 is the default speech model and stays on the v1 API' );
 check( array( 'type' => 'deepgram', 'model' => 'aura-2-thalia-en' ) === $settings['agent']['speak']['provider'], 'the default Aura voice stays on the v1 API' );
-check( 'open_ai' === $settings['agent']['think']['provider']['type'] && 'gpt-4o-mini' === $settings['agent']['think']['provider']['model'], 'the default think model is Deepgram-managed OpenAI' );
+check( 'open_ai' === $settings['agent']['think']['provider']['type'] && 'gpt-6-luna' === $settings['agent']['think']['provider']['model'], 'the default think model is Deepgram-managed OpenAI' );
 check( ! isset( $settings['agent']['think']['endpoint'] ), 'a managed model has no custom endpoint' );
 check( 'Be brief.' === $settings['agent']['think']['prompt'] && 'Hello there' === $settings['agent']['greeting'], 'the system prompt and greeting are sent' );
 check( 'search_site' === $settings['agent']['think']['functions'][0]['name'] && ! isset( $settings['agent']['think']['functions'][0]['type'] ), 'tools become Deepgram functions, without the xAI type field' );
@@ -212,3 +213,17 @@ check(
 	'DOORMAN_AI_DEEPGRAM_API_KEY' === $keyName && 'from-config' === Voice::apiKey( (string) constant( $keyName ), 'stored' ),
 	'defining DOORMAN_AI_DEEPGRAM_API_KEY in wp-config.php overrides the saved key'
 );
+
+// OpenAI's January 14, 2027 shutdown: same Deepgram-managed provider, by date only.
+$cutoff = (int) strtotime( '2027-01-14T00:00:00Z' );
+foreach ( array_keys( Voice::THINK_RETIREMENTS ) as $retiring ) {
+	$before = Voice::settings( array( 'think_provider' => 'open_ai', 'think_model' => $retiring, 'now' => $cutoff - 1 ) );
+	$after  = Voice::settings( array( 'think_provider' => 'open_ai', 'think_model' => $retiring, 'now' => $cutoff ) );
+	check( $retiring === $before['agent']['think']['provider']['model'], "{$retiring} is sent until its shutdown date" );
+	check( array( 'type' => 'open_ai', 'model' => 'gpt-6-luna' ) === $after['agent']['think']['provider'], "{$retiring} is sent as gpt-6-luna from its shutdown date" );
+	check( isset( ProviderCatalog::thinkModels( 'open_ai' )[ $retiring ] ), "{$retiring} stays listed so a saved choice still shows" );
+}
+check( 'gpt-4o-mini' === Voice::thinkModel( 'open_ai', 'gpt-4o-mini', 'https://llm.example/v1/chat/completions', $cutoff ), 'a custom model address keeps its own model id' );
+check( 'gpt-4o-mini' === Voice::thinkModel( 'anthropic', 'gpt-4o-mini', '', $cutoff ), 'only the OpenAI think provider moves' );
+check( 'gpt-5.4-mini' === Voice::thinkModel( 'open_ai', 'gpt-5.4-mini', '', $cutoff ), 'a model that is not shutting down is kept' );
+check( isset( ProviderCatalog::thinkModels( 'open_ai' )['gpt-6-luna'] ), 'the replacement is a documented think model' );

@@ -333,18 +333,18 @@ final class ProviderCatalog {
 
 	/**
 	 * Deepgram-managed think models, keyed by provider id.
-	 * The default for `open_ai` stays `gpt-4o-mini`, which is also Voice::DEFAULT_THINK_MODEL.
+	 * The default for `open_ai` is `gpt-6-luna`, which is also Voice::DEFAULT_THINK_MODEL. The models in
+	 * Voice::THINK_RETIREMENTS stay listed so a saved choice still shows, marked with their shutdown date.
 	 *
 	 * @return array<string,array{default:string,models:array<string,string>}>
 	 */
 	public static function think(): array {
 		return self::thinkWithFetched( array(
 			'open_ai'   => array(
-				'default' => 'gpt-4o-mini',
+				'default' => 'gpt-6-luna',
 				'models'  => array(
-					'gpt-4o-mini'   => 'GPT-4o mini (gpt-4o-mini)',
-					'gpt-6.1-terra' => 'GPT-6.1 Terra (gpt-6.1-terra)',
 					'gpt-6-luna'    => 'GPT-6 Luna (gpt-6-luna)',
+					'gpt-6.1-terra' => 'GPT-6.1 Terra (gpt-6.1-terra)',
 					'gpt-5.6-terra' => 'GPT-5.6 Terra (gpt-5.6-terra)',
 					'gpt-5.6-luna'  => 'GPT-5.6 Luna (gpt-5.6-luna)',
 					'gpt-5.5'       => 'GPT-5.5 (gpt-5.5)',
@@ -353,9 +353,10 @@ final class ProviderCatalog {
 					'gpt-5.4-nano'  => 'GPT-5.4 nano (gpt-5.4-nano)',
 					'gpt-5.2'       => 'GPT-5.2 (gpt-5.2)',
 					'gpt-5.1'       => 'GPT-5.1 (gpt-5.1)',
-					'gpt-4.1'       => 'GPT-4.1 (gpt-4.1)',
-					'gpt-4.1-mini'  => 'GPT-4.1 mini (gpt-4.1-mini)',
-					'gpt-4o'        => 'GPT-4o (gpt-4o)',
+					'gpt-4.1'       => 'GPT-4.1 (gpt-4.1), shuts down Jan 14, 2027',
+					'gpt-4.1-mini'  => 'GPT-4.1 mini (gpt-4.1-mini), shuts down Jan 14, 2027',
+					'gpt-4o'        => 'GPT-4o (gpt-4o), shuts down Jan 14, 2027',
+					'gpt-4o-mini'   => 'GPT-4o mini (gpt-4o-mini), shuts down Jan 14, 2027',
 				),
 			),
 			'anthropic' => array(
