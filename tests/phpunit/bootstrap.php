@@ -225,6 +225,11 @@ if ( ! function_exists( 'add_filter' ) ) {
 if ( ! function_exists( 'do_action' ) ) {
 	function do_action( ...$args ): void {}
 }
+if ( ! function_exists( 'absint' ) ) {
+	function absint( $value ): int {
+		return abs( (int) $value );
+	}
+}
 if ( ! function_exists( 'wp_generate_uuid4' ) ) {
 	function wp_generate_uuid4(): string {
 		$b    = random_bytes( 16 );

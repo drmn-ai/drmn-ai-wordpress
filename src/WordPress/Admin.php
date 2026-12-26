@@ -216,8 +216,8 @@ final class Admin {
 		if ( ! str_contains( $location, 'page=' . self::PAGE ) ) {
 			return $location;
 		}
-		$raw = $_POST['doorman_ai_tab'] ?? ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing
-		$raw = is_string( $raw ) ? sanitize_key( wp_unslash( $raw ) ) : '';
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- options.php checked the settings nonce before redirecting; this only picks the tab to return to.
+		$raw = isset( $_POST['doorman_ai_tab'] ) && is_string( $_POST['doorman_ai_tab'] ) ? sanitize_key( wp_unslash( $_POST['doorman_ai_tab'] ) ) : '';
 		if ( ! in_array( $raw, self::TAB_IDS, true ) ) {
 			return $location;
 		}
@@ -303,8 +303,8 @@ final class Admin {
 	}
 
 	private function requestedTab(): string {
-		$raw = $_GET['tab'] ?? ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-		$tab = is_string( $raw ) ? sanitize_key( wp_unslash( $raw ) ) : '';
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only tab selection.
+		$tab = isset( $_GET['tab'] ) && is_string( $_GET['tab'] ) ? sanitize_key( wp_unslash( $_GET['tab'] ) ) : '';
 		return in_array( $tab, self::TAB_IDS, true ) ? $tab : 'assistant';
 	}
 
@@ -464,8 +464,7 @@ final class Admin {
 			__( 'The selected provider\'s models: the documented ones first, then any new ones it lists, refreshed daily. Custom keeps any other model id.', 'doorman-ai' )
 		);
 		echo '</tbody></table>';
-		$advanced_open = ProviderCatalog::CHAT_CUSTOM === $chat_id ? ' open' : '';
-		echo '<details id="fd-chat-advanced" class="doorman-advanced doorman-chat-config"' . $advanced_open . '>';
+		echo '<details id="fd-chat-advanced" class="doorman-advanced doorman-chat-config"' . ( ProviderCatalog::CHAT_CUSTOM === $chat_id ? ' open' : '' ) . '>';
 		echo '<summary>' . esc_html__( 'Advanced', 'doorman-ai' ) . '</summary>';
 		echo '<table class="form-table" role="presentation">';
 		$this->text( 'base_url', __( 'API address', 'doorman-ai' ), __( 'Filled in for xAI, OpenAI, Gemini, Meta Muse and Anthropic Claude. For a custom provider, paste the OpenAI-style base URL. xAI voice needs https://api.x.ai/v1. HTTPS only. An empty address is saved as the xAI default.', 'doorman-ai' ) );
@@ -483,7 +482,7 @@ final class Admin {
 			__( 'xAI, OpenAI and Gemini voice models hear and speak in one model, and visitors can type during a call. xAI uses the API key and address from Text Chat. OpenAI and Gemini use the Text Chat key when chat is on the same provider, or a key of their own. Deepgram uses its own key. Chat stays on the provider above either way, and a call picks up what was typed before it.', 'doorman-ai' )
 		);
 		$xai_base_ok = ProviderCatalog::CHAT_XAI === ProviderCatalog::chatProviderId( $base );
-		echo '<tr' . $this->voiceAttr( 'xai' ) . '><th scope="row">' . esc_html__( 'xAI voice', 'doorman-ai' ) . '</th><td>';
+		echo '<tr' . ' data-voice-for="' . esc_attr( 'xai' ) . '"' . '><th scope="row">' . esc_html__( 'xAI voice', 'doorman-ai' ) . '</th><td>';
 		echo '<p class="description">' . esc_html__( 'Uses the xAI API key and address from Text Chat above.', 'doorman-ai' ) . '</p>';
 		echo '<p id="fd-xai-base-warning" class="doorman-xai-warning"' . ( $xai_base_ok ? ' hidden' : '' ) . '>' . esc_html__( 'xAI voice calls need the Text Chat API address to be https://api.x.ai/v1. The address above is different, so voice will not connect until Text Chat points at xAI.', 'doorman-ai' ) . '</p>';
 		echo '</td></tr>';
@@ -571,8 +570,7 @@ final class Admin {
 			'deepgram'
 		);
 		echo '</tbody></table>';
-		$endpoint_open = '' !== trim( (string) $p->setting( 'deepgram_think_endpoint' ) ) ? ' open' : '';
-		echo '<details id="fd-deepgram-advanced" class="doorman-advanced doorman-voice-config doorman-voice-only doorman-voice-only-deepgram"' . $endpoint_open . '>';
+		echo '<details id="fd-deepgram-advanced" class="doorman-advanced doorman-voice-config doorman-voice-only doorman-voice-only-deepgram"' . ( '' !== trim( (string) $p->setting( 'deepgram_think_endpoint' ) ) ? ' open' : '' ) . '>';
 		echo '<summary>' . esc_html__( 'Advanced', 'doorman-ai' ) . '</summary>';
 		echo '<table class="form-table" role="presentation">';
 		$this->text( 'deepgram_think_endpoint', __( 'Custom model address', 'doorman-ai' ), __( 'Optional. Leave empty to use the managed model above. If you paste an address, Deepgram calls it without your chat API key. Use a managed model when the address needs that key. A Deepgram think provider ignores this address.', 'doorman-ai' ) );
@@ -670,7 +668,7 @@ final class Admin {
 		$match   = ProviderCatalog::match( $current, $options );
 		$name    = Plugin::OPTION;
 		$class   = 'doorman-preset' . ( ProviderCatalog::CUSTOM === $match['choice'] ? ' is-custom' : '' );
-		echo '<tr class="' . esc_attr( $class ) . '"' . ( '' !== $provider ? $this->voiceAttr( $provider ) : '' ) . '>';
+		echo '<tr class="' . esc_attr( $class ) . '"' . ( '' !== $provider ? ' data-voice-for="' . esc_attr( $provider ) . '"' : '' ) . '>';
 		echo '<th scope="row"><label for="fd-' . esc_attr( $key ) . '-choice">' . esc_html( $label ) . '</label></th><td>';
 		echo '<select id="fd-' . esc_attr( $key ) . '-choice" name="' . esc_attr( $name . '[' . $key . '_choice]' ) . '">';
 		foreach ( $options as $value => $text ) {
@@ -705,8 +703,7 @@ final class Admin {
 		} else {
 			echo '<input id="fd-key" type="password" class="regular-text" autocomplete="off" name="' . esc_attr( $name ) . '[api_key]" value="' . esc_attr( '' !== $key ? str_repeat( '•', 12 ) . substr( $key, -4 ) : '' ) . '">';
 			echo '<p class="description" id="fd-key-note"><span id="fd-key-before">' . esc_html( $copy['before'] ) . '</span>';
-			$hidden = '' === $chat['console'] ? ' hidden' : '';
-			echo '<a id="fd-key-console" href="' . esc_url( '' !== $chat['console'] ? $chat['console'] : 'https://console.x.ai/' ) . '" target="_blank"' . $hidden . '>' . esc_html( $chat['console_label'] ) . '</a>';
+			echo '<a id="fd-key-console" href="' . esc_url( '' !== $chat['console'] ? $chat['console'] : 'https://console.x.ai/' ) . '" target="_blank"' . ( '' === $chat['console'] ? ' hidden' : '' ) . '>' . esc_html( $chat['console_label'] ) . '</a>';
 			echo '<span id="fd-key-after">' . esc_html( $copy['after'] ) . '</span> ';
 			echo '<span id="fd-key-stored">' . esc_html__( 'It is stored in this site\'s database.', 'doorman-ai' ) . '</span></p>';
 			if ( '' !== $key ) {
@@ -996,8 +993,7 @@ final class Admin {
 		}
 		echo '<tr><th scope="row"><label for="fd-cap-' . esc_attr( $id . '-' . $key ) . '">' . esc_html( $label ) . '</label></th><td>';
 		if ( 'textarea' === $type ) {
-			$extra = '' !== $placeholder ? ' placeholder="' . esc_attr( $placeholder ) . '"' : '';
-			echo '<textarea id="fd-cap-' . esc_attr( $id . '-' . $key ) . '" class="large-text" rows="3" name="' . esc_attr( $name ) . '"' . $extra . '>' . esc_textarea( $value ) . '</textarea>';
+			echo '<textarea id="fd-cap-' . esc_attr( $id . '-' . $key ) . '" class="large-text" rows="3" name="' . esc_attr( $name ) . '"' . ( '' !== $placeholder ? ' placeholder="' . esc_attr( $placeholder ) . '"' : '' ) . '>' . esc_textarea( $value ) . '</textarea>';
 		} elseif ( 'secret' === $type ) {
 			// Shown masked, like the API keys. The capability keeps the stored value when the mask comes back.
 			$shown = '' !== $value ? str_repeat( '•', 12 ) . mb_substr( $value, -4 ) : '';
@@ -1007,14 +1003,9 @@ final class Admin {
 			echo '<input id="fd-cap-' . esc_attr( $id . '-' . $key ) . '" type="number" min="0" class="small-text" name="' . esc_attr( $name ) . '" value="' . esc_attr( $shown ) . '">';
 		} else {
 			$input = 'email' === $type || 'url' === $type ? $type : 'text';
-			$extra = '';
-			if ( '' !== $placeholder ) {
-				$extra .= ' placeholder="' . esc_attr( $placeholder ) . '"';
-			}
-			if ( $width >= 4 && $width <= 24 ) {
-				$extra .= ' style="width:' . $width . 'em"';
-			}
-			echo '<input id="fd-cap-' . esc_attr( $id . '-' . $key ) . '" type="' . esc_attr( $input ) . '" class="regular-text" name="' . esc_attr( $name ) . '" value="' . esc_attr( $value ) . '"' . $extra . '>';
+			echo '<input id="fd-cap-' . esc_attr( $id . '-' . $key ) . '" type="' . esc_attr( $input ) . '" class="regular-text" name="' . esc_attr( $name ) . '" value="' . esc_attr( $value ) . '"'
+				. ( '' !== $placeholder ? ' placeholder="' . esc_attr( $placeholder ) . '"' : '' )
+				. ( $width >= 4 && $width <= 24 ? ' style="width:' . absint( $width ) . 'em"' : '' ) . '>';
 		}
 		if ( '' !== $help ) {
 			echo '<p class="description">' . esc_html( $help ) . '</p>';
@@ -1036,7 +1027,7 @@ final class Admin {
 		$constant = Voice::PROVIDER_OPENAI === $provider ? Voice::OPENAI_KEY_CONSTANT : Voice::GEMINI_KEY_CONSTANT;
 		$label    = Voice::PROVIDER_OPENAI === $provider ? __( 'OpenAI API key', 'doorman-ai' ) : __( 'Gemini API key', 'doorman-ai' );
 		$console  = Voice::PROVIDER_OPENAI === $provider ? ProviderCatalog::OPENAI_CONSOLE : ProviderCatalog::GEMINI_CONSOLE;
-		echo '<tr' . $this->voiceAttr( $provider ) . '><th scope="row"><label for="fd-' . esc_attr( $provider ) . '-key">' . esc_html( $label ) . '</label></th><td>';
+		echo '<tr' . ' data-voice-for="' . esc_attr( $provider ) . '"' . '><th scope="row"><label for="fd-' . esc_attr( $provider ) . '-key">' . esc_html( $label ) . '</label></th><td>';
 		if ( defined( $constant ) ) {
 			/* translators: %s: constant name */
 			echo '<p>' . esc_html( sprintf( __( 'Set in wp-config.php with %s.', 'doorman-ai' ), $constant ) ) . '</p>';
@@ -1059,8 +1050,7 @@ final class Admin {
 		$p    = $this->plugin;
 		$name = Plugin::OPTION;
 		$key  = (string) $p->setting( 'deepgram_api_key' );
-		$attr = $this->voiceAttr( 'deepgram' );
-		echo '<tr' . $attr . '><th scope="row"><label for="fd-deepgram-key">' . esc_html__( 'Deepgram API key', 'doorman-ai' ) . '</label></th><td>';
+		echo '<tr data-voice-for="deepgram"><th scope="row"><label for="fd-deepgram-key">' . esc_html__( 'Deepgram API key', 'doorman-ai' ) . '</label></th><td>';
 		if ( null !== Voice::constantName() ) {
 			/* translators: %s: constant name */
 			echo '<p>' . esc_html( sprintf( __( 'Set in wp-config.php with %s.', 'doorman-ai' ), Voice::KEY_CONSTANT ) ) . '</p>';
@@ -1112,9 +1102,6 @@ final class Admin {
 	}
 
 	/** Marks a settings row so the voice-provider script can show it. No-JS leaves every row visible. */
-	private function voiceAttr( string $provider ): string {
-		return ' data-voice-for="' . esc_attr( $provider ) . '"';
-	}
 
 	private function text( string $key, string $label, string $help = '', string $provider = '' ): void {
 		printf(
@@ -1124,7 +1111,7 @@ final class Admin {
 			esc_attr( Plugin::OPTION ),
 			esc_attr( (string) $this->plugin->setting( $key ) ),
 			$help ? '<p class="description">' . esc_html( $help ) . '</p>' : '',
-			'' !== $provider ? $this->voiceAttr( $provider ) : ''
+			'' !== $provider ? ' data-voice-for="' . esc_attr( $provider ) . '"' : ''
 		);
 	}
 
@@ -1192,7 +1179,7 @@ final class Admin {
 	 */
 	private function select( string $key, string $label, array $choices, string $help = '', string $provider = '' ): void {
 		$current = (string) $this->plugin->setting( $key );
-		echo '<tr' . ( '' !== $provider ? $this->voiceAttr( $provider ) : '' ) . '><th scope="row"><label for="fd-' . esc_attr( $key ) . '">' . esc_html( $label ) . '</label></th><td>';
+		echo '<tr' . ( '' !== $provider ? ' data-voice-for="' . esc_attr( $provider ) . '"' : '' ) . '><th scope="row"><label for="fd-' . esc_attr( $key ) . '">' . esc_html( $label ) . '</label></th><td>';
 		echo '<select id="fd-' . esc_attr( $key ) . '" name="' . esc_attr( Plugin::OPTION . '[' . $key . ']' ) . '">';
 		foreach ( $choices as $value => $text ) {
 			$value = (string) $value;
