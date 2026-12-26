@@ -25,7 +25,7 @@ final class Admin {
 	public const PAGE = 'doorman-ai';
 
 	/** @var array<int,string> */
-	public const TAB_IDS = array( 'assistant', 'chat', 'requests', 'alerts', 'shopper' );
+	public const TAB_IDS = array( 'assistant', 'chat', 'requests', 'integrations', 'alerts', 'shopper' );
 
 	public function __construct( private Plugin $plugin ) {}
 
@@ -283,6 +283,7 @@ final class Admin {
 			'assistant' => __( 'Assistant & Widget', 'doorman-ai' ),
 			'chat'      => __( 'Chat & Voice', 'doorman-ai' ),
 			'requests'  => __( 'Requests & Agents', 'doorman-ai' ),
+			'integrations' => __( 'Integrations', 'doorman-ai' ),
 			'alerts'    => __( 'Alerts & Limits', 'doorman-ai' ),
 			'shopper'   => __( 'Mystery shopper', 'doorman-ai' ),
 			default     => $id,
@@ -575,6 +576,9 @@ final class Admin {
 		$this->textarea( 'no_person', __( 'When an agent asks for a person', 'doorman-ai' ), __( 'Optional. No live handoff yet, so the assistant says this instead. Add how to reach you and when.', 'doorman-ai' ), 2 );
 		$this->textarea( 'blocked_agents', __( 'Blocked agents', 'doorman-ai' ), __( 'One host per line, such as agent.example. Requests from these personal agents are refused.', 'doorman-ai' ), 2 );
 		echo '</table>';
+		echo '</div>';
+		echo '<div class="doorman-ai-panel doorman-ai-panel-integrations" id="doorman-panel-integrations">';
+		Integrations::panel( $p );
 		$this->capabilities();
 		echo '</div>';
 
@@ -621,6 +625,7 @@ final class Admin {
 html[data-doorman-tab="assistant"] .doorman-ai-panel-assistant,
 html[data-doorman-tab="chat"] .doorman-ai-panel-chat,
 html[data-doorman-tab="requests"] .doorman-ai-panel-requests,
+html[data-doorman-tab="integrations"] .doorman-ai-panel-integrations,
 html[data-doorman-tab="alerts"] .doorman-ai-panel-alerts,
 html[data-doorman-tab="shopper"] .doorman-ai-panel-shopper{display:block}
 html[data-doorman-tab="shopper"] #doorman-ai-tabs ~ .submit{display:none}
@@ -639,6 +644,9 @@ html[data-doorman-tab="shopper"] #doorman-ai-tabs ~ .submit{display:none}
 .doorman-ai-settings .doorman-play{vertical-align:middle}
 .doorman-ai-settings .doorman-play-status{margin-left:4px;color:#50575e}
 .doorman-ai-settings .doorman-play-status.is-error{color:#b32d2e}
+.doorman-inventory{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));align-items:start;max-width:960px}
+.doorman-inventory caption{text-align:left;margin-bottom:6px}
+.doorman-inventory td{text-align:right}
 .doorman-ai-settings .nav-tab-wrapper{margin-top:1.2em}
 .doorman-ai-settings details.doorman-advanced{margin:0 0 1em}
 .doorman-ai-settings details.doorman-advanced summary{cursor:pointer}
@@ -981,7 +989,7 @@ html[data-doorman-tab="shopper"] #doorman-ai-tabs ~ .submit{display:none}
 	} );
 	if ( voiceSelect ) { voiceSelect.addEventListener( 'change', cancelPreview ); }
 
-	var tabs = [ 'assistant', 'chat', 'requests', 'alerts', 'shopper' ];
+	var tabs = [ 'assistant', 'chat', 'requests', 'integrations', 'alerts', 'shopper' ];
 	var tabInput = document.getElementById( 'doorman-ai-tab-input' );
 	function showTab( id, updateUrl ) {
 		if ( tabs.indexOf( id ) === -1 ) { id = 'assistant'; }
