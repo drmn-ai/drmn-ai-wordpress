@@ -777,6 +777,9 @@ final class Admin {
 		$pretty = '' !== (string) get_option( 'permalink_structure' );
 		$rows[] = array( $pretty, __( 'Permalinks', 'doorman-ai' ), $pretty ? __( 'Pretty permalinks are on.', 'doorman-ai' ) : __( 'Choose any structure other than "Plain" in Settings → Permalinks.', 'doorman-ai' ) );
 
+		if ( $p->setting( 'agents_enabled' ) && ! function_exists( 'openssl_verify' ) ) {
+			$rows[] = array( false, 'OpenSSL', __( 'Personal agents sign their requests, and checking those signatures needs PHP\'s OpenSSL extension. Ask your host to turn it on.', 'doorman-ai' ) );
+		}
 		if ( $p->setting( 'agents_enabled' ) ) {
 			$url   = set_url_scheme( home_url( '/.well-known/poppy.json' ), 'https' );
 			$root  = 'https://' . $p->domain() . '/.well-known/poppy.json';

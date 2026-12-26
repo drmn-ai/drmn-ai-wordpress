@@ -266,4 +266,4 @@ Copyright (C) 2026 Arnaud Budkiewicz.
 
 The plugin is free software, licensed under [GPL-2.0-or-later](https://www.gnu.org/licenses/gpl-2.0.html). See [LICENSE](LICENSE).
 
-Bundled libraries keep their own licenses: phpseclib and paragonie/constant_time_encoding are MIT. Their license files are in `lib/`.
+The plugin bundles no third-party libraries. Signatures from personal agents (ES256 and PS384) are checked with PHP's OpenSSL extension.

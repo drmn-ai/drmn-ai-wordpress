@@ -36,6 +36,8 @@ Copyright (C) 2026 Arnaud Budkiewicz.
 3. The Status checklist at the top of the settings page shows whether the assistant answers. The chat button then appears on your site.
 4. Optional: turn on voice, choose a voice provider, and turn on the capabilities you want under Integrations.
 
+Personal agents sign their requests, and the plugin checks those signatures with PHP's OpenSSL extension, which almost every host has. The Status checklist says so if yours doesn't.
+
 == Frequently Asked Questions ==
 
 = Does Doorman.ai cost anything? =
@@ -122,6 +124,7 @@ Personal agents find the new endpoint through /.well-known/poppy.json on their n
 * Ready for the wordpress.org plugin directory. Sites that install it from wordpress.org get updates from there, through WordPress's own updater. The copy on GitHub Releases keeps its own update check.
 * The settings page loads its script and styles as files (admin.js and admin.css) instead of printing them in the page, and the sign-in pages for AI agents load signin.css.
 * Every form field and address parameter the plugin reads is unslashed and sanitized before use.
+* Personal agents' ES256 and PS384 signatures are checked with PHP's OpenSSL extension. The bundled phpseclib library is gone, and the zip is smaller.
 * The readme lists every outside service the plugin can contact, including the daily model list refresh, voice samples and Google Calendar booking, and has Installation and FAQ sections.
 
 = 0.3.17 =
