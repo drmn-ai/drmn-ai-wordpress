@@ -1,0 +1,169 @@
+<?php
+/** Browser-only Admin preview. There is no remote write route. */
+declare(strict_types=1);
+namespace DoormanAi\WordPress;
+
+defined( 'ABSPATH' ) || exit;
+
+use DoormanAi\Core\ChatBrain;
+use DoormanAi\Core\KnowledgeRules;
+
+final class ConnectedAdmin {
+	private const ACTION = 'doorman_admin_preview';
+	private const TEXT = array( 'assistant_name' => 100, 'greeting' => 4000, 'instructions' => 4000, 'business' => KnowledgeRules::MAX_FACTS );
+	private const FLAGS = array( 'chat_enabled', 'agents_enabled', 'voice_enabled', 'requests_enabled' );
+
+	public function __construct( private Plugin $plugin ) {}
+
+	public function register(): void {
+		add_action( 'wp_ajax_' . self::ACTION, array( $this, 'ajax' ) );
+		add_action( 'admin_enqueue_scripts', array( $this, 'assets' ) );
+	}
+
+	public function assets( string $page ): void {
+		if ( 'settings_page_doorman-ai' === $page && current_user_can( 'manage_options' ) ) {
+			wp_enqueue_script( 'doorman-connected', plugins_url( 'assets/connected-admin.js', DOORMAN_AI_FILE ), array( 'wp-i18n' ), DOORMAN_AI_VERSION, true );
+		}
+	}
+
+	public function panel(): void {
+		?>
+		<div class="card" style="max-width:854px" id="doorman-connected" data-nonce="<?php echo esc_attr( wp_create_nonce( self::ACTION ) ); ?>">
+			<h2><?php esc_html_e( 'Go further with Doorman Admin', 'doorman-ai' ); ?></h2>
+			<p><?php esc_html_e( 'Try new house rules in the Playground, update knowledge, check integrations and see usage. Optional preview. The rest of the plugin still works without a Doorman account.', 'doorman-ai' ); ?></p>
+			<p><?php esc_html_e( 'Opening Admin lets app.drmn.ai display this site’s public address, selected settings, instructions, business facts, integration status and usage totals in a new tab. Keep this settings page open. No API keys or visitor records are shared. Tests use your AI provider and may cost money. Only Save Changes here publishes edits.', 'doorman-ai' ); ?></p>
+			<button type="button" class="button button-primary" data-launch><?php esc_html_e( 'Open Doorman Admin', 'doorman-ai' ); ?></button>
+			<button type="button" class="button" data-end hidden><?php esc_html_e( 'End session', 'doorman-ai' ); ?></button>
+			<p role="status"></p>
+			<div data-review></div>
+		</div>
+		<?php
+	}
+
+	/** Only these non-secret settings cross the tab boundary. */
+	private function settings(): array {
+		$data = array();
+		foreach ( self::TEXT as $key => $limit ) {
+			$data[ $key ] = (string) $this->plugin->setting( $key );
+		}
+		foreach ( self::FLAGS as $key ) {
+			$data[ $key ] = (bool) $this->plugin->setting( $key );
+		}
+		return $data;
+	}
+
+	/** Validate a patch without running the options.php sanitizer or touching any saved settings. */
+	public static function patch( array $input ): ?array {
+		$out = array();
+		foreach ( $input as $key => $value ) {
+			if ( in_array( $key, self::FLAGS, true ) && is_bool( $value ) ) {
+				$out[ $key ] = $value;
+			} elseif ( isset( self::TEXT[ $key ] ) && is_string( $value ) && mb_strlen( $value ) <= self::TEXT[ $key ] ) {
+				$out[ $key ] = in_array( $key, array( 'greeting', 'assistant_name' ), true ) ? sanitize_text_field( $value ) : sanitize_textarea_field( $value );
+			} else {
+				return null;
+			}
+		}
+		return $out;
+	}
+
+	public function ajax(): void {
+		if ( 'POST' !== ( $_SERVER['REQUEST_METHOD'] ?? '' ) || ! current_user_can( 'manage_options' ) || ! check_ajax_referer( self::ACTION, 'nonce', false ) ) {
+			wp_send_json_error( 'denied', 403 );
+		}
+		$json = $_POST['request'] ?? null;
+		$input = is_string( $json ) && strlen( $json ) <= 131072 ? json_decode( wp_unslash( $json ), true, 6 ) : null;
+		if ( ! is_array( $input ) ) {
+			wp_send_json_error( 'invalid', 400 );
+		}
+		try {
+			$result = $this->dispatch( $input );
+		} catch ( \Throwable $e ) {
+			$result = 'provider';
+		}
+		if ( is_string( $result ) ) {
+			wp_send_json_error( $result, 400 );
+		}
+		wp_send_json_success( $result );
+	}
+
+	public function dispatch( array $input ): array|string {
+		$site = $this->plugin;
+		$settings = $this->settings();
+		$op = $input['op'] ?? '';
+		$ready = '' !== trim( (string) $site->setting( 'api_key' ) );
+		if ( 'read' === $op ) {
+			return array(
+				'website' => home_url( '/' ),
+				'settings' => $settings,
+				'ready' => $ready,
+				'model' => (string) $site->setting( 'model' ),
+				'usage' => Usage::total( 30 ),
+				'integrations' => Integrations::groups( $site ),
+			);
+		}
+		$patch = is_array( $input['changes'] ?? null ) ? self::patch( $input['changes'] ) : null;
+		if ( null === $patch || ! is_array( $input['base'] ?? null ) || count( $input['base'] ) !== count( $settings ) ) {
+			return 'invalid';
+		}
+		foreach ( $settings as $key => $value ) {
+			if ( ( $input['base'][ $key ] ?? null ) !== $value ) {
+				return 'stale';
+			}
+		}
+		if ( 'review' === $op ) {
+			return array( 'fields' => $patch );
+		}
+		$channel = $input['channel'] ?? '';
+		$text = $input['message'] ?? null;
+		if ( 'test' !== $op || ! in_array( $channel, array( 'web', 'agent' ), true ) || ! is_string( $text ) || '' === trim( $text ) || mb_strlen( $text ) > 1000 ) {
+			return 'invalid';
+		}
+		$draft = array_replace( $settings, $patch );
+		if ( ! $draft[ 'agent' === $channel ? 'agents_enabled' : 'chat_enabled' ] ) {
+			return 'disabled';
+		}
+		if ( ! $ready ) {
+			return 'key';
+		}
+		$user = get_current_user_id();
+		$owner = ShopperGuard::lock( $user );
+		if ( null === $owner ) {
+			return 'busy';
+		}
+		try {
+			if ( ! ShopperGuard::reserveStep() ) {
+				return 'limit';
+			}
+			return array( 'answer' => $this->preview( $draft, $channel, $text ) );
+		} finally {
+			ShopperGuard::unlock( $user, $owner );
+		}
+	}
+
+	private function preview( array $draft, string $channel, string $text ): string {
+		$site = $this->plugin;
+		$knowledge = new WpKnowledge(
+			array(
+				'business' => $draft['business'],
+				'pages_scope' => $site->setting( 'pages_scope' ),
+				'skip_pages' => $site->setting( 'skip_pages' ),
+			),
+			true
+		);
+		// Never inject account details, action handlers or capability tools into tests.
+		$config = array(
+			'site_name' => $site->siteName(),
+			'assistant_name' => $draft['assistant_name'],
+			'instructions' => $draft['instructions'],
+			'requests' => $draft['requests_enabled'],
+			'requests_ask' => $site->setting( 'requests_ask' ),
+		);
+		foreach ( array( 'base_url', 'api_key', 'model', 'max_reply_tokens' ) as $key ) {
+			$config[ $key ] = $site->setting( $key );
+		}
+		$brain = new ChatBrain( $site->http(), $knowledge, $config );
+		$message = ( 'agent' === $channel ? "[The user's personal agent] " : '' ) . $text;
+		return $brain->reply( array( array( 'role' => 'user', 'content' => $message ) ), array( 'channel' => $channel, 'agent' => 'Test assistant', 'human' => false ) );
+	}
+}

@@ -23,12 +23,15 @@ Doorman.ai gives your site a concierge desk that is open to people and to their 
 
 Install, activate, paste an API key. The plugin is free. No mandatory Doorman fees. Your host and AI provider may charge. Voice is optional.
 
-* Mystery shopper is optional. Connect a free drmn.ai account with GitHub under Settings → Doorman.ai → Mystery shopper. Match the code and return within ten minutes. Pick a profile and run a two-question visit with your saved model. Save or clear the report. All other plugin features work without a drmn.ai account.
+* Mystery shopper is optional. Connect a free drmn.ai account with GitHub under Settings → Doorman.ai → Mystery shopper. Match the code and return within ten minutes. Pick a profile and run a two-question visit with your saved model. Save or clear the report. Other local plugin features work without an account.
+* Optional Doorman Admin preview. Open it from Settings → Doorman.ai for guided setup, usage, integrations and a text Playground. Only saving the form in WordPress publishes a draft.
 * Follow up in Settings → Doorman.ai → Open inbox. Choose Manage visitor data to export JSON or confirm deletion in Data & privacy. WordPress keeps the latest 50 visitor forms and attempts email delivery. Leads have a separate CSV export. Local deletion does not affect email, other services or backups.
 
 Copyright (C) 2026 Arnaud Budkiewicz.
 
 == External services ==
+
+Optional Doorman Admin opens https://app.drmn.ai/connect only when requested. Your selected sign-in provider authenticates you. Admin handles an account identifier and normal network metadata. The two tabs share settings, business facts, model name, integration status, usage totals and test answers in memory for up to 30 minutes. API keys and visitor records stay out of this connection. WordPress sends draft tests and site context to your chosen AI provider. Charges may apply. See https://drmn.ai/docs/data.
 
 Optional Mystery shopper uses https://app.drmn.ai/wordpress to connect with GitHub and fetch profiles. Only after you opt in, the plugin sends a random credential for connection checks, profile requests and disconnect. The service stores a numeric GitHub ID, connection fingerprint, creation time and confirmation status. Network requests can reveal IP addresses. Disconnect before uninstalling or remove the account at the link above. The profile service receives no AI key, site settings, visitor messages, goals, test transcript or report. Your AI provider processes the five test steps and may bill you. The current visit is available locally for up to 15 minutes per administrator. See https://drmn.ai/docs/data for data handling and https://drmn.ai/pricing for costs.
 
