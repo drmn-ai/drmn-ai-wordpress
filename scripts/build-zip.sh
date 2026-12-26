@@ -3,7 +3,17 @@
 # The plugin header, the DOORMAN_AI_VERSION constant, and readme.txt's Stable tag must match.
 # Pass the tag version (without the leading v) to require that match as well:
 #   scripts/build-zip.sh 0.3.4
+# Add --wporg to build doorman-ai-wordpress-org.zip, the copy for the wordpress.org directory.
+# It leaves out the GitHub updater, the Update URI header and the readme paragraph about it,
+# because wordpress.org delivers that copy's updates:
+#   scripts/build-zip.sh --wporg 0.3.4
 set -euo pipefail
+
+wporg=0
+if [[ "${1:-}" == "--wporg" ]]; then
+	wporg=1
+	shift
+fi
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$root"
@@ -23,14 +33,35 @@ if [[ $# -ge 1 && "$1" != "$header" ]]; then
 fi
 
 out="$root/doorman-ai.zip"
+if [[ "$wporg" == 1 ]]; then
+	out="$root/doorman-ai-wordpress-org.zip"
+fi
 rm -f "$out"
 
 # Runtime plugin, license, and readmes. Tests, docs, and the release tooling stay in the repository.
-python3 - "$root" "$out" "$header" << 'PY'
-import sys, zipfile
+python3 - "$root" "$out" "$header" "$wporg" << 'PY'
+import re, sys, zipfile
 from pathlib import Path
 
-root, out, version = Path(sys.argv[1]), Path(sys.argv[2]), sys.argv[3]
+root, out, version, wporg = Path(sys.argv[1]), Path(sys.argv[2]), sys.argv[3], sys.argv[4] == "1"
+
+# Files the wordpress.org copy leaves out or changes. wordpress.org serves that copy's updates itself.
+wporg_skip = {"src/WordPress/GithubUpdater.php"}
+
+def wporg_text(rel: str, text: str) -> str:
+    if rel == "doorman-ai.php":
+        text, n = re.subn(r"^ \* Update URI:.*\n", "", text, flags=re.M)
+        if n != 1:
+            sys.exit("Update URI header not found in doorman-ai.php")
+    elif rel == "src/WordPress/Plugin.php":
+        text, n = re.subn(r"^[ \t]*// github-release:start.*?// github-release:end[^\n]*\n", "", text, flags=re.M | re.S)
+        if n != 1:
+            sys.exit("github-release markers not found in src/WordPress/Plugin.php")
+    elif rel == "readme.txt":
+        text, n = re.subn(r"^To look for a new version of this plugin, .*\n\n", "", text, flags=re.M)
+        if n != 1:
+            sys.exit("GitHub update paragraph not found in readme.txt")
+    return text
 skip_dirs = {".git", ".github", "tests", "docs", "scripts", "node_modules", ".cursor", "vendor", ".phpunit.cache"}
 skip_names = {".gitignore", ".gitattributes", ".DS_Store", "composer.json", "composer.lock", "phpunit.xml.dist"}
 
@@ -49,7 +80,12 @@ with zipfile.ZipFile(out, "w", compression=zipfile.ZIP_DEFLATED) as zf:
             continue
         rel = path.relative_to(root).as_posix()
         arc = f"doorman-ai/{rel}"
-        zf.write(path, arc)
+        if wporg and rel in wporg_skip:
+            continue
+        if wporg and rel in ("doorman-ai.php", "src/WordPress/Plugin.php", "readme.txt"):
+            zf.writestr(arc, wporg_text(rel, path.read_text(encoding="utf-8")))
+        else:
+            zf.write(path, arc)
         count += 1
     names = zf.namelist()
 
@@ -74,5 +110,14 @@ if f"* Version:           {version}" not in header:
     sys.exit("plugin header version missing from zipped doorman-ai.php")
 if f"Stable tag: {version}" not in stable:
     sys.exit("Stable tag missing from zipped readme.txt")
-print(f"doorman-ai.zip {version}: {count} files, single top-level doorman-ai/")
+if wporg:
+    z = zipfile.ZipFile(out)
+    for name in z.namelist():
+        if not name.endswith((".php", ".txt", ".js")):
+            continue
+        body = z.read(name).decode("utf-8", "replace")
+        for needle in ("GithubUpdater", "Update URI:", "api.github.com"):
+            if needle in body:
+                sys.exit(f"{needle} left in {name} of the wordpress.org build")
+print(f"{out.name} {version}: {count} files, single top-level doorman-ai/")
 PY
