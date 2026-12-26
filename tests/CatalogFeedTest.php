@@ -199,9 +199,20 @@ check( 30 === count( ProviderCatalog::geminiVoices() ), 'all 30 Gemini prebuilt 
 $x = VoicePreview::request( 'xai', 'eve', 'xk', 'Hello' );
 $xb = json_decode( $x['body'], true );
 check( 'https://api.x.ai/v1/tts' === $x['url'] && 'eve' === $xb['voice_id'] && 'mp3' === $xb['output_format']['codec'] && 'Bearer xk' === $x['headers']['Authorization'], 'an xAI sample uses its TTS endpoint' );
-$o  = VoicePreview::request( 'openai', 'marin', 'ok', 'Hello' );
-$ob = json_decode( $o['body'], true );
-check( 'https://api.openai.com/v1/audio/speech' === $o['url'] && 'marin' === $ob['voice'] && VoicePreview::OPENAI_TTS_FALLBACK === $ob['model'], 'an OpenAI sample uses the speech endpoint' );
+check( ! in_array( 'openai', VoicePreview::PROVIDERS, true ), 'OpenAI is not offered by the HTTP voice sample path' );
+try {
+	VoicePreview::request( 'openai', 'marin', 'ok', 'Hello' );
+	check( false, 'The retired OpenAI TTS request must not be constructed' );
+} catch ( InvalidArgumentException $e ) {
+	check( true, 'The retired OpenAI TTS request cannot be constructed' );
+}
+$grant = VoicePreview::openaiSampleGrant( 'sk-standard-private', 'marin' );
+check( 'https://api.openai.com/v1/realtime/client_secrets' === $grant['url'] && 'Bearer sk-standard-private' === $grant['headers']['Authorization'], 'OpenAI sample requests a short-lived credential by authenticated HTTP' );
+$sample_session = (array) $grant['body']['session'];
+check( 30 === $grant['body']['expires_after']['seconds'] && 'gpt-realtime-2.1-mini' === $sample_session['model'] && 'marin' === $sample_session['audio']['output']['voice'], 'OpenAI sample grants use the fixed model, chosen voice and 30-second expiry' );
+check( null === $sample_session['audio']['input']['turn_detection'] && empty( $sample_session['tools'] ) && 'none' === $sample_session['tool_choice'] && ! str_contains( (string) json_encode( $grant['body'] ), 'sk-standard-private' ), 'OpenAI sample grants contain no reusable key, automatic microphone turns or tools' );
+check( 'ek_d34db33f0123' === VoicePreview::openaiSampleToken( '{"value":"ek_d34db33f0123"}', 'sk-standard-private' ), 'only a Realtime client key reaches the browser' );
+check( '' === VoicePreview::openaiSampleToken( '{"value":"sk-standard-private"}', 'sk-standard-private' ) && '' === VoicePreview::openaiSampleToken( '{"value":"ek_d34db33f0123"}', 'ek_d34db33f0123' ) && '' === VoicePreview::openaiSampleToken( '{"error":"fake"}', 'sk-standard-private' ), 'OpenAI sample cannot leak the configured key or provider error' );
 $g  = VoicePreview::request( 'gemini', 'Kore', 'gk', 'Hello' );
 $gb = json_decode( $g['body'], true );
 check( str_ends_with( $g['url'], '/models/' . VoicePreview::GEMINI_TTS_FALLBACK . ':generateContent' ) && 'Kore' === $gb['generationConfig']['speechConfig']['voiceConfig']['prebuiltVoiceConfig']['voiceName'] && 'gk' === $g['headers']['x-goog-api-key'], 'a Gemini sample asks for audio in that voice' );
@@ -212,7 +223,7 @@ check( 'https://api.deepgram.com/v1/speak?model=aura-2-thalia-en' === VoicePrevi
 check( VoicePreview::validVoice( 'flux-jordan-en' ) && VoicePreview::validVoice( 'Kore' ) && ! VoicePreview::validVoice( 'a b' ) && ! VoicePreview::validVoice( '../x' ) && ! VoicePreview::validVoice( '' ), 'only voice ids are sent' );
 
 $mp3 = VoicePreview::audio( 'deepgram', 200, 'audio/mpeg', 'ID3data' );
-check( $mp3['ok'] && 'audio/mpeg' === $mp3['type'] && 'ID3data' === $mp3['data'], 'Deepgram and OpenAI audio is passed through' );
+check( $mp3['ok'] && 'audio/mpeg' === $mp3['type'] && 'ID3data' === $mp3['data'], 'Deepgram audio is passed through' );
 $xraw = VoicePreview::audio( 'xai', 200, 'audio/mpeg', 'ID3raw' );
 check( $xraw['ok'] && 'audio/mpeg' === $xraw['type'] && 'ID3raw' === $xraw['data'], 'xAI\'s plain audio answer plays as it is' );
 $xa = VoicePreview::audio( 'xai', 200, 'application/json', (string) json_encode( array( 'audio' => base64_encode( 'MP3' ), 'content_type' => 'audio/mpeg' ) ) );
@@ -223,7 +234,7 @@ check( $ga['ok'] && 'audio/wav' === $ga['type'] && str_starts_with( $ga['data'],
 check( 24000 === unpack( 'V', substr( $ga['data'], 24, 4 ) )[1], 'the WAV header carries Gemini\'s sample rate' );
 $gw = VoicePreview::audio( 'gemini', 200, 'application/json', (string) json_encode( array( 'candidates' => array( array( 'content' => array( 'parts' => array( array( 'inlineData' => array( 'mimeType' => 'audio/wav', 'data' => base64_encode( 'RIFFxxxxWAVE' ) ) ) ) ) ) ) ) ) );
 check( $gw['ok'] && 'RIFFxxxxWAVE' === $gw['data'], 'a Gemini answer that is already WAV is kept as is' );
-$bad = VoicePreview::audio( 'openai', 401, 'application/json', '{"error":{"message":"Incorrect API key provided."}}' );
+$bad = VoicePreview::audio( 'deepgram', 401, 'application/json', '{"error":{"message":"Incorrect API key provided."}}' );
 check( ! $bad['ok'] && 'The provider answered 401. Incorrect API key provided.' === $bad['error'], 'the provider\'s own error is shown' );
 check( ! VoicePreview::audio( 'gemini', 200, 'application/json', '{}' )['ok'], 'an answer without audio is an error' );
 check( ! VoicePreview::audio( 'deepgram', 0, '', '' )['ok'], 'a provider that could not be reached is an error' );
