@@ -1117,7 +1117,7 @@ final class ProviderHealth {
 		$checked = $this->checked();
 		$still   = null !== $checked && ! $checked[0];
 		printf(
-			'<div class="notice notice-error%1$s" id="doorman-ai-alert" data-nonce="%2$s" data-since="%11$s"><p><strong>%3$s</strong> %4$s</p><p>%5$s</p><p>%6$s</p><p><a class="button button-primary" href="%7$s">%8$s</a> <a class="button" href="%9$s">%10$s</a></p></div>',
+			'<div class="notice notice-error%1$s" id="doorman-ai-alert" data-nonce="%2$s" data-since="%11$s" data-ajax="%12$s"><p><strong>%3$s</strong> %4$s</p><p>%5$s</p><p>%6$s</p><p><a class="button button-primary" href="%7$s">%8$s</a> <a class="button" href="%9$s">%10$s</a></p></div>',
 			$settings ? '' : ' is-dismissible',
 			esc_attr( wp_create_nonce( 'doorman_ai_dismiss_alert' ) ),
 			esc_html__( 'Doorman.ai: your website assistant isn\'t answering visitors.', 'doorman-ai' ),
@@ -1129,22 +1129,22 @@ final class ProviderHealth {
 			esc_html__( 'Check again', 'doorman-ai' ),
 			esc_url( admin_url( 'options-general.php?page=doorman-ai' ) ),
 			esc_html__( 'Open Doorman.ai settings', 'doorman-ai' ),
-			esc_attr( (string) $state['since'] )
+			esc_attr( (string) $state['since'] ),
+			esc_url( admin_url( 'admin-ajax.php' ) )
 		);
 		if ( ! $settings ) {
-			?>
-			<script>
-			( function () {
-				var box = document.getElementById( 'doorman-ai-alert' );
-				box && box.addEventListener( 'click', function ( e ) {
-					if ( e.target.classList.contains( 'notice-dismiss' ) ) {
-						var body = new URLSearchParams( { action: 'doorman_ai_dismiss_alert', _ajax_nonce: box.dataset.nonce, since: box.dataset.since } );
-						fetch( <?php echo wp_json_encode( admin_url( 'admin-ajax.php' ) ); ?>, { method: 'POST', credentials: 'same-origin', body: body } );
-					}
-				} );
-			} )();
-			</script>
-			<?php
+			// Remembers the dismissal for this person, so the notice stays hidden until the next outage.
+			wp_print_inline_script_tag(
+				'( function () {'
+				. 'var box = document.getElementById( "doorman-ai-alert" );'
+				. 'box && box.addEventListener( "click", function ( e ) {'
+				. 'if ( e.target.classList.contains( "notice-dismiss" ) ) {'
+				. 'var body = new URLSearchParams( { action: "doorman_ai_dismiss_alert", _ajax_nonce: box.dataset.nonce, since: box.dataset.since } );'
+				. 'fetch( box.dataset.ajax, { method: "POST", credentials: "same-origin", body: body } );'
+				. '}'
+				. '} );'
+				. '} )();'
+			);
 		}
 	}
 

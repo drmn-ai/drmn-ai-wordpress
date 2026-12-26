@@ -66,6 +66,7 @@ final class AuthServer {
 		$list    = array_values( array_unique( preg_split( '/ +/', trim( $scope ) ) ?: array() ) );
 		$unknown = array_diff( $list, array_keys( $this->scopes() ) );
 		if ( $unknown ) {
+			// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- a Personal Agent Protocol error, sent to the agent as JSON and never printed as HTML.
 			throw new PapError( 'invalid_scope', 400, 'This site does not offer the scope ' . implode( ', ', array_slice( $unknown, 0, 3 ) ) . '.' );
 		}
 		return $list;
@@ -180,6 +181,7 @@ final class AuthServer {
 		try {
 			$client = $this->agents->client( $client_id );
 		} catch ( PapError $e ) {
+			// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- a Personal Agent Protocol error, sent to the agent as JSON and never printed as HTML.
 			throw new PapError( 'invalid_client', 400, $e->getMessage() );
 		}
 		return array( 'client_id' => $client_id, 'host' => $host ) + $client;
@@ -344,6 +346,7 @@ final class AuthServer {
 	private function exchangeCode( array $client, array $params ): array {
 		foreach ( array( 'code', 'redirect_uri', 'code_verifier' ) as $field ) {
 			if ( ! is_string( $params[ $field ] ?? null ) || '' === $params[ $field ] ) {
+				// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- a Personal Agent Protocol error, sent to the agent as JSON and never printed as HTML.
 				throw PapError::invalidRequest( "{$field} is missing." );
 			}
 		}
@@ -402,6 +405,7 @@ final class AuthServer {
 			$interval = (int) $code['poll_interval'];
 			if ( $now - (int) $code['polled_at'] < $interval ) {
 				$this->db->run( 'UPDATE ' . $this->t( 'codes' ) . ' SET polled_at = ?, poll_interval = ? WHERE ckey = ?', array( $now, $interval + 5, $ckey ) );
+				// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- a Personal Agent Protocol error, sent to the agent as JSON and never printed as HTML.
 				throw new PapError( 'slow_down', 400, 'Poll every ' . ( $interval + 5 ) . ' seconds.' );
 			}
 			$this->db->run( 'UPDATE ' . $this->t( 'codes' ) . ' SET polled_at = ? WHERE ckey = ?', array( $now, $ckey ) );
@@ -467,6 +471,7 @@ final class AuthServer {
 	/** A token for anything but this site's own resource isn't offered (spec 4.5, RFC 8707). */
 	private function checkResource( array $params ): void {
 		if ( array_key_exists( 'resource', $params ) && $params['resource'] !== $this->issuer ) {
+			// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- a Personal Agent Protocol error, sent to the agent as JSON and never printed as HTML.
 			throw new PapError( 'invalid_target', 400, 'The only resource offered is ' . $this->issuer . '.' );
 		}
 	}
@@ -500,6 +505,7 @@ final class AuthServer {
 			throw $fail( 'iss and sub must both be the client_id.' );
 		}
 		if ( ! is_string( $p['aud'] ?? null ) || $p['aud'] !== $this->issuer ) {
+			// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- a Personal Agent Protocol error, sent to the agent as JSON and never printed as HTML.
 			throw $fail( 'aud must be the issuer, ' . $this->issuer . ', as a single string.' );
 		}
 		$now = time();
@@ -520,6 +526,7 @@ final class AuthServer {
 		try {
 			$agent = $this->agents->keyFor( $client_id, $h['kid'] );
 		} catch ( PapError $e ) {
+			// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- a Personal Agent Protocol error, sent to the agent as JSON and never printed as HTML.
 			throw $fail( $e->getMessage() );
 		}
 		if ( ! Jose::verify( $h['alg'], $agent['key'], $jwt['signed'], $jwt['signature'] ) ) {

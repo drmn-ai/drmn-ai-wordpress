@@ -115,6 +115,7 @@ final class ChatBrain implements Brain {
 				$response = $this->http->postJson( $url, $headers, $body );
 			}
 			if ( null === $response || 200 !== $response['status'] ) {
+				// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- kept as text; the settings page and admin notice escape it with esc_html() when they show it.
 				throw new ProviderError( $response['status'] ?? null, (string) ( $response['body'] ?? '' ), (string) parse_url( $url, PHP_URL_HOST ) );
 			}
 			$answer = json_decode( $response['body'], true );
@@ -164,6 +165,7 @@ final class ChatBrain implements Brain {
 			}
 			if ( '' === $text && 'length' !== ( $choice['finish_reason'] ?? '' ) ) {
 				// No text and not because of the length cap: the provider answered with nothing.
+				// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- kept as text; the settings page and admin notice escape it with esc_html() when they show it.
 				throw new ProviderError( 200, (string) $response['body'], (string) parse_url( $url, PHP_URL_HOST ) );
 			}
 			if ( '' !== $text && 'length' === ( $choice['finish_reason'] ?? '' ) ) {

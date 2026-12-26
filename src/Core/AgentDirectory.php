@@ -108,6 +108,7 @@ final class AgentDirectory {
 			$cached = $this->cache->get( $cache_key );
 			if ( is_array( $cached ) ) {
 				if ( isset( $cached['failed'] ) ) {
+					// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- a Personal Agent Protocol error, sent to the agent as JSON and never printed as HTML.
 					throw PapError::invalidSession( (string) $cached['failed'] );
 				}
 				return $cached;

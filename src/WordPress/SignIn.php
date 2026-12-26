@@ -94,9 +94,11 @@ final class SignIn {
 		}
 		$params = array();
 		foreach ( array( 'response_type', 'client_id', 'redirect_uri', 'scope', 'state', 'code_challenge', 'code_challenge_method', 'resource', 'request_uri' ) as $name ) {
-			$value = $_GET[ $name ] ?? null;
-			if ( is_string( $value ) ) {
-				$params[ $name ] = wp_unslash( $value );
+			if ( isset( $_GET[ $name ] ) && is_string( $_GET[ $name ] ) ) {
+				// OAuth compares redirect_uri, state and the PKCE challenge byte for byte, so these are
+				// kept exactly as sent. AuthServer checks every one before it acts on it.
+				// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+				$params[ $name ] = wp_unslash( $_GET[ $name ] );
 			}
 		}
 		// phpcs:enable
@@ -199,7 +201,7 @@ final class SignIn {
 
 	private function device(): void {
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- only prefills the form.
-		$code = isset( $_GET['user_code'] ) ? strtoupper( preg_replace( '/[^A-Za-z-]/', '', (string) wp_unslash( $_GET['user_code'] ) ) ) : '';
+		$code = isset( $_GET['user_code'] ) ? strtoupper( preg_replace( '/[^A-Za-z-]/', '', sanitize_text_field( wp_unslash( $_GET['user_code'] ) ) ) ) : '';
 		$code = substr( $code, 0, 12 );
 		$this->requireLogin( self::url( self::DEVICE ) . ( '' !== $code ? '?user_code=' . rawurlencode( $code ) : '' ) );
 		$this->deviceForm( $code, '' );
@@ -226,7 +228,8 @@ final class SignIn {
 		$step = isset( $_POST['step'] ) ? sanitize_key( wp_unslash( $_POST['step'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- verified below.
 		if ( 'code' === $step ) {
 			$this->checkNonce( 'device_code' );
-			$code = isset( $_POST['user_code'] ) ? substr( strtoupper( preg_replace( '/[^A-Za-z-]/', '', (string) wp_unslash( $_POST['user_code'] ) ) ), 0, 12 ) : '';
+			// phpcs:ignore WordPress.Security.NonceVerification.Missing -- checkNonce() above.
+			$code = isset( $_POST['user_code'] ) ? substr( strtoupper( preg_replace( '/[^A-Za-z-]/', '', sanitize_text_field( wp_unslash( $_POST['user_code'] ) ) ) ), 0, 12 ) : '';
 			// Codes are short, so wrong guesses are limited per account and per address.
 			$limits = $this->plugin->limits();
 			if ( $limits->used( 'device_miss_' . $user->ID ) >= 10 || $limits->used( 'device_miss_' . Limits::visitor() ) >= 20 ) {
@@ -320,7 +323,7 @@ final class SignIn {
 		if ( 'allow' !== ( isset( $_POST['decision'] ) ? sanitize_key( wp_unslash( $_POST['decision'] ) ) : '' ) ) {
 			return array();
 		}
-		$ticked = isset( $_POST['scopes'] ) ? array_map( 'strval', (array) wp_unslash( $_POST['scopes'] ) ) : array();
+		$ticked = isset( $_POST['scopes'] ) ? array_map( 'strval', (array) map_deep( wp_unslash( $_POST['scopes'] ), 'sanitize_text_field' ) ) : array();
 		// phpcs:enable
 		return array_values( array_intersect( $requested, $ticked, array_keys( $this->plugin->authServer()->scopes() ) ) );
 	}
@@ -391,7 +394,7 @@ final class SignIn {
 	private function disconnect(): void {
 		$this->requireLogin( self::url( self::CONNECTIONS ) );
 		$this->checkNonce( 'disconnect' );
-		$id = isset( $_POST['grant'] ) ? sanitize_key( wp_unslash( $_POST['grant'] ) ) : '';
+		$id = isset( $_POST['grant'] ) ? sanitize_key( wp_unslash( $_POST['grant'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- checkNonce() above.
 		$ok = '' !== $id && $this->plugin->authServer()->revokeGrant( $id, (int) get_current_user_id() );
 		$this->connections( $ok ? __( 'Disconnected. That AI agent can no longer see your account.', 'doorman-ai' ) : '' );
 	}
@@ -478,19 +481,13 @@ final class SignIn {
 		header( 'Content-Type: text/html; charset=utf-8' );
 		$site = $this->plugin->siteName() ?: $this->plugin->domain();
 		$icon = get_site_icon_url( 64 );
-		$css  = 'body{margin:0;background:#f3f4f6;color:#111827;font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}'
-			. 'main{max-width:30rem;margin:3rem auto;padding:2rem;background:#fff;border-radius:12px;box-shadow:0 1px 3px rgba(0,0,0,.1)}'
-			. '.site{display:flex;align-items:center;gap:.5rem;color:#4b5563;font-size:.9rem;margin-bottom:1rem}.site img{width:24px;height:24px;border-radius:4px}'
-			. 'h1{font-size:1.4rem;margin:0 0 1rem}.host{color:#4b5563;font-size:.9rem}.agent{font-size:1.1rem}'
-			. 'ul.scopes{list-style:none;padding:0}ul.scopes li{margin:.5rem 0}.note,.who,.small{color:#4b5563;font-size:.9rem}'
-			. '.warn{background:#fef3c7;padding:.75rem;border-radius:8px;font-size:.9rem}.error{background:#fee2e2;padding:.75rem;border-radius:8px}'
-			. '.notice{background:#d1fae5;padding:.75rem;border-radius:8px}.grant{border-top:1px solid #e5e7eb;padding-top:.75rem;margin-top:.75rem}'
-			. 'label{display:block}input.code{font-size:1.4rem;letter-spacing:.15em;text-transform:uppercase;padding:.5rem;width:100%;box-sizing:border-box;margin:.5rem 0}'
-			. 'button{font:inherit;padding:.6rem 1.2rem;border-radius:8px;border:1px solid #d1d5db;background:#fff;cursor:pointer}'
-			. 'button.primary{background:' . ( sanitize_hex_color( (string) $this->plugin->setting( 'color' ) ) ?: '#1f2937' ) . ';color:#fff;border-color:transparent}'
-			. '@media (max-width:34rem){main{margin:0;border-radius:0;min-height:100vh}}';
+		$color = sanitize_hex_color( (string) $this->plugin->setting( 'color' ) ) ?: '#1f2937';
+		wp_register_style( 'doorman-ai-signin', plugins_url( 'assets/signin.css', DOORMAN_AI_FILE ), array(), DOORMAN_AI_VERSION );
+		wp_add_inline_style( 'doorman-ai-signin', 'button.primary{background:' . $color . ';color:#fff;border-color:transparent}' );
 		echo '<!doctype html><html lang="' . esc_attr( get_bloginfo( 'language' ) ) . '"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">'
-			. '<title>' . esc_html( $title . ' · ' . $site ) . '</title><style>' . $css . '</style></head><body><main>'
+			. '<title>' . esc_html( $title . ' · ' . $site ) . '</title>';
+		wp_print_styles( 'doorman-ai-signin' );
+		echo '</head><body><main>'
 			. '<div class="site">' . ( $icon ? '<img src="' . esc_url( $icon ) . '" alt="">' : '' ) . esc_html( $site ) . '</div>'
 			. '<h1>' . esc_html( $title ) . '</h1>' . $body // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built from escaped parts.
 			. '</main></body></html>';
