@@ -51,7 +51,7 @@ Only with the customer's approval. The customer signs in on your site, sees the 
 1. Check your setup and open the optional Admin preview from WordPress.
 2. Choose the provider and model for text chat.
 3. Check available integrations and see what needs setup.
-4. Explore the optional Mystery shopper profile library.
+4. See how to connect Mystery shopper and where your data goes.
 
 == External services ==
 

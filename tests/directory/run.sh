@@ -74,10 +74,15 @@ cp "$src/tests/directory/fixture.php" "$site/wp-content/mu-plugins/"
 wp option update doorman_ai_settings '{"business":"Open Monday to Friday from 9 am to 6 pm. We offer gift wrapping and store pickup.","assistant_name":"Cam","greeting":"Welcome to Cedar & Finch! How can I help?","agents_enabled":1,"chat_enabled":1,"api_key":"fixture"}' --format=json
 wp option update woocommerce_onboarding_profile '{"completed":true}' --format=json
 wp eval 'update_user_meta(1, "show_welcome_panel", 0); update_user_meta(1, "dismissed_wp_pointers", "wp496_privacy,theme_auto_updates,plugin_auto_updates");'
+wp eval 'delete_option( "doorman_ai_table_repairs" );'
 wp transient delete --all
 wp rewrite flush
 bash "$src/tests/directory/server.sh" "$site"
 export NODE_EXTRA_CA_CERTS="$base/cert.pem"
+for attempt in {1..20}; do
+  if nc -z 127.0.0.1 8181; then break; fi
+  sleep 0.2
+done
 curl -fsS --retry 3 --retry-all-errors --cacert cert.pem "$url/.well-known/poppy.json" >/dev/null
 npm install --no-save --ignore-scripts --no-audit --no-fund playwright-core@1.56.1
 cp "$src/tests/directory/screenshots.mjs" "$src/docs/wordpress-org/assets/icon.svg" .

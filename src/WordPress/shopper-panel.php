@@ -18,7 +18,7 @@ $doorman_ai_profiles = array(
 		<h2><?php esc_html_e( 'Mystery shopper', 'doorman-ai' ); ?></h2>
 		<p><?php esc_html_e( 'Watch a test visitor ask two questions. Get a report on the answers, what the visitor still needs and what to improve.', 'doorman-ai' ); ?></p>
 		<div id="dai-off" <?php echo $connected ? 'hidden' : ''; ?>>
-			<p><?php esc_html_e( 'Connect with GitHub to get the visitor profiles from drmn.ai. Your site runs the visit through its own AI provider. No subscription is required. All other plugin features work without a drmn.ai account.', 'doorman-ai' ); ?></p>
+			<p><?php esc_html_e( 'Connect with GitHub to get the visitor profiles from drmn.ai. Your site runs the visit through its own AI provider. Your provider may charge for each visit. Chat, voice and local settings work without a drmn.ai account.', 'doorman-ai' ); ?></p>
 			<button type="button" class="button button-primary" id="dai-connect"><?php esc_html_e( 'Connect a free drmn.ai account', 'doorman-ai' ); ?></button>
 			<div hidden id="dai-pair">
 				<p><?php esc_html_e( 'Match this code in the new tab, approve the connection and come back here within ten minutes.', 'doorman-ai' ); ?> <code></code></p>
@@ -65,7 +65,7 @@ $doorman_ai_profiles = array(
 		<h3><?php esc_html_e( 'Where does the data go?', 'doorman-ai' ); ?></h3>
 		<p><strong><?php esc_html_e( 'Your WordPress site', 'doorman-ai' ); ?></strong> — <?php esc_html_e( 'Stores the connection credential and temporarily caches your test and report. Visitor chat can be restored from the same browser tab for 30 minutes. Personal agent conversations are stored in the site database. Daily cleanup closes idle conversations after one day and removes closed ones after 90 days.', 'doorman-ai' ); ?></p>
 		<p><strong><?php esc_html_e( 'Your providers', 'doorman-ai' ); ?></strong> — <?php esc_html_e( 'Your AI provider receives prompts, relevant site content and the conversation. Voice uses your voice provider. Team requests are emailed and the latest 50 are kept in WordPress. Removing local data does not erase email, provider logs or backups.', 'doorman-ai' ); ?></p>
-		<p><strong>drmn.ai</strong> — <?php esc_html_e( 'Only the optional account connection and profile library need drmn.ai. We keep a GitHub user ID, connection fingerprint, creation time and confirmation status. Network requests expose routine connection data such as IP addresses. The plugin sends no visitor messages, AI keys, settings, shopper goals or reports to this service. Disconnect before uninstalling to revoke the link.', 'doorman-ai' ); ?></p>
+		<p><strong>drmn.ai</strong> — <?php esc_html_e( 'Mystery shopper uses drmn.ai to connect your account and fetch profiles. We keep a GitHub user ID, connection fingerprint, creation time and confirmation status. Network requests expose routine connection data such as IP addresses. The plugin sends no visitor messages, AI keys, settings, shopper goals or reports to this service. Disconnect before uninstalling to revoke the link.', 'doorman-ai' ); ?></p>
 		<a href="https://drmn.ai/docs/data" rel="noopener noreferrer" target="_blank"><?php esc_html_e( 'Read the data guide', 'doorman-ai' ); ?></a>
 	</div>
 	<noscript><?php esc_html_e( 'Enable JavaScript to use Mystery shopper.', 'doorman-ai' ); ?></noscript>

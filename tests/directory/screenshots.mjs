@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 const browser = await chromium.launch({executablePath: '/usr/bin/google-chrome'});
 try {
-  const page = await browser.newPage({viewport:{width:1380,height:2180},ignoreHTTPSErrors:true});
+  const page = await browser.newPage({viewport:{width:1190,height:2360},ignoreHTTPSErrors:true});
   page.setDefaultTimeout(10000);
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
@@ -21,20 +21,30 @@ try {
   assert.equal(response.status(),200);
   await page.locator('#doorman-connected').waitFor();
   const tabs = page.locator('#doorman-ai-tabs');
-  const capture = async (id, locator) => {
-    await page.evaluate(()=>window.scrollTo(0,0));
-    const rect = await locator.boundingBox();
-    assert.ok(rect && rect.width > 800);
-    await page.screenshot({path:'screenshots/screenshot-'+id+'.png',
-      clip:{x:rect.x-8, y:rect.y+await page.evaluate(()=>window.scrollY)-6,
-        width:Math.min(1150,rect.width+16),height:755}, animations:'disabled'});
+  const capture = async (id, start, end, includeEnd = false) => {
+    await page.evaluate(()=> {
+      document.activeElement?.blur();
+      window.scrollTo(0,0);
+    });
+    await page.mouse.move(1,1);
+    const rect = await start.boundingBox();
+    const last = await end.boundingBox();
+    assert.ok(rect && last && rect.width > 800);
+    const clip = {
+      x:rect.x-16, y:rect.y-12, width:rect.width+32,
+      height:last.y-rect.y+(includeEnd ? last.height+28 : 10)
+    };
+    assert.ok(clip.x+clip.width<=page.viewportSize().width && clip.y+clip.height<=page.viewportSize().height);
+    await page.screenshot({path:'screenshots/screenshot-'+id+'.png', clip, animations:'disabled'});
   };
-  await capture(1,page.locator('.doorman-ai-settings'));
-  for(const [tab,id] of [['integrations',3],['alerts'],['shopper',4],['assistant'],['requests'],['chat',2]]){
+  await capture(1,page.locator('.doorman-ai-settings'),page.locator('.doorman-ai-settings > table.widefat'),true);
+  for(const tab of ['integrations','alerts','shopper','assistant','requests','chat']){
     await tabs.locator('[data-tab="'+tab+'"]').click();
     await page.locator('html[data-doorman-tab="'+tab+'"]').waitFor();
-    if(id) await capture(id,tabs);
+    if(tab==='integrations') await capture(3,tabs,page.locator('#doorman-panel-integrations h2').filter({hasText:'Capabilities'}));
+    if(tab==='shopper') await capture(4,tabs,page.locator('#dai-shop .dai-card').last(),true);
     if(tab==='chat') {
+      await capture(2,tabs,page.locator('#doorman-panel-chat h3').filter({hasText:'Voice Calls'}));
       const voice = page.locator('#fd-voice_enabled');
       await voice.check();
       await page.selectOption('#fd-voice_provider','vapi');
