@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Disposable GitHub-hosted runner only. Never use a developer's own database or site.
 set -euo pipefail
+trap 'echo "Directory test failed at line $LINENO"; grep -E "PHP (Fatal|Parse) error" "$base"/{php,server}.log 2>/dev/null | cut -c1-170 | tail -4 || true' ERR
 [[ "${GITHUB_ACTIONS:-}" == true && "${RUNNER_ENVIRONMENT:-}" == github-hosted && "$RUNNER_OS" == Linux ]] || exit 2
 src="$PWD"
 base="$RUNNER_TEMP/directory"
@@ -12,7 +13,7 @@ export HTTP_HOST=shop.example.test
 sudo systemctl start mysql
 mysql -uroot -proot -e 'SELECT VERSION(); CREATE DATABASE directory_qa;'
 curl -fsSL --retry 3 https://raw.githubusercontent.com/wp-cli/builds/gh-pages/phar/wp-cli.phar -o wp-cli.phar
-wp() { php "$base/wp-cli.phar" --path="$site" "$@"; }
+wp() { php -d log_errors=1 -d error_log="$base/php.log" "$base/wp-cli.phar" --path="$site" "$@"; }
 mkdir "$site"
 wp core download --version=7.2
 wp config create --dbname=directory_qa --dbuser=root --dbpass=root --skip-salts --extra-php <<'PHP'
@@ -23,6 +24,7 @@ wp core install --url="$url" --title="Cedar & Finch" --admin_user=demo --admin_p
 wp rewrite structure '/%postname%/'
 wp plugin install "$src/doorman-ai-wordpress-org.zip" --activate
 wp plugin is-active doorman-ai
+php -d disable_functions=openssl_verify "$src/tests/directory/no-openssl.php" "$site"
 wp plugin install plugin-check --version=2.2.0 --activate
 # Plugin Check 2.2 prints a FILE header and a JSON array per file, even in JSON mode.
 wp plugin check doorman-ai --format=json >plugin-check.log
@@ -56,7 +58,9 @@ echo '572950e95f37a39a309f84b457195b707de7575279fd7cf809df900f330d9523  old.zip'
 wp plugin install "$base/old.zip" --activate
 wp option update doorman_ai_settings '{"business":"Open weekdays","assistant_name":"Cam"}' --format=json
 wp option update doorman_ai_visitor_requests '[{"name":"Avery","email":"avery@example.test","message":"Is there gift wrapping?"}]' --format=json
-wp plugin install "$src/doorman-ai-wordpress-org.zip" --force --activate
+# Do not load the old updater while replacing the installed plugin files.
+wp plugin install "$src/doorman-ai-wordpress-org.zip" --force --skip-plugins=doorman-ai
+wp plugin activate doorman-ai
 test ! -e "$site/wp-content/plugins/doorman-ai/src/WordPress/GithubUpdater.php"
 wp eval 'if ("Open weekdays" !== get_option("doorman_ai_settings")["business"] || "Avery" !== get_option("doorman_ai_visitor_requests")[0]["name"]) throw new Exception("Lost settings or inbox");'
 wp option delete doorman_ai_visitor_requests

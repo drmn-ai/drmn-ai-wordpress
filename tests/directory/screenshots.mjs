@@ -28,6 +28,14 @@ try {
     await tabs.locator('[data-tab="'+tab+'"]').click();
     await page.locator('html[data-doorman-tab="'+tab+'"]').waitFor();
     if(id) await capture(id,tabs);
+    if(tab==='chat') {
+      const voice = page.locator('#fd-voice_enabled');
+      await voice.check();
+      await page.selectOption('#fd-voice_provider','vapi');
+      await page.locator('#fd-vapi-key').waitFor({state:'visible'});
+      await page.selectOption('#fd-voice_provider','xai');
+      await page.locator('#fd-vapi-key').waitFor({state:'hidden'});
+    }
   }
   assert.deepEqual(errors,[]);
 } finally {
