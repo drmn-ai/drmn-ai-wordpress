@@ -451,6 +451,7 @@ final class Admin {
 
 		echo '<div class="doorman-ai-panel doorman-ai-panel-chat" id="doorman-panel-chat">';
 		echo '<h2>' . esc_html__( 'Chat & Voice', 'doorman-ai' ) . '</h2>';
+		echo '<p class="description">' . esc_html__( 'Saving a key lets WordPress contact that provider for chat or voice, connection checks, and supported model and voice lists. Status can send a test question and retry hourly during outages. Lists refresh daily. Provider fees may apply.', 'doorman-ai' ) . ' <a href="https://drmn.ai/docs/data" target="_blank" rel="noopener noreferrer">' . esc_html__( 'What data is shared?', 'doorman-ai' ) . '</a></p>';
 		$this->listsLine();
 		echo '<h3>' . esc_html__( 'Text Chat', 'doorman-ai' ) . '</h3>';
 		echo '<div class="' . esc_attr( $chat_class ) . '">';

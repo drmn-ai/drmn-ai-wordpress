@@ -46,7 +46,7 @@ from pathlib import Path
 root, out, version, wporg = Path(sys.argv[1]), Path(sys.argv[2]), sys.argv[3], sys.argv[4] == "1"
 
 # Files the wordpress.org copy leaves out or changes. wordpress.org serves that copy's updates itself.
-wporg_skip = {"src/WordPress/GithubUpdater.php"}
+wporg_skip = {"src/WordPress/GithubUpdater.php", "README.md"}
 
 def wporg_text(rel: str, text: str) -> str:
     if rel == "doorman-ai.php":
@@ -76,7 +76,11 @@ def allowed(path: Path) -> bool:
 count = 0
 with zipfile.ZipFile(out, "w", compression=zipfile.ZIP_DEFLATED) as zf:
     for path in sorted(root.rglob("*")):
-        if not path.is_file() or not allowed(path):
+        if not allowed(path):
+            continue
+        if path.is_symlink():
+            sys.exit(f"Refusing to package symlink: {path.relative_to(root)}")
+        if not path.is_file():
             continue
         rel = path.relative_to(root).as_posix()
         arc = f"doorman-ai/{rel}"
@@ -112,6 +116,10 @@ if f"Stable tag: {version}" not in stable:
     sys.exit("Stable tag missing from zipped readme.txt")
 if wporg:
     z = zipfile.ZipFile(out)
+    if set(z.namelist()) & {"doorman-ai/" + path for path in wporg_skip}:
+        sys.exit("GitHub-only file in directory ZIP")
+    if len(z.read("doorman-ai/readme.txt")) > 10000:
+        sys.exit("Trim directory readme before release")
     for name in z.namelist():
         if not name.endswith((".php", ".txt", ".js")):
             continue

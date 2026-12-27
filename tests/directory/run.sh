@@ -45,9 +45,11 @@ if errors or (not findings and 'Success:' not in pathlib.Path('plugin-check.log'
     raise SystemExit(1)
 PYCHECK
 wp plugin deactivate plugin-check
-php "$src/tests/wordpress/run.php" "$site"
-php "$src/tests/wordpress/prompt-cache.php" "$site"
-wp plugin uninstall doorman-ai --deactivate
+failed=0
+php "$src/tests/wordpress/run.php" "$site" || failed=1
+php "$src/tests/wordpress/prompt-cache.php" "$site" || failed=1
+wp plugin deactivate doorman-ai
+wp plugin uninstall doorman-ai
 wp eval 'global $wpdb; if (get_option("doorman_ai_settings") !== false || $wpdb->get_var("SHOW TABLES LIKE \"{$wpdb->prefix}doormanai_leads\"")) { throw new Exception("Incomplete uninstall"); }'
 curl -fsSL --retry 3 https://github.com/drmn-ai/drmn-ai-wordpress/releases/download/v0.3.18/doorman-ai.zip -o old.zip
 echo '572950e95f37a39a309f84b457195b707de7575279fd7cf809df900f330d9523  old.zip' | sha256sum -c -
@@ -71,13 +73,13 @@ wp transient delete --all
 wp rewrite flush
 bash "$src/tests/directory/server.sh" "$site"
 export NODE_EXTRA_CA_CERTS="$base/cert.pem"
-curl -fsS --cacert cert.pem "$url/.well-known/poppy.json" >/dev/null
+curl -fsS --retry 3 --retry-all-errors --cacert cert.pem "$url/.well-known/poppy.json" >/dev/null
 npm install --no-save --ignore-scripts --no-audit --no-fund playwright-core@1.56.1
 cp "$src/tests/directory/screenshots.mjs" .
 mkdir screenshots
 export QA_PASSWORD="$(openssl rand -hex 16)"
 wp user update demo --user_pass="$QA_PASSWORD" >/dev/null
-node screenshots.mjs
+node screenshots.mjs || failed=1
 unset QA_PASSWORD
 
 # Use the public validator kit's own temporary, locally hosted identity.
@@ -88,6 +90,7 @@ node "$kit/index.ts" keygen --base-url https://agent.example.test >/dev/null
 mkdir "$site/identity"
 cp .poppy/{agent,jwks}.json "$site/identity/"
 fixtures="$(php "$src/tests/e2e/setup.php" "$site")"
-node "$src/tests/e2e/signin.ts" "$kit" "$url" "$fixtures"
-php "$src/tests/woocommerce/orders.php" "$site" hpos
-php "$src/tests/woocommerce/orders.php" "$site" posts
+node "$src/tests/e2e/signin.ts" "$kit" "$url" "$fixtures" || failed=1
+php "$src/tests/woocommerce/orders.php" "$site" hpos || failed=1
+php "$src/tests/woocommerce/orders.php" "$site" posts || failed=1
+exit "$failed"
