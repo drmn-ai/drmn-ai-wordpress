@@ -458,7 +458,39 @@ final class ProviderHealth {
 		}
 		$identity = $this->actingVoiceIdentity();
 		$key      = $this->plugin->voiceKey();
-		if ( Voice::PROVIDER_OPENAI === $provider ) {
+		if ( Voice::PROVIDER_VAPI === $provider && ! isset( $args['instructions'] ) ) {
+			// A health check, not a visitor's call: creating a Vapi call could bill the site, so this only
+			// reads one assistant with the key and discards the answer.
+			$response = null;
+			$answer   = '' === trim( $key ) ? null : wp_remote_get(
+				Voice::VAPI_CHECK_URL,
+				array(
+					'headers'     => array( 'Authorization' => 'Bearer ' . trim( $key ) ),
+					'timeout'     => 10,
+					'redirection' => 0,
+				)
+			);
+			if ( null !== $answer && ! is_wp_error( $answer ) ) {
+				$response = array( 'status' => (int) wp_remote_retrieve_response_code( $answer ), 'body' => '' );
+			}
+			$token = is_array( $response ) && 200 === $response['status'] ? 'vapi-key-ok' : null;
+			$host  = Voice::HOSTS[ Voice::PROVIDER_VAPI ];
+		} elseif ( Voice::PROVIDER_VAPI === $provider ) {
+			// Vapi's call address is the credential. The private key stays in this request's header.
+			$request  = Voice::vapiRequest(
+				array(
+					'api_key'      => $key,
+					'voice_model'  => $this->plugin->voiceModel(),
+					'voice_name'   => $this->plugin->voiceName(),
+					'instructions' => (string) ( $args['instructions'] ?? '' ),
+					'greeting'     => (string) ( $args['greeting'] ?? '' ),
+					'max_seconds'  => 60 * max( 1, (int) ( $args['max_minutes'] ?? $this->plugin->setting( 'voice_minutes' ) ) ),
+				)
+			);
+			$response = null === $request ? null : $this->plugin->http()->postJson( $request['url'], $request['headers'], $request['body'], 15 );
+			$token    = Voice::vapiUrl( is_array( $response ) ? $response : null, $key );
+			$host     = Voice::HOSTS[ Voice::PROVIDER_VAPI ];
+		} elseif ( Voice::PROVIDER_OPENAI === $provider ) {
 			$request  = Voice::openaiSecretRequest( $key, Voice::openaiSession( $args + array( 'voice_model' => $this->plugin->voiceModel(), 'voice_name' => $this->plugin->voiceName() ) ) );
 			$response = $this->plugin->http()->postJson( $request['url'], $request['headers'], $request['body'], 15 );
 			$token    = Voice::xaiToken( is_array( $response ) ? $response : null );
@@ -546,7 +578,7 @@ final class ProviderHealth {
 
 	private static function ownVoiceKey( string $provider, string $voiceKey, string $chatKey ): bool {
 		$provider = Voice::provider( $provider );
-		if ( Voice::PROVIDER_OPENAI !== $provider && Voice::PROVIDER_GEMINI !== $provider ) {
+		if ( ! in_array( $provider, array( Voice::PROVIDER_OPENAI, Voice::PROVIDER_GEMINI, Voice::PROVIDER_VAPI ), true ) ) {
 			return false;
 		}
 		$voiceKey = trim( $voiceKey );
@@ -558,6 +590,7 @@ final class ProviderHealth {
 			Voice::PROVIDER_DEEPGRAM => 'Deepgram',
 			Voice::PROVIDER_OPENAI   => 'OpenAI',
 			Voice::PROVIDER_GEMINI   => 'Gemini',
+			Voice::PROVIDER_VAPI     => 'Vapi',
 			default                  => 'xAI',
 		};
 	}
@@ -610,6 +643,8 @@ final class ProviderHealth {
 			$own = defined( Voice::OPENAI_KEY_CONSTANT ) ? (string) constant( Voice::OPENAI_KEY_CONSTANT ) : (string) ( $settings['openai_api_key'] ?? '' );
 		} elseif ( Voice::PROVIDER_GEMINI === $provider ) {
 			$own = defined( Voice::GEMINI_KEY_CONSTANT ) ? (string) constant( Voice::GEMINI_KEY_CONSTANT ) : (string) ( $settings['gemini_api_key'] ?? '' );
+		} elseif ( Voice::PROVIDER_VAPI === $provider ) {
+			$own = defined( Voice::VAPI_KEY_CONSTANT ) ? (string) constant( Voice::VAPI_KEY_CONSTANT ) : (string) ( $settings['vapi_api_key'] ?? '' );
 		}
 		$id = self::voiceIdentity( $provider, $enabled, Voice::realtimeKey( $provider, $host, $secret, $own ), self::voiceHost( $provider, $host ) );
 		return Voice::PROVIDER_OPENAI === $provider ? $id . self::openaiMark( (string) ( $settings['openai_voice_model'] ?? '' ), (string) ( $settings['openai_voice_name'] ?? '' ) ) : $id;
@@ -852,7 +887,7 @@ final class ProviderHealth {
 		// xAI voice shares the chat key and host. Deepgram, OpenAI and Gemini voice answer on their own host.
 		$voice_host = match ( Voice::provider( $voiceProvider ) ) {
 			Voice::PROVIDER_DEEPGRAM => 'api.deepgram.com',
-			Voice::PROVIDER_OPENAI, Voice::PROVIDER_GEMINI => Voice::HOSTS[ Voice::provider( $voiceProvider ) ],
+			Voice::PROVIDER_OPENAI, Voice::PROVIDER_GEMINI, Voice::PROVIDER_VAPI => Voice::HOSTS[ Voice::provider( $voiceProvider ) ],
 			default => '',
 		};
 		if ( '' === $voice_host ) {

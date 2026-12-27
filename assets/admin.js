@@ -169,7 +169,7 @@
 	function applyVoice() {
 		if ( ! voiceRoot ) { return; }
 		var chosen = voiceSelect ? voiceSelect.value : 'xai';
-		[ 'xai', 'openai', 'gemini', 'deepgram' ].forEach( function ( id ) {
+		[ 'xai', 'openai', 'gemini', 'deepgram', 'vapi' ].forEach( function ( id ) {
 			voiceRoot.classList.toggle( 'is-' + id, id === chosen );
 		} );
 		updateXaiWarning();
