@@ -24,8 +24,26 @@ wp rewrite structure '/%postname%/'
 wp plugin install "$src/doorman-ai-wordpress-org.zip" --activate
 wp plugin is-active doorman-ai
 wp plugin install plugin-check --version=2.2.0 --activate
-wp plugin check doorman-ai --format=json >plugin-check.json || { head -c 1600 plugin-check.json; exit 1; }
-python3 -c 'import json; a=json.load(open("plugin-check.json"));print("Plugin Check:", len(a), "results");assert not any(x["type"].upper()=="ERROR" for x in a)'
+# Plugin Check 2.2 prints a FILE header and a JSON array per file, even in JSON mode.
+wp plugin check doorman-ai --format=json >plugin-check.log
+python3 - <<'PYCHECK'
+import json, pathlib
+findings = []
+for line in pathlib.Path('plugin-check.log').read_text().splitlines():
+    if line.startswith('FILE: '):
+        path = line[6:]
+    elif line.startswith('['):
+        findings.extend(dict(item, file=path) for item in json.loads(line))
+    elif line.strip() and not line.startswith('Success:'):
+        raise SystemExit('Unexpected Plugin Check output: ' + line[:120])
+pathlib.Path('plugin-check.json').write_text(json.dumps(findings, indent=2))
+errors = [item for item in findings if item['type'] == 'ERROR']
+print('Plugin Check:', len(errors), 'errors,', len(findings)-len(errors), 'warnings')
+for error in errors:
+    print(error['file'], error['line'], error['code'], error['message'][:160])
+if errors or (not findings and 'Success:' not in pathlib.Path('plugin-check.log').read_text()):
+    raise SystemExit(1)
+PYCHECK
 wp plugin deactivate plugin-check
 php "$src/tests/wordpress/run.php" "$site"
 php "$src/tests/wordpress/prompt-cache.php" "$site"
