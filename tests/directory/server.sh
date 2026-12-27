@@ -36,6 +36,10 @@ cat > router.php <<'PHP'
 $_SERVER['HTTPS'] = 'on';
 $_SERVER['SERVER_PORT'] = 443;
 $path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
+if ('/wp-admin/' === $path) {
+    $path = '/wp-admin/index.php';
+    $_SERVER['SCRIPT_NAME'] = $path;
+}
 if (is_file($_SERVER['DOCUMENT_ROOT'] . $path)) {
     if (str_ends_with($path, '.php')) {
         require $_SERVER['DOCUMENT_ROOT'] . $path;

@@ -79,21 +79,21 @@ final class Migration {
 				continue;
 			}
 			if ( Tables::exists( $new ) ) {
-				// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery
-				if ( (int) $wpdb->get_var( "SELECT COUNT(*) FROM `{$new}`" ) > 0 ) {
+				// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+				if ( (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i', $new ) ) > 0 ) {
 					continue; // Doorman.ai already has its own data here, so leave both tables alone.
 				}
 				// Swap in one statement, so there is never a moment with no table under the new name.
 				$spare = substr( $new . '_empty_' . gmdate( 'YmdHis' ), 0, 64 );
-				// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery, WordPress.DB.DirectDatabaseQuery.SchemaChange
-				if ( false !== $wpdb->query( "RENAME TABLE `{$new}` TO `{$spare}`, `{$old}` TO `{$new}`" ) ) {
-					// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery, WordPress.DB.DirectDatabaseQuery.SchemaChange
-					$wpdb->query( "DROP TABLE IF EXISTS `{$spare}`" );
+				// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.DirectDatabaseQuery.SchemaChange
+				if ( false !== $wpdb->query( $wpdb->prepare( 'RENAME TABLE %i TO %i, %i TO %i', $new, $spare, $old, $new ) ) ) {
+					// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.DirectDatabaseQuery.SchemaChange
+					$wpdb->query( $wpdb->prepare( 'DROP TABLE IF EXISTS %i', $spare ) );
 				}
 				continue;
 			}
-			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery, WordPress.DB.DirectDatabaseQuery.SchemaChange
-			$wpdb->query( "RENAME TABLE `{$old}` TO `{$new}`" );
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.DirectDatabaseQuery.SchemaChange
+			$wpdb->query( $wpdb->prepare( 'RENAME TABLE %i TO %i', $old, $new ) );
 		}
 	}
 

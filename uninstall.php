@@ -11,8 +11,8 @@ defined( 'WP_UNINSTALL_PLUGIN' ) || exit;
 function doorman_ai_uninstall_site(): void {
 	global $wpdb;
 	foreach ( array( 'sessions', 'jtis', 'conversations', 'events', 'requests', 'grants', 'codes', 'tokens', 'bindings', 'leads' ) as $doorman_ai_table ) {
-		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery
-		$wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}doormanai_{$doorman_ai_table}" );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		$wpdb->query( $wpdb->prepare( 'DROP TABLE IF EXISTS %i', $wpdb->prefix . 'doormanai_' . $doorman_ai_table ) );
 	}
 	delete_option( 'doorman_ai_settings' );
 	delete_option( 'doorman_ai_privacy' );

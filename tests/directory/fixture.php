@@ -7,13 +7,13 @@ if ( 'github-hosted' !== getenv( 'RUNNER_ENVIRONMENT' ) || 'https://shop.example
 add_filter( 'pre_wp_mail', '__return_true' );
 add_filter( 'http_request_host_is_external', static fn( $ok, $host ) => 'agent.example.test' === $host || $ok, 10, 2 );
 add_filter( 'http_request_args', static function ( $args, $url ) {
-	if ( 'agent.example.test' === wp_parse_url( $url, PHP_URL_HOST ) ) {
+	if ( in_array( wp_parse_url( $url, PHP_URL_HOST ), array( 'agent.example.test', 'shop.example.test' ), true ) ) {
 		$args['sslcertificates'] = getenv( 'RUNNER_TEMP' ) . '/directory/cert.pem';
 	}
 	return $args;
 }, 10, 2 );
 add_filter( 'pre_http_request', static function ( $pre, $args, $url ) {
-	if ( in_array( $url, array( 'https://agent.example.test/agent.json', 'https://agent.example.test/jwks.json' ), true ) ) {
+	if ( in_array( $url, array( 'https://shop.example.test/.well-known/poppy.json', 'https://agent.example.test/agent.json', 'https://agent.example.test/jwks.json' ), true ) ) {
 		return $pre;
 	}
 	if ( 'https://api.x.ai/v1/chat/completions' === $url ) {

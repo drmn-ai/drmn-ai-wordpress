@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 const browser = await chromium.launch({executablePath: '/usr/bin/google-chrome'});
 try {
   const page = await browser.newPage({viewport:{width:1380,height:930},ignoreHTTPSErrors:true});
+  page.setDefaultTimeout(10000);
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   const origin = 'https://shop.example.test';
@@ -11,7 +12,7 @@ try {
   await page.fill('#user_login','demo');
   await page.fill('#user_pass',process.env.QA_PASSWORD);
   await page.click('#wp-submit');
-  await page.waitForURL('**/wp-admin/**');
+  await page.waitForLoadState('domcontentloaded');
   await page.goto(origin+'/wp-admin/options-general.php?page=doorman-ai');
   await page.locator('#doorman-connected').waitFor();
   const tabs = page.locator('#doorman-ai-tabs');

@@ -13,7 +13,7 @@ export HTTP_HOST=shop.example.test
 sudo systemctl start mysql
 mysql -uroot -proot -e 'SELECT VERSION(); CREATE DATABASE directory_qa;'
 curl -fsSL --retry 3 https://raw.githubusercontent.com/wp-cli/builds/gh-pages/phar/wp-cli.phar -o wp-cli.phar
-wp() { php -d log_errors=1 -d error_log="$base/php.log" "$base/wp-cli.phar" --path="$site" "$@"; }
+wp() { php -d memory_limit=512M -d log_errors=1 -d error_log="$base/php.log" "$base/wp-cli.phar" --path="$site" "$@"; }
 mkdir "$site"
 wp core download --version=7.2
 wp config create --dbname=directory_qa --dbuser=root --dbpass=root --skip-salts --extra-php <<'PHP'
@@ -70,9 +70,7 @@ cp "$src/tests/e2e/fake-brain.php" "$site/wp-content/mu-plugins/"
 cp "$src/tests/directory/fixture.php" "$site/wp-content/mu-plugins/"
 wp option update doorman_ai_settings '{"business":"Open Monday to Friday from 9 am to 6 pm. We offer gift wrapping and store pickup.","assistant_name":"Cam","greeting":"Welcome to Cedar & Finch! How can I help?","agents_enabled":1,"chat_enabled":1,"api_key":"fixture"}' --format=json
 wp option update woocommerce_onboarding_profile '{"completed":true}' --format=json
-wp option update woocommerce_task_list_hidden yes
-wp user meta update demo show_welcome_panel 0
-wp user meta update demo dismissed_wp_pointers 'wp496_privacy,theme_auto_updates,plugin_auto_updates'
+wp eval 'update_user_meta(1, "show_welcome_panel", 0); update_user_meta(1, "dismissed_wp_pointers", "wp496_privacy,theme_auto_updates,plugin_auto_updates");'
 wp transient delete --all
 wp rewrite flush
 bash "$src/tests/directory/server.sh" "$site"
@@ -82,7 +80,7 @@ npm install --no-save --ignore-scripts --no-audit --no-fund playwright-core@1.56
 cp "$src/tests/directory/screenshots.mjs" .
 mkdir screenshots
 export QA_PASSWORD="$(openssl rand -hex 16)"
-wp user update demo --user_pass="$QA_PASSWORD" >/dev/null
+wp eval 'wp_set_password(getenv("QA_PASSWORD"), 1);'
 node screenshots.mjs || failed=1
 unset QA_PASSWORD
 
