@@ -4,7 +4,7 @@ Tags: chatbot, voice, ai, agents, assistant
 Requires at least: 6.4
 Tested up to: 6.9
 Requires PHP: 8.1
-Stable tag: 0.3.17
+Stable tag: 0.3.18
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -29,9 +29,18 @@ Install, activate, paste an API key. The plugin is free. No mandatory Doorman fe
 
 Copyright (C) 2026 Arnaud Budkiewicz.
 
+== Using Doorman Admin ==
+
+1. On an HTTPS site, save your chat provider key in Settings → Doorman.ai. Choose Open Doorman Admin. Keep the settings tab open.
+2. Continue with GitHub if asked. Return to the Admin tab opened by WordPress. Check the site address.
+3. Edit House rules or Knowledge. In the Playground choose Human visitor or Personal agent and Test draft. Use fictional details.
+4. Select Send draft to WordPress. Review the changes in the original tab. Apply draft to form fills in the fields. Save Changes publishes them. Reload before saving to discard the edits.
+
+Admin and Mystery shopper are separate opt-ins. Local settings, visitor features and the Inbox work without a drmn.ai account.
+
 == External services ==
 
-Optional Doorman Admin opens https://app.drmn.ai/connect only when requested. Your selected sign-in provider authenticates you. Admin handles an account identifier and normal network metadata. The two tabs share settings, business facts, model name, integration status, usage totals and test answers in memory for up to 30 minutes. API keys and visitor records stay out of this connection. WordPress sends draft tests and site context to your chosen AI provider. Charges may apply. See https://drmn.ai/docs/data.
+Optional Doorman Admin opens https://app.drmn.ai/connect only when requested. GitHub authenticates you when you choose Continue with GitHub. Sign-in alone grants no website access. Admin handles an account identifier and normal network metadata. The two tabs share settings, business facts, model name, integration status, usage totals and test answers in memory for up to 30 minutes. API keys and visitor records stay out of this connection. WordPress sends draft tests and site context to your chosen AI provider. Charges may apply. You can choose to save a shortcut to your public site address in this browser. Choose Forget to remove it. See https://drmn.ai/docs/data#wordpress-admin.
 
 Optional Mystery shopper uses https://app.drmn.ai/wordpress to connect with GitHub and fetch profiles. Only after you opt in, the plugin sends a random credential for connection checks, profile requests and disconnect. The service stores a numeric GitHub ID, connection fingerprint, creation time and confirmation status. Network requests can reveal IP addresses. Disconnect before uninstalling or remove the account at the link above. The profile service receives no AI key, site settings, visitor messages, goals, test transcript or report. Your AI provider processes the five test steps and may bill you. The current visit is available locally for up to 15 minutes per administrator. See https://drmn.ai/docs/data for data handling and https://drmn.ai/pricing for costs.
 
@@ -77,6 +86,11 @@ Doorman.ai is the new name of Open Concierge. WordPress sees it as a new plugin,
 Personal agents find the new endpoint through /.well-known/poppy.json on their next visit. An OPEN_CONCIERGE_API_KEY constant in wp-config.php keeps working; DOORMAN_AI_API_KEY is the new name. Deepgram voice uses DOORMAN_AI_DEEPGRAM_API_KEY, which is separate from the chat key.
 
 == Changelog ==
+
+= 0.3.18 =
+* Open Doorman Admin from WordPress over HTTPS. Sign in with GitHub to review your setup, try House rules and test a draft as a visitor or a personal agent. The connection is optional.
+* Send a draft back for review. Only Save Changes in WordPress publishes it. Your existing settings stay in place.
+* Check for changes to available chat models and upcoming voice model retirements.
 
 = 0.3.17 =
 * Open Settings → Doorman.ai → Integrations to check saved providers, WooCommerce permissions and booking options. Planned integrations and separate installs are labeled.
