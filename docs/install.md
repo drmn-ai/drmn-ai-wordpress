@@ -17,7 +17,7 @@ You need:
 
 | | Requirement | Why |
 |---|---|---|
-| WordPress | 6.4 or later | |
+| WordPress | 6.5 or later | |
 | PHP | 8.1 or later | On older PHP the plugin shows an error notice and does nothing else. |
 | HTTPS | Your site address in **Settings → General** starts with `https://` | Voice and personal agents need it. Chat works without it. |
 | Permalinks | Any structure other than **Plain** in **Settings → Permalinks** | Personal agents need it. |
@@ -271,7 +271,8 @@ Keep **Booking calendar** filled in. When a time can't be booked, the chat shows
 - **To Anthropic, Meta, Google or OpenAI, when that is the chat provider:** the same question, conversation and matching page text, sent with your key for that provider.
 - **To OpenAI or Google, when Voice provider is OpenAI or Gemini:** with OpenAI, your server asks for a short-lived client secret and sends the voice instructions (with your site information) and tools with that request. With Gemini, your server asks only for a single-use token, and the visitor's browser sends the setup, with the same instructions and tools, to Google when the call opens. Either way, the browser then sends microphone audio, and anything typed during the call, straight to the provider.
 - **To the voice provider, at the start of a call:** the last few typed messages and replies, so the call picks up where the chat left off. After a call, its lines go to the chat provider with the next question.
-- **To drmn.ai, only if you connect the optional Mystery shopper:** a random credential for connection checks and profile requests. No AI key, settings, visitor messages or reports. See the [README](../README.md#optional-mystery-shopper).
+- **Optional Doorman Admin** uses GitHub sign-in at [app.drmn.ai](https://app.drmn.ai/). The settings and Admin tabs share selected settings, instructions, site facts, integration status, model name, usage totals and draft answers. Your server sends draft tests to your AI provider. See [the connection details](#optional-doorman-admin-preview).
+- **To drmn.ai for the separate Mystery shopper connection:** a random credential for connection checks and profile requests. No AI key, settings, visitor messages or reports. See the [README](../README.md#optional-mystery-shopper).
 - **To Deepgram, when Voice provider is Deepgram:** your server sends the Deepgram API key only to `https://api.deepgram.com/v1/auth/grant` to mint a short-lived token. The visitor's browser then sends microphone audio, and the voice instructions, to Deepgram's Voice Agent. The chat API key stays on the server. A custom model address, if set, is sent as a URL only.
 - **To Google, when booking in the chat is on:** your calendar's busy times are read for the days the assistant searches, and each booking's time, the visitor's name and email, and the topic are sent to create the event.
 - **To personal agents:** the replies, and the public discovery file.
@@ -334,11 +335,14 @@ In **Settings → Doorman.ai → Integrations**, review the saved setup by type.
 
 ### Optional Doorman Admin preview
 
-Use **Settings → Doorman.ai → Open Doorman Admin** on HTTPS. Keep the WordPress tab open. Sign in with one of the configured providers, then return to the Admin tab. The plugin still works without a drmn.ai account. If your browser or site policy blocks the new tab, use the existing local controls.
+Install 0.3.18 or later on HTTPS. Save your chat provider key before testing. Choose **Settings → Doorman.ai → Open Doorman Admin**. Keep the WordPress tab open. Choose **Continue with GitHub** if prompted, then return to the Admin tab WordPress opened. Check your site address before continuing. The plugin still works without a drmn.ai account. If your browser or site policy blocks the new tab, use the existing local controls.
 
 1. Check your site, provider, integration status and usage for the last 30 days.
-2. Choose House rules and edit the greeting, instructions or business facts.
+2. Choose **House rules** to edit channels and instructions. Use **Knowledge** for the greeting, name and business facts.
 3. In Playground, test one text question as a human visitor or a personal agent. Each test shares the daily allowance of 100 steps with Mystery shopper. The site sends the draft, relevant site knowledge and test question to your configured chat provider. Charges may apply. No voice calls or business tools run.
-4. Review and send the draft to WordPress. Check the changes in the original tab, choose **Apply draft to form**, then **Save Changes**. Reload before saving to discard unsaved edits.
+4. Choose **Review → Send draft to WordPress**. Check the changes in the original tab, choose **Apply draft to form**, then **Save Changes**. Reload before saving to discard unsaved edits.
 
 The connection ends after 30 minutes, when you leave WordPress settings or when you choose **End session**. Sign out in Admin separately. Only the browser tabs exchange the selected fields and answers. The Admin site handles authentication and normal network metadata. No administrator cookie, provider key, order or visitor record is sent to Admin. Do not put secrets in public facts or test questions.
+
+
+**Save shortcut on this browser** stores just the public site address on this device. Avoid shared devices. The shortcut opens WordPress settings and requires administrator access again. Use **Forget** in Admin to remove it. A shortcut cannot grant access. If the button is missing, verify the plugin version and your administrator permissions. Save or discard any conflicting WordPress changes and reconnect if your draft is stale.
