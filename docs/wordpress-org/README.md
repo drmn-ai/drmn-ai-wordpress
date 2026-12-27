@@ -25,7 +25,7 @@ The two optional connections have different purposes. Doorman Admin opens a temp
 
 The **WordPress directory checks** workflow checks out the exact pull request head on a disposable GitHub-hosted Linux runner and runs the PHP and JavaScript suites. It builds both ZIPs and exercises the directory ZIP on WordPress 7.2 with MySQL, WooCommerce and Plugin Check. Review the `wordpress-directory-review` artifact for the complete scanner output and synthetic dashboard images.
 
-The runner tests installation, database migration and repair, uninstall, replacement of the released 0.3.18 GitHub ZIP, settings and Inbox retention, and WooCommerce HPOS and legacy storage. The HTTPS test uses the public validator kit, local TLS, temporary identities and two synthetic customers. Its AI replies are scripted. No paid provider credentials or production accounts are required. The separate missing-OpenSSL test checks that verification fails closed and the admin sees a warning. Have a maintainer review the authentication change before release.
+The runner tests installation, database migration and repair, default retention, opt-in expiry, uninstall of all ten active tables and diagnostics, replacement of the released 0.3.18 GitHub ZIP, settings and Inbox retention, and WooCommerce HPOS and legacy storage. The HTTPS test uses the public validator kit, local TLS, temporary identities and two synthetic customers. Its AI replies are scripted. No paid provider credentials or production accounts are required. The separate missing-OpenSSL test checks that verification fails closed and the admin sees a warning. Have a maintainer review the authentication change before release.
 
 ### Plugin Check 2.2.0 warnings to review
 

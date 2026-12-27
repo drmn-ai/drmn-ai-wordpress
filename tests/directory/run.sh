@@ -53,9 +53,23 @@ wp plugin deactivate plugin-check
 failed=0
 php "$src/tests/wordpress/run.php" "$site" || failed=1
 php "$src/tests/wordpress/prompt-cache.php" "$site" || failed=1
+php "$src/tests/directory/retention.php" "$site" || failed=1
 wp plugin deactivate doorman-ai
 wp plugin uninstall doorman-ai
-wp eval 'global $wpdb; if (get_option("doorman_ai_settings") !== false || $wpdb->get_var("SHOW TABLES LIKE \"{$wpdb->prefix}doormanai_leads\"")) { throw new Exception("Incomplete uninstall"); }'
+wp eval '
+global $wpdb;
+foreach ( array( "settings", "privacy", "visitor_requests", "table_repairs", "table_error", "tables_lock", "db_version" ) as $key ) {
+    if ( false !== get_option( "doorman_ai_$key" ) ) throw new Exception( "Leftover option $key" );
+}
+foreach ( array( "doorman_ai_repair_wait", "doorman_ai_provider_check", "doorman_ai_activated", "dai_overview" ) as $key ) {
+    if ( false !== get_transient( $key ) ) throw new Exception( "Leftover transient $key" );
+}
+foreach ( array( "sessions", "jtis", "conversations", "events", "requests", "grants", "codes", "tokens", "bindings", "leads" ) as $name ) {
+    $table = $wpdb->prefix . "doormanai_" . $name;
+    if ( $wpdb->get_var( $wpdb->prepare( "SHOW TABLES LIKE %s", $wpdb->esc_like( $table ) ) ) ) throw new Exception( "Leftover table $name" );
+}
+echo "PASS uninstall removes all ten runtime tables, settings, requests and diagnostics.\n";
+'
 curl -fsSL --retry 3 https://github.com/drmn-ai/drmn-ai-wordpress/releases/download/v0.3.18/doorman-ai.zip -o old.zip
 echo '572950e95f37a39a309f84b457195b707de7575279fd7cf809df900f330d9523  old.zip' | sha256sum -c -
 wp plugin install "$base/old.zip" --activate
