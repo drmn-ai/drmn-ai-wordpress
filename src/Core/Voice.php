@@ -26,20 +26,57 @@ final class Voice {
 	public const PROVIDER_OPENAI   = 'openai';
 	public const PROVIDER_GEMINI   = 'gemini';
 	public const PROVIDER_DEEPGRAM = 'deepgram';
+	public const PROVIDER_VAPI     = 'vapi';
 
 	/** @var array<int,string> */
-	public const PROVIDERS = array( self::PROVIDER_XAI, self::PROVIDER_OPENAI, self::PROVIDER_GEMINI, self::PROVIDER_DEEPGRAM );
+	public const PROVIDERS = array( self::PROVIDER_XAI, self::PROVIDER_OPENAI, self::PROVIDER_GEMINI, self::PROVIDER_DEEPGRAM, self::PROVIDER_VAPI );
 
 	/** The API host each speech-to-speech provider answers on. Voice reuses the chat key on the same host. */
 	public const HOSTS = array(
 		self::PROVIDER_XAI    => 'api.x.ai',
 		self::PROVIDER_OPENAI => 'api.openai.com',
 		self::PROVIDER_GEMINI => 'generativelanguage.googleapis.com',
+		self::PROVIDER_VAPI   => 'api.vapi.ai',
 	);
 
 	/** wp-config.php constants for a voice key of its own, when chat is on another provider. */
 	public const OPENAI_KEY_CONSTANT = 'DOORMAN_AI_OPENAI_API_KEY';
 	public const GEMINI_KEY_CONSTANT = 'DOORMAN_AI_GEMINI_API_KEY';
+	public const VAPI_KEY_CONSTANT   = 'DOORMAN_AI_VAPI_API_KEY';
+
+	public const VAPI_API_URL     = 'https://api.vapi.ai/call';
+	public const VAPI_SAMPLE_RATE = 24000;
+	public const VAPI_MAX_SECONDS = 43200;
+
+	/** Vapi language models and the provider that serves each. A call composes its own transcriber, model and voice. */
+	public const VAPI_MODELS = array(
+		'gpt-4.1-mini'      => 'openai',
+		'gpt-4o-mini'       => 'openai',
+		'gpt-5.4-mini'      => 'openai',
+		'claude-haiku-5-5'  => 'anthropic',
+		'claude-sonnet-5-5' => 'anthropic',
+		'gemini-3.5-flash'  => 'google',
+		'grok-4.3'          => 'xai',
+	);
+	public const VAPI_VOICES = array( 'Clara', 'Elliot', 'Emma', 'Godfrey', 'Kai', 'Layla', 'Naina', 'Neil', 'Nico', 'Sagar', 'Savannah', 'Sid' );
+
+	public const DEFAULT_VAPI_MODEL = 'gpt-5.4-mini';
+
+	/**
+	 * Vapi models that stop working on a date, with the model a call uses from then on. Vapi retires
+	 * gpt-4.1-mini and gpt-4o-mini on January 14, 2027: https://docs.vapi.ai/migrating-from-gpt-4-1
+	 */
+	public const VAPI_RETIREMENTS = array(
+		'gpt-4.1-mini' => array( '2027-01-14', 'gpt-5.4-mini' ),
+		'gpt-4o-mini'  => array( '2027-01-14', 'gpt-5.4-mini' ),
+	);
+
+	/** Read-only key check: lists at most one assistant and never creates a call. */
+	public const VAPI_CHECK_URL = 'https://api.vapi.ai/assistant?limit=1';
+	public const DEFAULT_VAPI_VOICE = 'Clara';
+
+	/** Vapi calls have no live search or actions, so the agent sends those tasks to the chat. */
+	public const VAPI_NOTE = "\nOnly use supplied business information. No live search or actions are available. Never collect contact details or claim to submit requests. Refer visitors to website chat for these tasks.";
 
 	public const OPENAI_SECRETS_URL = 'https://api.openai.com/v1/realtime/client_secrets';
 	public const OPENAI_CALLS_URL   = 'https://api.openai.com/v1/realtime/calls';
@@ -330,6 +367,77 @@ final class Voice {
 	}
 
 	/**
+	 * The request that creates one Vapi web call, or null for a model or voice that is not offered.
+	 * No saved assistant, telephone number or visitor-chosen destination: the call carries only the site's
+	 * instructions. Recording, logging and transcripts are off, and no tools are sent.
+	 *
+	 * @param array<string,mixed> $args `api_key`, `voice_model`, `voice_name`, `instructions`, `greeting`, `max_seconds`.
+	 * @return array{url:string,headers:array<string,string>,body:array<string,mixed>}|null
+	 */
+	public static function vapiRequest( array $args ): ?array {
+		$key     = trim( (string) ( $args['api_key'] ?? '' ) );
+		$model   = self::vapiModel( (string) ( $args['voice_model'] ?? '' ), (int) ( $args['now'] ?? time() ) );
+		$voice   = (string) ( $args['voice_name'] ?? '' );
+		$seconds = (int) ( $args['max_seconds'] ?? 0 );
+		if ( '' === $key || ! isset( self::VAPI_MODELS[ $model ] ) || ! in_array( $voice, self::VAPI_VOICES, true ) || $seconds < 10 ) {
+			return null;
+		}
+		$greeting = mb_substr( trim( (string) ( $args['greeting'] ?? '' ) ), 0, 500 );
+		return array(
+			'url'     => self::VAPI_API_URL,
+			'headers' => array( 'Authorization' => 'Bearer ' . $key ),
+			'body'    => array(
+				'assistant' => array(
+					'firstMessage'       => '' !== $greeting ? $greeting : 'Hello! How can I help?',
+					'maxDurationSeconds' => min( $seconds, self::VAPI_MAX_SECONDS ),
+					'transcriber'        => array( 'provider' => 'deepgram', 'model' => 'nova-3', 'language' => 'multi' ),
+					'model'              => array(
+						'provider' => self::VAPI_MODELS[ $model ],
+						'model'    => $model,
+						'messages' => array( array( 'role' => 'system', 'content' => (string) ( $args['instructions'] ?? '' ) . self::VAPI_NOTE ) ),
+					),
+					'voice'              => array( 'provider' => 'vapi', 'version' => '2', 'voiceId' => $voice, 'cachingEnabled' => false ),
+					'clientMessages'     => array( 'transcript', 'speech-update', 'user-interrupted', 'status-update', 'hang' ),
+					'serverMessages'     => array(),
+					'artifactPlan'       => array(
+						'recordingEnabled'          => false,
+						'videoRecordingEnabled'     => false,
+						'loggingEnabled'            => false,
+						'fullMessageHistoryEnabled' => false,
+						'transcriptPlan'            => array( 'enabled' => false ),
+					),
+				),
+				'transport' => array(
+					'provider'    => 'vapi.websocket',
+					'audioFormat' => array( 'format' => 'pcm_s16le', 'container' => 'raw', 'sampleRate' => self::VAPI_SAMPLE_RATE ),
+				),
+			),
+		);
+	}
+
+	/**
+	 * The call's WebSocket address from Vapi's answer. Null unless it is a web socket call on a
+	 * vapi.ai host, and never an address that carries the private key.
+	 *
+	 * @param array<string,mixed>|null $response
+	 */
+	public static function vapiUrl( ?array $response, string $apiKey ): ?string {
+		if ( ! is_array( $response ) || ! in_array( (int) ( $response['status'] ?? 0 ), array( 200, 201 ), true ) ) {
+			return null;
+		}
+		$json      = json_decode( (string) ( $response['body'] ?? '' ), true );
+		$transport = is_array( $json ) && is_array( $json['transport'] ?? null ) ? $json['transport'] : array();
+		$url       = $transport['websocketCallUrl'] ?? null;
+		$apiKey    = trim( $apiKey );
+		if ( 'vapi.websocket' !== ( $transport['provider'] ?? null ) || ! is_string( $url )
+			|| 1 !== preg_match( '#^wss://(?:[a-z0-9-]+\.)+vapi\.ai/[^\s\\\\\#]+$#i', $url )
+			|| ( '' !== $apiKey && str_contains( $url, $apiKey ) ) ) {
+			return null;
+		}
+		return $url;
+	}
+
+	/**
 	 * What the widget needs to open the call. An xAI payload keeps the original keys
 	 * (`url`, `token`, `max_seconds`, `session`). Deepgram adds `provider`, `protocols`, and `settings`.
 	 * OpenAI and Gemini add `provider`; Gemini sends `setup` and its rates, and its token is in `url`.
@@ -351,6 +459,15 @@ final class Voice {
 			);
 		}
 		$provider = self::provider( (string) ( $args['provider'] ?? '' ) );
+		if ( self::PROVIDER_VAPI === $provider ) {
+			// The token is the call's own WebSocket address. The private key never leaves the server.
+			return array(
+				'provider'    => self::PROVIDER_VAPI,
+				'url'         => $token,
+				'max_seconds' => min( $minutes, self::VAPI_MAX_SECONDS ),
+				'sample_rate' => self::VAPI_SAMPLE_RATE,
+			);
+		}
 		if ( self::PROVIDER_OPENAI === $provider ) {
 			$session = self::openaiSession( $args );
 			unset( $session['model'] ); // Fixed by the client secret.
@@ -426,6 +543,16 @@ final class Voice {
 	 * replacement on the same Deepgram-managed provider. Only open_ai with no custom endpoint moves.
 	 * The saved setting is not changed, and nothing here reacts to an error, a timeout or a rate limit.
 	 */
+	/** The Vapi model a call uses at `$now`: a retired model is sent as its replacement from its date. */
+	public static function vapiModel( string $model, int $now ): string {
+		$retired = self::VAPI_RETIREMENTS[ $model ] ?? null;
+		if ( null === $retired ) {
+			return $model;
+		}
+		$cutoff = strtotime( $retired[0] . 'T00:00:00Z' );
+		return false !== $cutoff && $now >= $cutoff ? $retired[1] : $model;
+	}
+
 	public static function thinkModel( string $provider, string $model, string $endpoint, int $now ): string {
 		$retired = self::THINK_RETIREMENTS[ $model ] ?? null;
 		if ( null === $retired || 'open_ai' !== self::thinkProvider( $provider ) || '' !== $endpoint ) {

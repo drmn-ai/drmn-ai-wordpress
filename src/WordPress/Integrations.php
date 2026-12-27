@@ -16,6 +16,7 @@ final class Integrations {
 			'openai'   => __( 'OpenAI (Realtime)', 'doorman-ai' ),
 			'gemini'   => __( 'Google Gemini (Live)', 'doorman-ai' ),
 			'deepgram' => __( 'Deepgram', 'doorman-ai' ),
+			'vapi'     => __( 'Vapi', 'doorman-ai' ),
 		);
 	}
 
