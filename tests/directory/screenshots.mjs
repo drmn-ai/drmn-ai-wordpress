@@ -4,17 +4,21 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 const browser = await chromium.launch({executablePath: '/usr/bin/google-chrome'});
 try {
-  const page = await browser.newPage({viewport:{width:1380,height:930},ignoreHTTPSErrors:true});
+  const page = await browser.newPage({viewport:{width:1380,height:2180},ignoreHTTPSErrors:true});
   page.setDefaultTimeout(10000);
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   const origin = 'https://shop.example.test';
-  await page.goto(origin+'/wp-login.php');
-  await page.fill('#user_login','demo');
-  await page.fill('#user_pass',process.env.QA_PASSWORD);
-  await page.click('#wp-submit');
-  await page.waitForLoadState('domcontentloaded');
-  await page.goto(origin+'/wp-admin/options-general.php?page=doorman-ai');
+  const settings = origin+'/wp-admin/options-general.php?page=doorman-ai';
+  await page.request.get(origin+'/wp-login.php');
+  const login = await page.request.post(origin+'/wp-login.php', {
+    form: {log:'demo', pwd:process.env.QA_PASSWORD, redirect_to:settings, testcookie:'1'},
+    maxRedirects:0
+  });
+  assert.equal(login.status(),302);
+  assert.ok((await page.context().cookies()).some(c=>c.name.startsWith('wordpress_logged_in_')));
+  const response = await page.goto(settings);
+  assert.equal(response.status(),200);
   await page.locator('#doorman-connected').waitFor();
   const tabs = page.locator('#doorman-ai-tabs');
   const capture = async (id, locator) => {
@@ -26,7 +30,7 @@ try {
         width:Math.min(1150,rect.width+16),height:755}, animations:'disabled'});
   };
   await capture(1,page.locator('.doorman-ai-settings'));
-  for(const [tab,id] of [['chat',2],['requests'],['integrations',3],['alerts'],['shopper',4],['assistant']]){
+  for(const [tab,id] of [['integrations',3],['alerts'],['shopper',4],['assistant'],['requests'],['chat',2]]){
     await tabs.locator('[data-tab="'+tab+'"]').click();
     await page.locator('html[data-doorman-tab="'+tab+'"]').waitFor();
     if(id) await capture(id,tabs);

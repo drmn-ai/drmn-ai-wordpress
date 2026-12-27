@@ -1,7 +1,7 @@
 <?php
 /** Test host only. No email or AI requests leave this disposable installation. */
 defined( 'ABSPATH' ) || exit;
-if ( 'github-hosted' !== getenv( 'RUNNER_ENVIRONMENT' ) || 'https://shop.example.test' !== get_option( 'home' ) ) {
+if ( 'github-hosted' !== getenv( 'RUNNER_ENVIRONMENT' ) || 'directory_qa' !== DB_NAME || ! defined( 'DOORMAN_DIRECTORY_QA' ) ) {
 	return;
 }
 add_filter( 'pre_wp_mail', '__return_true' );

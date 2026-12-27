@@ -180,6 +180,12 @@ function authorizeUrl(extra: Record<string, string> = {}) {
 {
     const res = await new Browser().go(authorizeUrl().url);
     const next = res.headers.get("location") ?? "";
+    if (!next) {
+        const body = await res.text();
+        const reason = body.includes("verified") ? "agent verification" :
+            body.includes("return address") ? "redirect registration" : "unknown response";
+        throw new Error(`Missing sign-in redirect (HTTP ${res.status}, ${reason})`);
+    }
     const login = await new Browser().go(next);
     check(res.status === 302 && login.status === 302 && (login.headers.get("location") ?? "").includes("wp-login.php"), "a signed-out visitor is sent to the login page first");
 }

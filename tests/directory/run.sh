@@ -17,6 +17,9 @@ wp() { php -d memory_limit=512M -d log_errors=1 -d error_log="$base/php.log" "$b
 mkdir "$site"
 wp core download --version=7.2
 wp config create --dbname=directory_qa --dbuser=root --dbpass=root --skip-salts --extra-php <<'PHP'
+define( 'DOORMAN_DIRECTORY_QA', true );
+define( 'WP_HOME', 'https://shop.example.test' );
+define( 'WP_SITEURL', WP_HOME );
 define( 'DISABLE_WP_CRON', true );
 define( 'AUTOMATIC_UPDATER_DISABLED', true );
 PHP
@@ -91,6 +94,21 @@ kit="$base/kit/company/validate"
 node "$kit/index.ts" keygen --base-url https://agent.example.test >/dev/null
 mkdir "$site/identity"
 cp .poppy/{agent,jwks}.json "$site/identity/"
+wp eval '
+if ( ! has_filter( "pre_wp_mail", "__return_true" ) ) {
+    throw new Exception( "Missing QA fixture" );
+}
+foreach ( array( "agent", "jwks" ) as $file ) {
+    $r = wp_safe_remote_get( "https://agent.example.test/$file.json", array( "redirection" => 0 ) );
+    if ( is_wp_error( $r ) ) {
+        throw new Exception( $r->get_error_code() . " " . $r->get_error_message() );
+    }
+    if ( 200 !== wp_remote_retrieve_response_code( $r ) || file_get_contents( ABSPATH . "identity/$file.json" ) !== wp_remote_retrieve_body( $r ) ) {
+        throw new Exception( "Unexpected $file response " . wp_remote_retrieve_response_code( $r ) );
+    }
+}
+echo "WordPress retrieved both public identity files over HTTPS.\n";
+' || failed=1
 fixtures="$(php "$src/tests/e2e/setup.php" "$site")"
 node "$src/tests/e2e/signin.ts" "$kit" "$url" "$fixtures" || failed=1
 php "$src/tests/woocommerce/orders.php" "$site" hpos || failed=1
