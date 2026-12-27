@@ -1,0 +1,75 @@
+#!/usr/bin/env bash
+# Disposable GitHub-hosted runner only. Never use a developer's own database or site.
+set -euo pipefail
+[[ "${GITHUB_ACTIONS:-}" == true && "${RUNNER_ENVIRONMENT:-}" == github-hosted && "$RUNNER_OS" == Linux ]] || exit 2
+src="$PWD"
+base="$RUNNER_TEMP/directory"
+mkdir "$base"
+cd "$base"
+site="$base/site"
+url=https://shop.example.test
+export HTTP_HOST=shop.example.test
+sudo systemctl start mysql
+mysql -uroot -proot -e 'SELECT VERSION(); CREATE DATABASE directory_qa;'
+curl -fsSL --retry 3 https://raw.githubusercontent.com/wp-cli/builds/gh-pages/phar/wp-cli.phar -o wp-cli.phar
+wp() { php "$base/wp-cli.phar" --path="$site" "$@"; }
+mkdir "$site"
+wp core download --version=7.2
+wp config create --dbname=directory_qa --dbuser=root --dbpass=root --skip-salts --extra-php <<'PHP'
+define( 'DISABLE_WP_CRON', true );
+define( 'AUTOMATIC_UPDATER_DISABLED', true );
+PHP
+wp core install --url="$url" --title="Cedar & Finch" --admin_user=demo --admin_password="$(openssl rand -hex 16)" --admin_email=demo@example.test --skip-email
+wp rewrite structure '/%postname%/'
+wp plugin install "$src/doorman-ai-wordpress-org.zip" --activate
+wp plugin is-active doorman-ai
+wp plugin install plugin-check --version=2.2.0 --activate
+wp plugin check doorman-ai --format=json >plugin-check.json || { head -c 1600 plugin-check.json; exit 1; }
+python3 -c 'import json; a=json.load(open("plugin-check.json"));print("Plugin Check:", len(a), "results");assert not any(x["type"].upper()=="ERROR" for x in a)'
+wp plugin deactivate plugin-check
+php "$src/tests/wordpress/run.php" "$site"
+php "$src/tests/wordpress/prompt-cache.php" "$site"
+wp plugin uninstall doorman-ai --deactivate
+wp eval 'global $wpdb; if (get_option("doorman_ai_settings") !== false || $wpdb->get_var("SHOW TABLES LIKE \"{$wpdb->prefix}doormanai_leads\"")) { throw new Exception("Incomplete uninstall"); }'
+curl -fsSL --retry 3 https://github.com/drmn-ai/drmn-ai-wordpress/releases/download/v0.3.18/doorman-ai.zip -o old.zip
+echo '572950e95f37a39a309f84b457195b707de7575279fd7cf809df900f330d9523  old.zip' | sha256sum -c -
+wp plugin install "$base/old.zip" --activate
+wp option update doorman_ai_settings '{"business":"Open weekdays","assistant_name":"Cam"}' --format=json
+wp option update doorman_ai_visitor_requests '[{"name":"Avery","email":"avery@example.test","message":"Is there gift wrapping?"}]' --format=json
+wp plugin install "$src/doorman-ai-wordpress-org.zip" --force --activate
+test ! -e "$site/wp-content/plugins/doorman-ai/src/WordPress/GithubUpdater.php"
+wp eval 'if ("Open weekdays" !== get_option("doorman_ai_settings")["business"] || "Avery" !== get_option("doorman_ai_visitor_requests")[0]["name"]) throw new Exception("Lost settings or inbox");'
+wp option delete doorman_ai_visitor_requests
+wp plugin install woocommerce --version=11.4.1 --activate
+mkdir -p "$site/wp-content/mu-plugins"
+cp "$src/tests/e2e/fake-brain.php" "$site/wp-content/mu-plugins/"
+cp "$src/tests/directory/fixture.php" "$site/wp-content/mu-plugins/"
+wp option update doorman_ai_settings '{"business":"Open Monday to Friday from 9 am to 6 pm. We offer gift wrapping and store pickup.","assistant_name":"Cam","greeting":"Welcome to Cedar & Finch! How can I help?","agents_enabled":1,"chat_enabled":1,"api_key":"fixture"}' --format=json
+wp option update woocommerce_onboarding_profile '{"completed":true}' --format=json
+wp option update woocommerce_task_list_hidden yes
+wp user meta update demo show_welcome_panel 0
+wp user meta update demo dismissed_wp_pointers 'wp496_privacy,theme_auto_updates,plugin_auto_updates'
+wp transient delete --all
+wp rewrite flush
+bash "$src/tests/directory/server.sh" "$site"
+export NODE_EXTRA_CA_CERTS="$base/cert.pem"
+curl -fsS --cacert cert.pem "$url/.well-known/poppy.json" >/dev/null
+npm install --no-save --ignore-scripts --no-audit --no-fund playwright-core@1.56.1
+cp "$src/tests/directory/screenshots.mjs" .
+mkdir screenshots
+export QA_PASSWORD="$(openssl rand -hex 16)"
+wp user update demo --user_pass="$QA_PASSWORD" >/dev/null
+node screenshots.mjs
+unset QA_PASSWORD
+
+# Use the public validator kit's own temporary, locally hosted identity.
+kit_rev=c1223588c289269b905839f2eee7d1d986b91de0
+curl -fsSL --retry 3 "https://codeload.github.com/personal-agent-protocol/personal-agent-protocol/tar.gz/$kit_rev" | tar -xz --strip-components=1 "personal-agent-protocol-$kit_rev/kit/company/validate"
+kit="$base/kit/company/validate"
+node "$kit/index.ts" keygen --base-url https://agent.example.test >/dev/null
+mkdir "$site/identity"
+cp .poppy/{agent,jwks}.json "$site/identity/"
+fixtures="$(php "$src/tests/e2e/setup.php" "$site")"
+node "$src/tests/e2e/signin.ts" "$kit" "$url" "$fixtures"
+php "$src/tests/woocommerce/orders.php" "$site" hpos
+php "$src/tests/woocommerce/orders.php" "$site" posts

@@ -1,0 +1,35 @@
+// Only the disposable runner's synthetic site. Never record keys, visitors or browser chrome.
+import { chromium } from 'playwright-core';
+import assert from 'node:assert/strict';
+const browser = await chromium.launch({executablePath: '/usr/bin/google-chrome'});
+try {
+  const page = await browser.newPage({viewport:{width:1380,height:930},ignoreHTTPSErrors:true});
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  const origin = 'https://shop.example.test';
+  await page.goto(origin+'/wp-login.php');
+  await page.fill('#user_login','demo');
+  await page.fill('#user_pass',process.env.QA_PASSWORD);
+  await page.click('#wp-submit');
+  await page.waitForURL('**/wp-admin/**');
+  await page.goto(origin+'/wp-admin/options-general.php?page=doorman-ai');
+  await page.locator('#doorman-connected').waitFor();
+  const tabs = page.locator('#doorman-ai-tabs');
+  const capture = async (id, locator) => {
+    await page.evaluate(()=>window.scrollTo(0,0));
+    const rect = await locator.boundingBox();
+    assert.ok(rect && rect.width > 800);
+    await page.screenshot({path:'screenshots/screenshot-'+id+'.png',
+      clip:{x:rect.x-8, y:rect.y+await page.evaluate(()=>window.scrollY)-6,
+        width:Math.min(1150,rect.width+16),height:755}, animations:'disabled'});
+  };
+  await capture(1,page.locator('.doorman-ai-settings'));
+  for(const [tab,id] of [['chat',2],['requests'],['integrations',3],['alerts'],['shopper',4],['assistant']]){
+    await tabs.locator('[data-tab="'+tab+'"]').click();
+    await page.locator('html[data-doorman-tab="'+tab+'"]').waitFor();
+    if(id) await capture(id,tabs);
+  }
+  assert.deepEqual(errors,[]);
+} finally {
+  await browser.close();
+}
