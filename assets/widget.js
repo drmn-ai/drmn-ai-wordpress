@@ -100,7 +100,8 @@ header button { background: transparent; color: #fff; font-size: 22px; line-heig
 .card:hover b, .card:focus-visible b { text-decoration: underline; }
 .card:focus-visible { outline: 2px solid var(--fd); outline-offset: 2px; }
 .actions { align-self: flex-start; }
-.actions button.resume { background: var(--fd); color: #fff; border-radius: 999px; padding: 8px 14px; font-weight: 600; }
+.actions button.cart:disabled { cursor: default; opacity: .6; }
+.actions button.cart, .actions button.resume, .actions button.draft { background: var(--fd); color: #fff; border-radius: 999px; padding: 8px 14px; font-weight: 600; }
 .actions a.book { display: inline-block; background: var(--fd); color: #fff; border-radius: 999px; padding: 8px 14px; font-weight: 600; text-decoration: none; }
 .reqform { align-self: stretch; background: #fff; border: 1px solid #e5e7eb; border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
 .reqform label { display: flex; flex-direction: column; gap: 3px; font-size: 13px; color: #374151; }
@@ -116,8 +117,16 @@ textarea { flex: 1; resize: none; border: 1px solid #d1d5db; border-radius: 12px
 	font: inherit; color: inherit; background: #fff; max-height: 110px; min-height: 40px; }
 form button { height: 40px; padding: 0 14px; border-radius: 12px; background: var(--fd); color: #fff; font-weight: 600; }
 form button.ghost { background: #f3f4f6; color: #111827; display: inline-flex; align-items: center; gap: 6px; }
-form button.live { background: #b91c1c; color: #fff; }
+form.in-call, form:has(.mute:not([hidden])) { flex-wrap: wrap; }
+form.in-call textarea, form:has(.mute:not([hidden])) textarea { flex-basis: 100%; min-width: 0; }
+form.in-call button, form:has(.mute:not([hidden])) button { flex: none; }
+form button[hidden] { display: none; }
+form button.live, form button.muted { background: #b91c1c; color: #fff; }
 form button:disabled { opacity: .55; cursor: default; }
+.privacy { margin: 0; padding: 10px 14px; border-top: 1px solid #dbe2eb; color: #334155; background: #f4f7fa; font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; max-height: 42%; overflow: auto; flex-shrink: 0; }
+.privacy p { margin: 0; white-space: pre-line; }
+.privacy button { margin-top: 8px; min-height: 40px; padding: 7px 15px; background: var(--fd); color: #fff; border-radius: 8px; }
+form[inert] { opacity: .55; }
 form svg { width: 18px; height: 18px; }
 @media (max-width: 520px) {
 	:host(.middle-right), :host(.middle-left) { top: auto; bottom: 20px; transform: none; }
@@ -154,6 +163,7 @@ form svg { width: 18px; height: 18px; }
 		<form>
 			${ cfg.chat ? `<textarea rows="1" maxlength="2000" aria-label="${ esc( t.input ) }" placeholder="${ esc( t.input ) }"></textarea>` : '' }
 			${ cfg.voice ? `<button type="button" class="ghost talk">${ icon.mic }<span>${ esc( t.talk ) }</span></button>` : '' }
+			${ cfg.voice ? `<button type="button" class="ghost mute" aria-pressed="false" hidden>${ esc( t.mute || 'Mute' ) }</button>` : '' }
 			${ cfg.chat ? `<button type="submit">${ esc( t.send ) }</button>` : '' }
 		</form>
 	</section>
@@ -162,6 +172,8 @@ form svg { width: 18px; height: 18px; }
 </div>`;
 			this.wrap = root.querySelector( '.wrap' );
 			this.log = root.querySelector( '.log' );
+			this.form = root.querySelector( 'form' );
+			this.mute = root.querySelector( '.mute' );
 			this.input = root.querySelector( 'textarea' );
 			this.talk = root.querySelector( '.talk' );
 			this.history = [];
@@ -169,6 +181,11 @@ form svg { width: 18px; height: 18px; }
 			this.call = null;
 			this.shown = new Map();
 			this.chatTargets = new Map();
+
+			// Agreement belongs to this instance only. Do not persist it or auto-send a queued question.
+			if ( cfg.privacyNotice ) {
+				this.showNotice( cfg.privacyNotice, cfg.requireAck === true, cfg.noticeVersion );
+			}
 
 			const launch = root.querySelector( '.launch' );
 			const toggle = ( open ) => {
@@ -179,13 +196,19 @@ form svg { width: 18px; height: 18px; }
 					if ( ! this.log.children.length ) {
 						this.add( 'bot', t.greeting );
 					}
-					( this.input || this.talk ).focus();
+					( this.agree || this.input || this.talk ).focus();
 				} else {
 					// Closing the panel (the button, the close mark or Escape) cancels a page the doorman was about to open.
 					clearTimeout( this.opening );
 					this.opening = null;
 					if ( this.call ) {
 						this.endCall();
+					}
+					// Closing also drops a call waiting to continue, so the next page never starts it unseen.
+					this.pendingResume = null;
+					if ( this.resumeRow ) {
+						this.resumeRow.remove();
+						this.resumeRow = null;
 					}
 				}
 			};
@@ -194,7 +217,7 @@ form svg { width: 18px; height: 18px; }
 			root.addEventListener( 'keydown', ( e ) => {
 				if ( e.key === 'Escape' ) { toggle( false ); launch.focus(); }
 			} );
-			root.querySelector( 'form' ).addEventListener( 'submit', ( e ) => { e.preventDefault(); this.send(); } );
+			this.form.addEventListener( 'submit', ( e ) => { e.preventDefault(); this.send(); } );
 			if ( this.input ) {
 				this.input.addEventListener( 'keydown', ( e ) => {
 					if ( e.key === 'Enter' && ! e.shiftKey && ! e.isComposing ) { e.preventDefault(); this.send(); }
@@ -207,6 +230,7 @@ form svg { width: 18px; height: 18px; }
 				} );
 			}
 			if ( this.talk ) {
+				this.mute.addEventListener( 'click', () => this.toggleMute() );
 				this.talk.addEventListener( 'click', () => ( this.call ? this.endCall() : this.startCall() ) );
 			}
 
@@ -255,7 +279,7 @@ form svg { width: 18px; height: 18px; }
 				this.opening = null;
 				const back = this.restore();
 				if ( back && back.call && cfg.voice && ! this.call ) {
-					this.resumeCall( back.call );
+					this.resumeCall( back.call, back.muted );
 				}
 			} );
 			const arrival = fromHash( location.hash );
@@ -263,7 +287,7 @@ form svg { width: 18px; height: 18px; }
 				toggle( true );
 			}
 			if ( kept && kept.call && cfg.voice ) {
-				this.resumeCall( kept.call );
+				this.resumeCall( kept.call, kept.muted );
 			}
 			if ( null !== arrival ) {
 				toggle( true );
@@ -293,6 +317,67 @@ form svg { width: 18px; height: 18px; }
 			}
 		}
 
+		/**
+		 * Shows the site's visitor notice above the form. With `require`, chat and calls wait for "I agree",
+		 * which records `version` for the requests that follow.
+		 */
+		showNotice( text, require, version ) {
+			if ( this.agree || ! text ) {
+				return;
+			}
+			const form = this.form;
+			if ( this.notice ) {
+				this.notice.remove();
+			}
+			const notice = ( this.notice = document.createElement( 'div' ) );
+			notice.className = 'privacy';
+			const copy = document.createElement( 'p' );
+			copy.textContent = text;
+			notice.appendChild( copy );
+			form.before( notice );
+			if ( ! require ) {
+				return;
+			}
+			const button = document.createElement( 'button' );
+			button.type = 'button';
+			button.textContent = t.agree || 'I agree';
+			this.agree = button;
+			// During a call the form keeps Stop and Mute working; only what needs agreement waits.
+			form.inert = ! this.call;
+			button.addEventListener( 'click', () => {
+				this.noticeAck = version;
+				this.agree = null;
+				form.inert = false;
+				notice.remove();
+				this.notice = null;
+				( this.input || this.talk ).focus();
+				// A call that was on before this page waits for an explicit tap, never starts by itself here.
+				const resume = this.pendingResume;
+				this.pendingResume = null;
+				if ( resume && ! this.call ) {
+					this.offerResume( resume.recap, resume.muted );
+				}
+			} );
+			notice.appendChild( button );
+		}
+
+		/**
+		 * The server refuses with 409 and the current notice when this page has not agreed to it: the owner
+		 * turned the requirement on, or changed the notice, after the page loaded. Shows it in place.
+		 */
+		needsAgreement( res, data ) {
+			if ( res.status !== 409 || ! data || data.error !== 'notice_required' || typeof data.notice !== 'string' || ! data.notice.trim()
+				|| typeof data.notice_version !== 'string' || ! /^[0-9a-f]{64}$/.test( data.notice_version ) ) {
+				return false;
+			}
+			// The server allows 300 characters counted as code points, so an emoji never cuts the end off.
+			this.showNotice( Array.from( data.notice.trim() ).slice( 0, 300 ).join( '' ), true, data.notice_version );
+			if ( this.agree ) {
+				this.agree.focus();
+			}
+			return true;
+		}
+
 		/** Hides the invite for the rest of the visit. */
 		dropInvite() {
 			if ( this.inviteTimer ) {
@@ -309,6 +394,13 @@ form svg { width: 18px; height: 18px; }
 		ask( question ) {
 			const text = ( question || '' ).trim().slice( 0, 500 );
 			if ( ! text || ! this.input || this.busy ) {
+				return;
+			}
+			if ( this.agree ) {
+				// Not asked yet: the same link works once the visitor agrees, or Send does, since the question
+				// waits in the box. Agreeing never sends it by itself.
+				this.input.value = text;
+				this.agree.focus();
 				return;
 			}
 			this.asked = this.asked || new Set();
@@ -336,6 +428,7 @@ form svg { width: 18px; height: 18px; }
 		// ------------------------------------------------------------ chat
 
 		async send() {
+			if ( this.agree ) { this.agree.focus(); return; }
 			const text = this.input ? this.input.value.trim() : '';
 			if ( ! text || this.busy ) {
 				return;
@@ -381,6 +474,7 @@ form svg { width: 18px; height: 18px; }
 		}
 
 		async postMessages( messages ) {
+			if ( this.agree ) { this.agree.focus(); return; }
 			if ( this.busy || ! cfg.chat || ! messages.length ) {
 				return;
 			}
@@ -396,6 +490,33 @@ form svg { width: 18px; height: 18px; }
 					body: JSON.stringify( body ),
 				} );
 				const data = await res.json();
+				if ( this.needsAgreement( res, data ) ) {
+					// Not sent: give the visitor's words back so they can send them once they agree.
+					typing.remove();
+					const last = this.history[ this.history.length - 1 ];
+					if ( last && last.role === 'user' && last.content === messages[ messages.length - 1 ].content ) {
+						this.history.pop();
+						const mine = Array.from( this.log.querySelectorAll( '.msg.me' ) ).pop();
+						if ( mine && mine.textContent === last.content ) {
+							mine.remove();
+						}
+						// Keep both when the visitor has started another message meanwhile, the refused one first.
+						if ( this.input ) {
+							const draft = this.input.value.trim();
+							const combined = draft ? last.content + '\n' + draft : last.content;
+							if ( ! draft || combined.length <= this.input.maxLength ) {
+								this.input.value = combined;
+							} else {
+								// Assigning .value bypasses maxlength. Keep a second draft
+								// available separately so a resend cannot silently truncate it.
+								this.input.value = last.content;
+								this.holdDraft( draft );
+							}
+						}
+					}
+					this.busy = false;
+					return;
+				}
 				const reply = data.reply || data.message || t.error;
 				typing.className = 'msg bot';
 				typing.textContent = '';
@@ -407,6 +528,8 @@ form svg { width: 18px; height: 18px; }
 					data.actions.forEach( ( action ) => {
 						if ( action && action.type === 'show' && typeof action.target === 'string' ) {
 							this.show( action.target, offered );
+						} else if ( cfg.cart && action && action.type === 'add_to_cart' ) {
+							this.cartButton( action );
 						}
 					} );
 				}
@@ -428,11 +551,63 @@ form svg { width: 18px; height: 18px; }
 			this.log.scrollTop = this.log.scrollHeight;
 		}
 
+		cartButton( action ) {
+			const body = cartPayload( action );
+			if ( ! body || ! sameOrigin( cfg.rest, location.origin ) ) {
+				return;
+			}
+			const row = document.createElement( 'div' );
+			row.className = 'actions';
+			const button = document.createElement( 'button' );
+			button.type = 'button';
+			button.className = 'cart';
+			button.textContent = action.label || t.addToCart || 'Add to cart';
+			button.addEventListener( 'click', async () => {
+				if ( button.disabled || this.agree ) {
+					return;
+				}
+				button.disabled = true;
+				const headers = { 'Content-Type': 'application/json' };
+				if ( cfg.nonce ) {
+					headers[ 'X-WP-Nonce' ] = cfg.nonce;
+				}
+				try {
+					const response = await fetch( cfg.rest + 'cart/add', {
+						method: 'POST', headers, credentials: 'same-origin', redirect: 'error', body: JSON.stringify( body ),
+					} );
+					const result = await response.json();
+					if ( response.ok ) {
+						this.add( 'note', result.message || t.added || 'Added to your cart.' );
+						return;
+					}
+					// Offer the shop's own fallback only if WooCommerce did not process this request.
+					if ( result.code === 'cart_unavailable' && sameOrigin( result.url, location.origin ) ) {
+						const link = document.createElement( 'a' );
+						link.href = result.url;
+						link.textContent = button.textContent;
+						link.className = 'book';
+						button.replaceWith( link );
+						return;
+					}
+					this.add( 'note', result.message || t.error );
+				} catch ( err ) {
+					this.add( 'note', t.error );
+				}
+				button.disabled = false;
+			} );
+			row.appendChild( button );
+			this.log.appendChild( row );
+			this.log.scrollTop = this.log.scrollHeight;
+		}
+
 		// ------------------------------------------------------------ voice
 
-		async startCall( recap ) {
+		async startCall( recap, muted ) {
+			if ( this.agree ) { this.agree.focus(); return; }
+			if ( this.resumeRow ) { this.resumeRow.remove(); this.resumeRow = null; }
 			const call = ( this.call = { nodes: [], playing: [], playAt: 0, provider: 'xai', pending: [], queued: [], cancelled: {} } );
 			call.recap = Array.isArray( recap ) ? recap : null;
+			setComposerCall( this.form, true );
 			this.talk.classList.add( 'live' );
 			this.talk.querySelector( 'span' ).textContent = t.stop;
 			const status = this.add( 'note', t.connecting );
@@ -451,9 +626,23 @@ form svg { width: 18px; height: 18px; }
 				this.dropCall( call );
 				return;
 			}
+			this.mute.hidden = false;
+			// A call muted on the last page stays muted here: no audio until the visitor unmutes.
+			if ( muted === true ) {
+				this.setMuted( call, true );
+			}
 			try {
-				const res = await fetch( cfg.rest + 'voice/session', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' } );
+				const res = await fetch( cfg.rest + 'voice/session', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify( { notice_ack: this.noticeAck } ) } );
 				const data = await res.json();
+				if ( this.call === call && this.needsAgreement( res, data ) ) {
+					status.remove();
+					return this.endCall( true );
+				}
+				if ( res.ok && data && data.provider === 'vapi' ) {
+					// The server has already created this call, so a visitor who leaves from here on still hangs it up.
+					call.provider = 'vapi';
+					call.vapiUrl = data.url;
+				}
 				if ( this.call !== call ) {
 					this.dropCall( call );
 					return;
@@ -463,12 +652,16 @@ form svg { width: 18px; height: 18px; }
 					return this.endCall( true );
 				}
 				call.provider = PROVIDERS.indexOf( data.provider ) === -1 ? 'xai' : data.provider;
-				withEndCall( call.provider, data );
-				withShowOnPage( call.provider, data, this.collectActions() );
-				if ( call.recap ) {
-					withRecap( call.provider, data, call.recap );
-				} else if ( this.history.length ) {
-					withChat( call.provider, data, this.history );
+				// Until now call.provider was only a placeholder, so the call was not one to resume on another page.
+				call.resolved = true;
+				if ( call.provider !== 'vapi' ) {
+					withEndCall( call.provider, data );
+					withShowOnPage( call.provider, data, this.collectActions() );
+					if ( call.recap ) {
+						withRecap( call.provider, data, call.recap );
+					} else if ( this.history.length ) {
+						withChat( call.provider, data, this.history );
+					}
 				}
 				call.ctx = new AudioContext( { sampleRate: data.sample_rate || RATE } );
 				if ( call.provider !== 'openai' ) {
@@ -479,7 +672,9 @@ form svg { width: 18px; height: 18px; }
 					this.dropCall( call );
 					return;
 				}
-				if ( call.provider === 'deepgram' ) {
+				if ( call.provider === 'vapi' ) {
+					this.openVapi( call, data, status );
+				} else if ( call.provider === 'deepgram' ) {
 					this.openDeepgram( call, data, status );
 				} else if ( call.provider === 'openai' ) {
 					await this.openOpenai( call, data, status );
@@ -507,7 +702,13 @@ form svg { width: 18px; height: 18px; }
 			}
 			clearInterval( call.keepAlive );
 			this.cancelHangUp( call );
-			if ( call.ws && call.ws.readyState < 2 ) {
+			if ( call.provider === 'vapi' && call.vapiUrl && ( ! call.ws || call.ws.readyState === 0 ) ) {
+				// Closing an unopened socket would leave the Vapi call running until its time limit.
+				hangUpVapi( call.vapiUrl, call.ws );
+			} else if ( call.ws && call.ws.readyState < 2 ) {
+				if ( call.provider === 'vapi' && call.ws.readyState === 1 ) {
+					try { call.ws.send( JSON.stringify( { type: 'end-call' } ) ); } catch ( err ) {}
+				}
 				call.ws.close();
 			}
 			if ( call.pc ) {
@@ -526,6 +727,12 @@ form svg { width: 18px; height: 18px; }
 		}
 
 		sendVoiceText( call, text ) {
+			if ( call.provider === 'vapi' ) {
+				this.stopPlayback( call );
+				call.typed.push( text.trim() );
+				call.ws.send( JSON.stringify( { type: 'add-message', message: { role: 'user', content: text }, triggerResponseEnabled: true } ) );
+				return;
+			}
 			if ( call.provider === 'deepgram' ) {
 				call.ws.send( JSON.stringify( { type: 'InjectUserMessage', content: text } ) );
 				return;
@@ -901,10 +1108,95 @@ form svg { width: 18px; height: 18px; }
 			ws.onclose = () => { if ( this.call === call ) { this.endCall(); } };
 		}
 
+		toggleMute() {
+			const call = this.call;
+			if ( ! call || ! call.stream ) {
+				return;
+			}
+			this.setMuted( call, ! call.muted );
+		}
+
+		setMuted( call, muted ) {
+			call.muted = muted;
+			// Disable the WebRTC track too. Drop buffered speech if setup is still pending.
+			call.stream.getAudioTracks().forEach( ( track ) => { track.enabled = ! call.muted; } );
+			if ( call.muted ) {
+				call.pending.length = 0;
+			}
+			this.mute.classList.toggle( 'muted', call.muted );
+			this.mute.setAttribute( 'aria-pressed', String( call.muted ) );
+			this.mute.textContent = call.muted ? ( t.unmute || 'Unmute' ) : ( t.mute || 'Mute' );
+		}
+
+		// Vapi has already configured the assistant on the server. The socket is for this call only.
+		openVapi( call, data, status ) {
+			if ( ! VAPI_URL.test( data.url ) || data.sample_rate !== RATE ) {
+				status.textContent = t.error;
+				return this.endCall( true );
+			}
+			const ws = ( call.ws = new WebSocket( data.url ) );
+			ws.binaryType = 'arraybuffer';
+			call.typed = [];
+			call.startup = setTimeout( () => {
+				if ( this.call === call ) { status.textContent = t.error; this.endCall( true ); }
+			}, 20000 );
+			ws.onopen = () => {
+				if ( this.call !== call ) { this.dropCall( call ); return; }
+				clearTimeout( call.startup );
+				call.timer = setTimeout( () => { if ( this.call === call ) { this.endCall(); } }, data.max_seconds * 1000 );
+				try {
+					this.attachMic( call, ( audio ) => {
+						if ( this.call === call && ws.readyState === 1 ) { ws.send( audio ); }
+					} );
+					status.textContent = t.listening;
+					this.flushQueued( call );
+				} catch ( err ) { status.textContent = t.error; this.endCall( true ); }
+			};
+			ws.onmessage = ( e ) => {
+				if ( this.call !== call ) { return; }
+				if ( e.data instanceof ArrayBuffer ) {
+					if ( e.data.byteLength >= 2 ) { this.playPcm( call, new Int16Array( e.data, 0, e.data.byteLength >> 1 ) ); }
+					return;
+				}
+				let msg;
+				try { msg = JSON.parse( e.data ); } catch ( err ) { return; }
+				if ( ! msg ) { return; }
+				if ( msg.type === 'user-interrupted' || ( msg.type === 'speech-update' && msg.role === 'user' && msg.status === 'started' ) ) {
+					this.stopPlayback( call );
+				} else if ( msg.type === 'transcript' && msg.transcriptType === 'final' && typeof msg.transcript === 'string' && msg.transcript.trim() ) {
+					// Typed turns were already added to the log, even if queued while connecting.
+					if ( msg.role === 'assistant' ) {
+						call.typed = [];
+						this.add( 'bot', msg.transcript );
+					} else if ( msg.role === 'user' ) {
+						if ( call.typed[ 0 ] === msg.transcript.trim() ) {
+							call.typed.shift();
+						} else {
+							this.add( 'me', msg.transcript ).dataset.spoken = '1';
+						}
+					}
+				// As in Playground, a "hang" reports a delayed response, not a disconnect.
+				} else if ( msg.type === 'status-update' && msg.status === 'ended' ) {
+					this.endCall();
+				} else if ( msg.type === 'error' ) {
+					status.textContent = t.error;
+					this.endCall( true );
+				}
+			};
+			ws.onerror = () => { if ( this.call === call ) { status.textContent = t.error; this.endCall( true ); } };
+			ws.onclose = () => { if ( this.call === call ) { this.endCall(); } };
+		}
+
 		attachMic( call, onAudio ) {
 			const source = call.ctx.createMediaStreamSource( call.stream );
 			const mic = new AudioWorkletNode( call.ctx, 'doorman-ai-mic' );
-			mic.port.onmessage = ( e ) => onAudio( e.data );
+			mic.port.onmessage = ( e ) => {
+				if ( this.call === call ) {
+					// Muted, the provider still hears silence, so its voice detection ends the visitor's turn.
+					// The zero-filled frames carry nothing from the microphone.
+					onAudio( call.muted ? new ArrayBuffer( e.data.byteLength ) : e.data );
+				}
+			};
 			source.connect( mic );
 			call.nodes.push( source, mic );
 		}
@@ -1112,6 +1404,7 @@ form svg { width: 18px; height: 18px; }
 		/** The chat request, with the page's targets so the reply can show one of them. */
 		chatBody( messages ) {
 			const body = { messages: messages, conversation: this.chatId, page: location.href };
+			if ( this.noticeAck ) { body.notice_ack = this.noticeAck; }
 			const list = pageActions( document, location );
 			this.chatTargets = new Map( list.map( ( a ) => [ a.id, a ] ) );
 			if ( list.length ) {
@@ -1303,7 +1596,10 @@ form svg { width: 18px; height: 18px; }
 				history: this.history.concat( this.callLines( this.call ) ).slice( -40 ),
 				lines: lines.slice( -KEEP_LINES ),
 				open: this.wrap.classList.contains( 'open' ),
-				call: !! this.call,
+				// Only a call whose provider is known can be resumed, and never a Vapi call, which starts fresh.
+				// A continuation still waiting for agreement or a tap carries on to the next page too.
+				call: ( !! this.call && this.call.resolved === true && this.call.provider !== 'vapi' ) || ( ! this.call && ( !! this.pendingResume || !! this.resumeRow ) ),
+				muted: this.call ? this.call.muted === true : !! ( this.pendingResume ? this.pendingResume.muted : this.resumeMuted ),
 			};
 			try {
 				sessionStorage.setItem( KEEP_KEY, JSON.stringify( state ) );
@@ -1330,6 +1626,8 @@ form svg { width: 18px; height: 18px; }
 				return null;
 			}
 			this.keptAt = state.at;
+			this.pendingResume = null;
+			this.resumeRow = null;
 			this.log.replaceChildren();
 			state.lines.slice( -KEEP_LINES ).forEach( ( line ) => {
 				if ( ! line || typeof line !== 'object' ) {
@@ -1353,14 +1651,20 @@ form svg { width: 18px; height: 18px; }
 			if ( typeof state.id === 'string' && /^[0-9a-f-]{16,64}$/i.test( state.id ) ) {
 				this.chatId = state.id;
 			}
-			return { open: state.open === true, call: state.call === true ? recapOf( state.lines ) : null };
+			return { open: state.open === true, call: state.call === true ? recapOf( state.lines ) : null, muted: state.muted === true };
 		}
 
 		/**
 		 * The visitor was on a call when the page changed. Picks it up again right away when the browser lets this
 		 * page play sound. Otherwise it waits for one tap, which browsers require before a page may play sound.
 		 */
-		resumeCall( recap ) {
+		resumeCall( recap, muted ) {
+			if ( this.agree ) {
+				// Keep the call for the agreement callback, which offers "Continue the call".
+				this.pendingResume = { recap, muted: muted === true };
+				this.agree.focus();
+				return;
+			}
 			let allowed = false;
 			try {
 				const probe = new AudioContext();
@@ -1368,19 +1672,47 @@ form svg { width: 18px; height: 18px; }
 				probe.close();
 			} catch ( err ) {}
 			if ( allowed ) {
-				this.startCall( recap );
+				this.startCall( recap, muted );
 				return;
 			}
+			this.offerResume( recap, muted );
+		}
+
+		/** Keep an unsent draft out of history and page storage. Only the visitor can restore it. */
+		holdDraft( draft ) {
 			const row = document.createElement( 'div' );
+			row.className = 'actions';
+			const button = document.createElement( 'button' );
+			button.type = 'button';
+			button.className = 'draft';
+			button.textContent = t.restoreDraft || 'Restore other draft';
+			button.addEventListener( 'click', () => {
+				if ( this.agree ) { this.agree.focus(); return; }
+				const current = this.input.value;
+				this.input.value = draft;
+				draft = current;
+				if ( ! draft.trim() ) { row.remove(); }
+				this.input.focus();
+			} );
+			row.appendChild( button );
+			this.log.appendChild( row );
+			this.log.scrollTop = this.log.scrollHeight;
+		}
+
+		/** Shows "Continue the call", which starts the call again on a tap, still muted if it was. */
+		offerResume( recap, muted ) {
+			if ( this.resumeRow ) { this.resumeRow.remove(); }
+			const row = document.createElement( 'div' );
+			this.resumeRow = row;
+			this.resumeMuted = muted === true;
 			row.className = 'actions';
 			const button = document.createElement( 'button' );
 			button.type = 'button';
 			button.className = 'resume';
 			button.textContent = t.resume || 'Continue the call';
 			button.addEventListener( 'click', () => {
-				row.remove();
-				if ( ! this.call ) {
-					this.startCall( recap );
+				if ( ! this.call && this.resumeRow === row ) {
+					this.startCall( recap, muted );
 				}
 			} );
 			row.appendChild( button );
@@ -1550,7 +1882,9 @@ form svg { width: 18px; height: 18px; }
 		}
 
 		async sendRequest( box, inputs, button, err ) {
+			if ( this.agree ) { this.agree.focus(); return; }
 			const body = {};
+			if ( this.noticeAck ) { body.notice_ack = this.noticeAck; }
 			Object.keys( inputs ).forEach( ( key ) => { body[ key ] = inputs[ key ].value.trim(); } );
 			if ( ! body.name || ! body.contact ) {
 				err.textContent = t.formMissing || t.error;
@@ -1566,6 +1900,10 @@ form svg { width: 18px; height: 18px; }
 					body: JSON.stringify( body ),
 				} );
 				const data = await res.json();
+				if ( this.needsAgreement( res, data ) ) {
+					button.disabled = false;
+					return;
+				}
 				if ( ! res.ok || ! data.ok ) {
 					err.textContent = data.message || t.error;
 					button.disabled = false;
@@ -1617,9 +1955,12 @@ form svg { width: 18px; height: 18px; }
 				const res = await fetch( cfg.rest + 'tool', {
 					method: 'POST',
 					headers: { 'Content-Type': 'application/json' },
-					body: JSON.stringify( { name: name, arguments: args, channel: 'voice', page: location.href } ),
+					body: JSON.stringify( { name: name, arguments: args, channel: 'voice', page: location.href, notice_ack: this.noticeAck } ),
 				} );
 				const data = await res.json();
+				if ( this.needsAgreement( res, data ) ) {
+					return { message: 'Not saved. Wait for the visitor to agree to the current notice before trying again.' };
+				}
 				if ( ! res.ok || ! data || typeof data !== 'object' ) {
 					return { error: ( data && data.message ) || 'Unknown tool.' };
 				}
@@ -1657,6 +1998,15 @@ form svg { width: 18px; height: 18px; }
 		}
 
 		async submitLead( args ) {
+			if ( this.agree ) {
+				return { ok: false, saved: false, delivered: false, message: 'Wait for the visitor to agree to the current notice before trying again.' };
+			}
+			// WordPress exposes capture_lead through its existing tool endpoint.
+			if ( cfg.leadCapture === true ) {
+				const result = await this.runTool( 'capture_lead', args );
+				this.noteLead( result );
+				return result;
+			}
 			let data = { ok: false, saved: false, delivered: false, message: t.error };
 			try {
 				const res = await fetch( cfg.rest + 'leads', {
@@ -1669,9 +2019,15 @@ form svg { width: 18px; height: 18px; }
 						summary: args.summary || '',
 						page: location.href,
 						channel: 'voice',
+						...( this.noticeAck ? { notice_ack: this.noticeAck } : {} ),
 					} ),
 				} );
 				const body = await res.json();
+				if ( this.needsAgreement( res, body ) ) {
+					// The owner required agreement, or changed the notice, during this call. The doorman can try again once the visitor agrees.
+					return { ok: false, saved: false, delivered: false,
+						message: 'Not saved yet. The visitor must first press I agree under the site notice shown in the chat, then you can try again.' };
+				}
 				data = body && typeof body === 'object' ? body : data;
 			} catch ( err ) {}
 			this.noteLead( data );
@@ -1718,7 +2074,8 @@ form svg { width: 18px; height: 18px; }
 		 */
 		callLines( call ) {
 			const lines = [];
-			if ( ! call || ! call.startEl || call.startEl.parentNode !== this.log ) {
+			// Vapi starts fresh. Keep its visible transcript out of follow-up text requests.
+			if ( ! call || call.provider === 'vapi' || ! call.startEl || call.startEl.parentNode !== this.log ) {
 				return lines;
 			}
 			for ( let el = call.startEl.nextElementSibling; el; el = el.nextElementSibling ) {
@@ -1750,6 +2107,11 @@ form svg { width: 18px; height: 18px; }
 			this.cancelOpen( call );
 			this.call = null;
 			this.dropCall( call );
+			setComposerCall( this.form, false );
+			this.mute.hidden = true;
+			this.mute.classList.remove( 'muted' );
+			this.mute.setAttribute( 'aria-pressed', 'false' );
+			this.mute.textContent = t.mute || 'Mute';
 			this.talk.classList.remove( 'live' );
 			this.talk.querySelector( 'span' ).textContent = t.talk;
 			if ( ! quiet ) { this.add( 'note', t.ended ); }
@@ -1757,6 +2119,28 @@ form svg { width: 18px; height: 18px; }
 				this.returnToVisitor( undelivered );
 			}
 		}
+	}
+
+	function setComposerCall( form, active ) {
+		if ( form && form.classList ) {
+			form.classList.toggle( 'in-call', !! active );
+		}
+	}
+
+	// Only send the fields used by the shop. Never truncate malformed IDs or quantities.
+	function cartPayload( action ) {
+		if ( ! action ) {
+			return null;
+		}
+		const integer = ( value ) => typeof value === 'string' && /^\d+$/.test( value ) ? Number( value ) : value;
+		const product = integer( action.product_id );
+		const variation = integer( action.variation_id === undefined ? 0 : action.variation_id );
+		const quantity = integer( action.quantity === undefined ? 1 : action.quantity );
+		if ( ! Number.isSafeInteger( product ) || product < 1 || ! Number.isSafeInteger( variation ) || variation < 0
+			|| ! Number.isSafeInteger( quantity ) || quantity < 1 || quantity > 10 ) {
+			return null;
+		}
+		return { product_id: product, variation_id: variation, quantity: quantity };
 	}
 
 	// The chat sent to the AI: the most recent messages, cut from the start 6 at a time once there are more
@@ -1815,7 +2199,31 @@ form svg { width: 18px; height: 18px; }
 	}
 
 	// Voice providers the widget knows. Anything else is treated as xAI, as before.
-	const PROVIDERS = [ 'xai', 'openai', 'gemini', 'deepgram' ];
+	const PROVIDERS = [ 'xai', 'openai', 'gemini', 'deepgram', 'vapi' ];
+	// The call-specific socket address the server returns for a Vapi call.
+	const VAPI_URL = /^wss:\/\/(?:[a-z0-9-]+\.)+vapi\.ai\//i;
+
+	/**
+	 * Ends a Vapi call the visitor left before its socket opened: waits for that socket, or opens one, only
+	 * to send end-call. No microphone or audio is attached. Gives up after 10 seconds.
+	 */
+	function hangUpVapi( url, ws ) {
+		if ( typeof url !== 'string' || ! VAPI_URL.test( url ) ) {
+			return;
+		}
+		try {
+			const sock = ws && ws.readyState === 0 ? ws : new WebSocket( url );
+			const stop = setTimeout( () => { try { sock.close(); } catch ( err ) {} }, 10000 );
+			sock.onmessage = null;
+			sock.onclose = () => clearTimeout( stop );
+			sock.onerror = () => clearTimeout( stop );
+			sock.onopen = () => {
+				clearTimeout( stop );
+				try { sock.send( JSON.stringify( { type: 'end-call' } ) ); } catch ( err ) {}
+				sock.close();
+			};
+		} catch ( err ) {}
+	}
 	// Gemini Live takes microphone audio at 16 kHz.
 	const GEMINI_RATE = 16000;
 

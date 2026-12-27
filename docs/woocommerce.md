@@ -20,7 +20,7 @@ This guide describes version 0.3.11. Install the plugin first: see [Installing D
 - Doorman.ai installed, with the Status checklist green: HTTPS, permalinks, discovery file, AI provider, and database. If you use voice, an xAI setup that is ready has no Voice row; a Deepgram setup shows a Voice row that should be green. See [Installing Doorman.ai](install.md).
 - WooCommerce active.
 - **Account sign-in** ticked under **Settings → Doorman.ai → For personal AI agents**. It is on by default.
-- **Signed-in order lookup** on under **Settings → Doorman.ai → Capabilities**. It is on by default when WooCommerce is active. Turning it off removes `orders:read` and leaves account sign-in on.
+- **Signed-in order lookup** on under **Settings → Doorman.ai → Integrations → Capabilities**. It is on by default when WooCommerce is active. Turning it off removes `orders:read` and leaves account sign-in on.
 - Customers with accounts on your shop. Orders placed as a guest are not visible to a signed-in agent, even with the same email address. A visitor in the chat or on a voice call (any voice provider) can check one order with **Deeper WooCommerce**, by giving its number and billing email. See [Which orders are visible](#which-orders-are-visible).
 - Your site can send email. WordPress sends each customer an email when an agent is connected. If your shop's other emails arrive, these will too.
 
@@ -124,7 +124,7 @@ Consider mentioning this in your shop's privacy policy, which WordPress manages 
 ## Turning it off
 
 - **Untick Account sign-in** to stop new connections. Agents already connected keep working until the customer disconnects them.
-- **Turn off Signed-in order lookup** under **Settings → Doorman.ai → Capabilities**. Account sign-in stays on, and `orders:read` is no longer offered. This is on by default while WooCommerce is active, which is the same behavior as before the capability existed.
+- **Turn off Signed-in order lookup** under **Settings → Doorman.ai → Integrations → Capabilities**. Account sign-in stays on, and `orders:read` is no longer offered. This is on by default while WooCommerce is active, which is the same behavior as before the capability existed.
 - **Block an agent** by adding its host to **Blocked agents**. Its requests are refused.
 - **Deactivating WooCommerce** removes order access: connected agents keep only account:read.
 

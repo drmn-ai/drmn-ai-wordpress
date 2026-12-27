@@ -47,6 +47,7 @@ const make = ( cfg ) => new Function( 'document', 'fetch', 'cfg', 't', `
 		add( kind, text ) { const el = document.createElement( 'div' ); el.className = kind; el.textContent = text; this.log.appendChild( el ); return el; }
 		${ method( 'bookingButton() {' ) }
 		${ method( 'requestForm( prefill ) {' ) }
+		${ method( 'needsAgreement( res, data ) {' ) }
 		${ method( 'async sendRequest( box, inputs, button, err ) {' ) }
 	};
 ` )( document, fetch, cfg, t );

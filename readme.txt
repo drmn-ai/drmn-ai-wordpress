@@ -4,7 +4,7 @@ Tags: chatbot, voice, ai, agents, assistant
 Requires at least: 6.4
 Tested up to: 6.9
 Requires PHP: 8.1
-Stable tag: 0.3.15
+Stable tag: 0.3.18
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -19,16 +19,28 @@ Doorman.ai gives your site a concierge desk that is open to people and to their 
 * A choice of where the chat button sits: bottom right (the default), bottom left, bottom center, middle right, or middle left.
 * A Personal Agent Protocol endpoint, so a person's AI agent can find your site and ask its assistant questions.
 * Account sign-in for AI agents: a customer can connect their agent to their account, and the assistant then answers questions about their own orders (status, items, totals, shipping, and tracking) with WooCommerce. Read-only: agents can't change, cancel, or place orders.
-* Capabilities under Settings → Doorman.ai. Turn each module on or off: signed-in order lookup, lead capture and human handoff (a name, an email, and a short summary, sent only after the visitor confirms), and, with WooCommerce, Deeper WooCommerce (guest order check by order number and billing email, live price, stock, and variations, and a one-click add to cart). An add-on registers another capability with the doorman_ai_register_capabilities hook.
+* Find Capabilities under Settings → Doorman.ai → Integrations. You can enable Google Calendar booking or adjust signed-in order lookup, lead capture and human handoff (a name, an email, and a short summary, sent only after the visitor confirms), and, with WooCommerce, Deeper WooCommerce (guest order check by order number and billing email, live price, stock, and variations, and a one-click add to cart). An add-on registers another capability with the doorman_ai_register_capabilities hook.
 
 Install, activate, paste an API key. The plugin is free. No mandatory Doorman fees. Your host and AI provider may charge. Voice is optional.
 
-* Mystery shopper is optional. Connect a free drmn.ai account with GitHub under Settings → Doorman.ai → Mystery shopper. Match the code and return within ten minutes. Pick a profile and run a two-question visit with your saved model. Save or clear the report. All other plugin features work without a drmn.ai account.
-* Manage individual team requests under Recent requests from visitors. Export JSON or confirm deletion. WordPress stores the latest 50 requests and attempts email delivery. Lead capture has separate CSV export and deletion controls. Local deletion does not affect email, other services or backups.
+* Mystery shopper is optional. Connect a free drmn.ai account with GitHub under Settings → Doorman.ai → Mystery shopper. Match the code and return within ten minutes. Pick a profile and run a two-question visit with your saved model. Save or clear the report. Other local plugin features work without an account.
+* Optional Doorman Admin preview. Open it from Settings → Doorman.ai for guided setup, usage, integrations and a text Playground. Only saving the form in WordPress publishes a draft.
+* Follow up in Settings → Doorman.ai → Open inbox. Choose Manage visitor data to export JSON or confirm deletion in Data & privacy. WordPress keeps the latest 50 visitor forms and attempts email delivery. Leads have a separate CSV export. Local deletion does not affect email, other services or backups.
 
 Copyright (C) 2026 Arnaud Budkiewicz.
 
+== Using Doorman Admin ==
+
+1. On an HTTPS site, save your chat provider key in Settings → Doorman.ai. Choose Open Doorman Admin. Keep the settings tab open.
+2. Continue with GitHub if asked. Return to the Admin tab opened by WordPress. Check the site address.
+3. Edit House rules or Knowledge. In the Playground choose Human visitor or Personal agent and Test draft. Use fictional details.
+4. Select Send draft to WordPress. Review the changes in the original tab. Apply draft to form fills in the fields. Save Changes publishes them. Reload before saving to discard the edits.
+
+Admin and Mystery shopper are separate opt-ins. Local settings, visitor features and the Inbox work without a drmn.ai account.
+
 == External services ==
+
+Optional Doorman Admin opens https://app.drmn.ai/connect only when requested. GitHub authenticates you when you choose Continue with GitHub. Sign-in alone grants no website access. Admin handles an account identifier and normal network metadata. The two tabs share settings, business facts, model name, integration status, usage totals and test answers in memory for up to 30 minutes. API keys and visitor records stay out of this connection. WordPress sends draft tests and site context to your chosen AI provider. Charges may apply. You can choose to save a shortcut to your public site address in this browser. Choose Forget to remove it. See https://drmn.ai/docs/data#wordpress-admin.
 
 Optional Mystery shopper uses https://app.drmn.ai/wordpress to connect with GitHub and fetch profiles. Only after you opt in, the plugin sends a random credential for connection checks, profile requests and disconnect. The service stores a numeric GitHub ID, connection fingerprint, creation time and confirmation status. Network requests can reveal IP addresses. Disconnect before uninstalling or remove the account at the link above. The profile service receives no AI key, site settings, visitor messages, goals, test transcript or report. Your AI provider processes the five test steps and may bill you. The current visit is available locally for up to 15 minutes per administrator. See https://drmn.ai/docs/data for data handling and https://drmn.ai/pricing for costs.
 
@@ -42,6 +54,7 @@ This plugin sends data to the AI provider you configure, by default xAI (https:/
 * When Chat provider is Meta Muse, chat and agent messages, instructions, relevant site content and tool results go to https://api.meta.ai/v1/chat/completions with your own Meta key. See https://dev.meta.ai/ for service terms and model access. For voice, select a separate provider with its own key.
 * When Chat provider is Google Gemini, chat questions go to Google's OpenAI-compatible address, https://generativelanguage.googleapis.com/v1beta/openai.
 * Chat and voice share the conversation. When a visitor starts a call after typing, the last few typed messages and replies (up to about 1,500 characters) go to the voice provider with the call. When they type after a call, the lines said on the call go to the chat provider with the next question. If chat and voice use different providers, each one receives what was said through the other.
+* When Voice provider is Vapi (https://vapi.ai), your server creates one web call per visitor at https://api.vapi.ai/call with your Vapi private key, sending the site instructions, the greeting, the chosen language model and voice, and the call's length. Recording, logging and transcripts are turned off for the call. The visitor's browser then connects to the call's WebSocket address on vapi.ai and sends microphone audio there. The settings page checks the key by reading one assistant at https://api.vapi.ai/assistant, which creates no call. See https://vapi.ai/terms-of-service and https://vapi.ai/privacy.
 * When Voice provider is Deepgram (https://deepgram.com), your server asks Deepgram for a short-lived token at https://api.deepgram.com/v1/auth/grant with Authorization: Token. The Deepgram API key stays on the server. The visitor's browser then connects to the Voice Agent WebSocket for the region you chose (global wss://agent.deepgram.com/v1/agent/converse, or the United States, European Union, Australia, or India endpoint) and sends microphone audio there. Chat still uses the AI provider configured above. The chat API key is not included in the voice session. A custom model address, if set, is a URL only.
 
 See https://x.ai for xAI's terms of service and privacy policy, https://openai.com/policies for OpenAI's, https://ai.google.dev/gemini-api/terms for the Gemini API's, and https://deepgram.com for Deepgram's.
@@ -74,6 +87,21 @@ Doorman.ai is the new name of Open Concierge. WordPress sees it as a new plugin,
 Personal agents find the new endpoint through /.well-known/poppy.json on their next visit. An OPEN_CONCIERGE_API_KEY constant in wp-config.php keeps working; DOORMAN_AI_API_KEY is the new name. Deepgram voice uses DOORMAN_AI_DEEPGRAM_API_KEY, which is separate from the chat key.
 
 == Changelog ==
+
+= 0.3.18 =
+* Open Doorman Admin from WordPress over HTTPS. Sign in with GitHub to review your setup, try House rules and test a draft as a visitor or a personal agent. The connection is optional.
+* Send a draft back for review. Only Save Changes in WordPress publishes it. Your existing settings stay in place.
+* Check for changes to available chat models and upcoming voice model retirements.
+
+= 0.3.17 =
+* Open Settings → Doorman.ai → Integrations to check saved providers, WooCommerce permissions and booking options. Planned integrations and separate installs are labeled.
+* Manage capabilities such as Google Calendar booking on the Integrations tab. Your saved settings stay in place.
+
+= 0.3.16 =
+* Open the Inbox under Settings → Doorman.ai to review saved chat forms and leads. Filter by email status, mark requests resolved and reopen them. Existing records start open. Status changes do not send email.
+* Follow links between a request and its record in Data & privacy. Manage exports, deletion, the visitor notice and optional cleanup of resolved requests there. Cleanup is off by default.
+* Review an updated visitor notice without reloading or losing an unsent question. Closing the widget cancels a pending call continuation.
+* Restore WooCommerce add-to-cart buttons, the in-call layout and microphone mute controls. Keep the shared widget compatible with hosted Vapi calls. The WordPress provider choices stay the same.
 
 = 0.3.15 =
 * Chat provider can be Anthropic Claude (Claude Haiku 5.5 by default, also Sonnet 5.5 and Opus 5.5), through Anthropic's Messages API, or Meta Muse (muse-spark-1.3 by default) at Meta's Model API. Voice for both uses a separate provider with its own key.

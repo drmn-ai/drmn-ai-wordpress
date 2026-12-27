@@ -71,6 +71,7 @@ function page( voice, provider ) {
 function harness( rows ) {
 	const sent = [];
 	const players = [];
+	const sockets = [];
 	const waiting = [];
 	const root = element( 'html' );
 	const voiceProvider = element( 'select', { value: 'deepgram' } );
@@ -91,6 +92,13 @@ function harness( rows ) {
 		pause() { this.paused = true; }
 		end() { ( this.listeners.ended || [] ).forEach( ( fn ) => fn() ); }
 	}
+	class FakeWebSocket {
+		constructor( url, protocols ) { this.url = url; this.protocols = protocols; this.messages = []; this.listeners = {}; sockets.push( this ); }
+		addEventListener( type, fn ) { this.listeners[type] = fn; }
+		close() { this.closed = true; }
+		send( value ) { this.messages.push( JSON.parse( value ) ); }
+		message( data ) { this.listeners.message( { data: JSON.stringify( data ) } ); }
+	}
 	class FakeForm { constructor() { this.fields = {}; } append( k, v ) { this.fields[ k ] = v; } }
 	class FakeAbort { constructor() { this.signal = { aborted: false }; } abort() { this.signal.aborted = true; } }
 	// Each request waits until the test answers it, so a late answer can be tried.
@@ -106,13 +114,13 @@ function harness( rows ) {
 		preview: { url: '/wp-admin/admin-ajax.php', action: 'doorman_ai_voice_preview', nonce: 'n1', loading: 'Getting a sample…', playing: 'Playing', stop: 'Stop', play: 'Play', failed: 'Couldn\'t play this voice.', blocked: 'The browser blocked playback. Click Play again.' },
 	};
 	const location = { hash: '', search: '', pathname: '/wp-admin/options-general.php' };
-	const win = { doormanAiCatalog: catalog, fetch, AbortController: FakeAbort };
+	const win = { doormanAiCatalog: catalog, fetch, AbortController: FakeAbort, WebSocket: FakeWebSocket };
 	new Function( 'window', 'document', 'doormanAiCatalog', 'fetch', 'FormData', 'Audio', 'location', 'history', 'URLSearchParams', 'AbortController', script )(
 		win, doc, catalog, fetch, FakeForm, FakeAudio, location, {}, URLSearchParams, FakeAbort
 	);
 	const settle = () => new Promise( ( r ) => setTimeout( r, 0 ) );
 	return {
-		sent, players, voiceProvider, FakeAudio,
+		sent, players, sockets, voiceProvider, FakeAudio,
 		async answer( i, answer ) { waiting[ i ].answer( answer ); await settle(); },
 		settle,
 	};
@@ -189,6 +197,68 @@ async function run( { answer, playFails = false, voice = 'flux-jordan-en', provi
 	await h.answer( 0, { success: true, data: { audio: 'AA==', type: 'audio/mpeg' } } );
 	await b.button.fire( 'click' );
 	check( h.players[ 0 ].paused && a.button.textContent === 'Play', 'starting another sample stops the one playing' );
+}
+
+const grant = { success: true, data: { realtime: { token: 'ek_d34db33f0123', model: 'gpt-realtime-2.1-mini', text: 'The fixed sample.' } } };
+{
+	const openai = page( 'marin', 'openai' );
+	const h = harness( [ openai ] );
+	await openai.button.fire( 'click' );
+	await h.answer( 0, grant );
+	const ws = h.sockets[0];
+	check( ws.url === 'wss://api.openai.com/v1/realtime?model=gpt-realtime-2.1-mini' && ws.protocols.join( ',' ) === 'realtime,openai-insecure-api-key.ek_d34db33f0123', 'OpenAI sample starts the fixed endpoint using only the ephemeral credential' );
+	ws.message( { type: 'session.created' } );
+	ws.message( { type: 'session.created' } );
+	const request = ws.messages[0];
+	check( ws.messages.length === 1 && request.type === 'response.create' && request.response.conversation === 'none' && request.response.tool_choice === 'none' && request.response.input[0].content[0].text === 'The fixed sample.', 'OpenAI sample sends one fixed text request with no tools' );
+	ws.message( { type: 'response.created', response: { id: 'sample' } } );
+	ws.message( { type: 'response.output_audio.delta', response_id: 'different', delta: 'AQI=' } );
+	ws.message( { type: 'response.output_audio.delta', response_id: 'sample', delta: 'AAAAAA==' } );
+	ws.message( { type: 'response.done', response: { id: 'sample', status: 'completed' } } );
+	await h.settle();
+	const wave = Buffer.from( h.players[0].src.split( ',' )[1], 'base64' );
+	check( ws.closed && wave.toString( 'ascii', 0, 4 ) === 'RIFF' && wave.readUInt32LE( 24 ) === 24000 && wave.readUInt32LE( 40 ) === 4 && wave.subarray( 44 ).equals( Buffer.alloc( 4 ) ), 'OpenAI plays only its complete matching 24 kHz WAV and closes the socket' );
+}
+{
+	const openai = page( 'marin', 'openai' );
+	const h = harness( [ openai ] );
+	await openai.button.fire( 'click' );
+	await h.answer( 0, grant );
+	const ws = h.sockets[0];
+	ws.message( { type: 'session.created' } );
+	await h.voiceProvider.fire( 'change' );
+	ws.message( { type: 'response.created', response: { id: 'sample' } } );
+	ws.message( { type: 'response.output_audio.delta', response_id: 'sample', delta: 'AAAAAA==' } );
+	ws.message( { type: 'response.done', response: { id: 'sample', status: 'completed' } } );
+	await h.settle();
+	check( ws.closed && h.players.length === 0 && openai.button.textContent === 'Play' && ! openai.button.disabled, 'switching providers cancels a pending OpenAI sample and ignores late audio' );
+}
+{
+	const openai = page( 'marin', 'openai' );
+	const h = harness( [ openai ] );
+	await openai.button.fire( 'click' );
+	await h.answer( 0, grant );
+	const ws = h.sockets[0];
+	ws.message( { type: 'session.created' } );
+	ws.message( { type: 'response.created', response: { id: 'sample' } } );
+	ws.message( { type: 'response.output_audio.delta', response_id: 'sample', delta: 'AAAAAA==' } );
+	ws.message( { type: 'response.done', response: { id: 'sample', status: 'incomplete' } } );
+	await h.settle();
+	check( ws.closed && h.players.length === 0 && openai.status.classList.contains( 'is-error' ), 'OpenAI partial output is not played and exposes a safe error' );
+	check( openai.button.textContent === 'Play' && ! openai.button.disabled, 'a failed OpenAI sample restores Play' );
+	await openai.button.fire( 'click' );
+	await h.answer( 1, grant );
+	const retry = h.sockets[1];
+	retry.message( { type: 'session.created' } );
+	retry.message( { type: 'response.created', response: { id: 'retry' } } );
+	retry.message( { type: 'response.output_audio.delta', response_id: 'retry', delta: 'AAAAAA==' } );
+	retry.message( { type: 'response.done', response: { id: 'retry', status: 'completed' } } );
+	await h.settle();
+	check( h.players.length === 1 && openai.button.textContent === 'Stop', 'Play retries after an incomplete response' );
+	h.players[0].end();
+	await openai.button.fire( 'click' );
+	await h.settle();
+	check( h.players.length === 2 && h.sent.length === 2 && h.sockets.length === 2, 'replaying the last completed OpenAI sample does not mint a new grant' );
 }
 
 if ( failed ) {

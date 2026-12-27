@@ -13,7 +13,7 @@ Doorman.ai ships four:
 
 Settings for every capability are stored in the `doorman_ai_settings` option, under `capabilities[<id>]`. A missing row means the capability's default. Saving the settings page writes the toggle and the fields.
 
-The same interface is what an add-on uses. Hook `doorman_ai_register_capabilities` and nothing in core has to change for a new capability to show up under **Settings → Doorman.ai → Capabilities**.
+The same interface is what an add-on uses. Hook `doorman_ai_register_capabilities` and nothing in core has to change for a new capability to show up under **Settings → Doorman.ai → Integrations → Capabilities**.
 
 Tools whose `channels` include `voice` are offered on every voice provider: xAI, OpenAI, Gemini, and Deepgram. The widget runs them on any call. Lead capture on a call uses the `capture_lead` tool so the assistant does not read a markup tag aloud. Deeper WooCommerce's guest order, product, and add-to-cart tools are included the same way. Public site search (`search_site`) is added to every voice session, separate from these capabilities. Deepgram setup, including `DOORMAN_AI_DEEPGRAM_API_KEY` and the regional Voice Agent sockets, is in [Installing Doorman.ai](install.md).
 

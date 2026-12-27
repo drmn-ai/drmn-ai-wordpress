@@ -234,7 +234,7 @@ final class CalendarBooking extends PluginCapability {
 		}
 		$tokens['broken'] = time();
 		update_option( self::TOKENS, $tokens, false );
-		$settings = admin_url( 'options-general.php?page=doorman-ai&tab=requests' );
+		$settings = admin_url( 'options-general.php?page=doorman-ai&tab=integrations' );
 		wp_mail(
 			(string) get_option( 'admin_email' ),
 			/* translators: %s: site name */
@@ -623,7 +623,7 @@ final class CalendarBooking extends PluginCapability {
 
 	private static function back( string $note ): void {
 		set_transient( 'doorman_ai_google_note_' . get_current_user_id(), $note, 5 * MINUTE_IN_SECONDS );
-		wp_safe_redirect( admin_url( 'options-general.php?page=doorman-ai&tab=requests' ) );
+		wp_safe_redirect( admin_url( 'options-general.php?page=doorman-ai&tab=integrations' ) );
 		exit;
 	}
 

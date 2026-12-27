@@ -458,7 +458,24 @@ final class ProviderHealth {
 		}
 		$identity = $this->actingVoiceIdentity();
 		$key      = $this->plugin->voiceKey();
-		if ( Voice::PROVIDER_VAPI === $provider ) {
+		if ( Voice::PROVIDER_VAPI === $provider && ! isset( $args['instructions'] ) ) {
+			// A health check, not a visitor's call: creating a Vapi call could bill the site, so this only
+			// reads one assistant with the key and discards the answer.
+			$response = null;
+			$answer   = '' === trim( $key ) ? null : wp_remote_get(
+				Voice::VAPI_CHECK_URL,
+				array(
+					'headers'     => array( 'Authorization' => 'Bearer ' . trim( $key ) ),
+					'timeout'     => 10,
+					'redirection' => 0,
+				)
+			);
+			if ( null !== $answer && ! is_wp_error( $answer ) ) {
+				$response = array( 'status' => (int) wp_remote_retrieve_response_code( $answer ), 'body' => '' );
+			}
+			$token = is_array( $response ) && 200 === $response['status'] ? 'vapi-key-ok' : null;
+			$host  = Voice::HOSTS[ Voice::PROVIDER_VAPI ];
+		} elseif ( Voice::PROVIDER_VAPI === $provider ) {
 			// Vapi's call address is the credential. The private key stays in this request's header.
 			$request  = Voice::vapiRequest(
 				array(

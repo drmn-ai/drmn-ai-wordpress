@@ -60,7 +60,19 @@ final class Voice {
 	);
 	public const VAPI_VOICES = array( 'Clara', 'Elliot', 'Emma', 'Godfrey', 'Kai', 'Layla', 'Naina', 'Neil', 'Nico', 'Sagar', 'Savannah', 'Sid' );
 
-	public const DEFAULT_VAPI_MODEL = 'gpt-4.1-mini';
+	public const DEFAULT_VAPI_MODEL = 'gpt-5.4-mini';
+
+	/**
+	 * Vapi models that stop working on a date, with the model a call uses from then on. Vapi retires
+	 * gpt-4.1-mini and gpt-4o-mini on January 14, 2027: https://docs.vapi.ai/migrating-from-gpt-4-1
+	 */
+	public const VAPI_RETIREMENTS = array(
+		'gpt-4.1-mini' => array( '2027-01-14', 'gpt-5.4-mini' ),
+		'gpt-4o-mini'  => array( '2027-01-14', 'gpt-5.4-mini' ),
+	);
+
+	/** Read-only key check: lists at most one assistant and never creates a call. */
+	public const VAPI_CHECK_URL = 'https://api.vapi.ai/assistant?limit=1';
 	public const DEFAULT_VAPI_VOICE = 'Clara';
 
 	/** Vapi calls have no live search or actions, so the agent sends those tasks to the chat. */
@@ -99,7 +111,21 @@ final class Voice {
 
 	public const DEFAULT_LISTEN         = 'nova-3';
 	public const DEFAULT_THINK_PROVIDER = 'open_ai';
-	public const DEFAULT_THINK_MODEL    = 'gpt-4o-mini';
+	public const DEFAULT_THINK_MODEL    = 'gpt-6-luna';
+
+	/**
+	 * Deepgram-managed OpenAI think models that OpenAI shuts down on January 14, 2027. OpenAI names
+	 * gpt-6-luna as the replacement (developers.openai.com/api/docs/deprecations), and Deepgram lists
+	 * it as a managed open_ai model. Value: shutdown date (UTC) and replacement.
+	 *
+	 * @var array<string,array{0:string,1:string}>
+	 */
+	public const THINK_RETIREMENTS = array(
+		'gpt-4o-mini'  => array( '2027-01-14', 'gpt-6-luna' ),
+		'gpt-4.1-mini' => array( '2027-01-14', 'gpt-6-luna' ),
+		'gpt-4o'       => array( '2027-01-14', 'gpt-6-luna' ),
+		'gpt-4.1'      => array( '2027-01-14', 'gpt-6-luna' ),
+	);
 	public const DEFAULT_SPEAK          = 'aura-2-thalia-en';
 
 	/** @var array<string,string> Region code => Voice Agent WebSocket URL. Empty is the global endpoint. */
@@ -350,7 +376,7 @@ final class Voice {
 	 */
 	public static function vapiRequest( array $args ): ?array {
 		$key     = trim( (string) ( $args['api_key'] ?? '' ) );
-		$model   = (string) ( $args['voice_model'] ?? '' );
+		$model   = self::vapiModel( (string) ( $args['voice_model'] ?? '' ), (int) ( $args['now'] ?? time() ) );
 		$voice   = (string) ( $args['voice_name'] ?? '' );
 		$seconds = (int) ( $args['max_seconds'] ?? 0 );
 		if ( '' === $key || ! isset( self::VAPI_MODELS[ $model ] ) || ! in_array( $voice, self::VAPI_VOICES, true ) || $seconds < 10 ) {
@@ -513,6 +539,30 @@ final class Voice {
 	}
 
 	/**
+	 * The think model a call uses: the saved one, or, from the start of its shutdown date (UTC), the
+	 * replacement on the same Deepgram-managed provider. Only open_ai with no custom endpoint moves.
+	 * The saved setting is not changed, and nothing here reacts to an error, a timeout or a rate limit.
+	 */
+	/** The Vapi model a call uses at `$now`: a retired model is sent as its replacement from its date. */
+	public static function vapiModel( string $model, int $now ): string {
+		$retired = self::VAPI_RETIREMENTS[ $model ] ?? null;
+		if ( null === $retired ) {
+			return $model;
+		}
+		$cutoff = strtotime( $retired[0] . 'T00:00:00Z' );
+		return false !== $cutoff && $now >= $cutoff ? $retired[1] : $model;
+	}
+
+	public static function thinkModel( string $provider, string $model, string $endpoint, int $now ): string {
+		$retired = self::THINK_RETIREMENTS[ $model ] ?? null;
+		if ( null === $retired || 'open_ai' !== self::thinkProvider( $provider ) || '' !== $endpoint ) {
+			return $model;
+		}
+		$cutoff = strtotime( $retired[0] . 'T00:00:00Z' );
+		return false !== $cutoff && $now >= $cutoff ? $retired[1] : $model;
+	}
+
+	/**
 	 * The Settings message sent after Deepgram's Welcome. Audio is 24 kHz linear16, the same
 	 * PCM the widget already records and plays.
 	 *
@@ -529,6 +579,7 @@ final class Voice {
 		$model  = '' !== $model ? $model : self::DEFAULT_THINK_MODEL;
 
 		$endpoint = self::effectiveEndpoint( $think, (string) ( $args['think_endpoint'] ?? '' ) );
+		$model    = self::thinkModel( $think, $model, $endpoint, isset( $args['now'] ) ? (int) $args['now'] : time() );
 		$prompt   = self::capPrompt( (string) ( $args['instructions'] ?? '' ), '' === $endpoint );
 		$thinkBody = array(
 			'provider'  => array(

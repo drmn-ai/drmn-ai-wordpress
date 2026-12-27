@@ -53,14 +53,14 @@ setComposerCall( composer, 0 );
 check( ! composer.classList.contains( 'in-call' ), 'a falsy flag turns the call layout off' );
 check( ( setComposerCall( null, true ), setComposerCall( {}, true ), true ), 'a missing form is ignored' );
 
-const start = source.indexOf( 'async startCall()' );
+const start = source.indexOf( 'async startCall(' );
 const end = source.indexOf( 'endCall( quiet )' );
 const on = source.indexOf( 'setComposerCall( this.form, true )' );
 const off = source.indexOf( 'setComposerCall( this.form, false )' );
 check( start !== -1 && start < on && on < end, 'startCall adds the call layout class' );
 check( end !== -1 && end < off, 'endCall removes the call layout class' );
 
-const resting = css.match( /form \{[^}]+\}/ );
+const resting = css.match( /^form \{[^}]+\}/m );
 check( !! resting && resting[ 0 ].includes( 'display: flex' ) && ! resting[ 0 ].includes( 'flex-wrap' ), 'the resting composer stays on one row' );
 check( css.includes( 'form.in-call, form:has(.mute:not([hidden])) { flex-wrap: wrap; }' ), 'an active call wraps the composer' );
 check( css.includes( 'form.in-call textarea, form:has(.mute:not([hidden])) textarea { flex-basis: 100%; min-width: 0; }' ), 'the textarea takes its own full row and can shrink' );

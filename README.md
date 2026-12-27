@@ -1,6 +1,6 @@
 # Doorman.ai for WordPress
 
-This free plugin runs on your WordPress site. There is no mandatory Doorman fee or account. Your host, AI provider and optional integrations may charge. See [pricing](https://drmn.ai/pricing). Visitors get a chat and voice assistant. Voice uses xAI by default, or OpenAI Realtime, Google Gemini Live, or Deepgram's Voice Agent API when **Voice provider** is `openai`, `gemini` or `deepgram`. Their personal AI agents get a Personal Agent Protocol endpoint on the same site, at `/.well-known/poppy.json`. With WooCommerce, a customer can connect their own agent to their account so it can look up that customer's orders. Lookup is read-only. Extra behavior (lead capture, signed-in orders, guest orders, live price, add to cart) is a capability an add-on can extend with `doorman_ai_register_capabilities`.
+This free plugin runs on your WordPress site. There is no mandatory Doorman fee or account. Your host, AI provider and optional integrations may charge. See [pricing](https://drmn.ai/pricing). Visitors get a chat and voice assistant. Chat uses xAI by default, or OpenAI, Google Gemini, Meta Muse, Anthropic Claude or another OpenAI-style API. Voice uses xAI by default, or OpenAI Realtime, Google Gemini Live, or Deepgram's Voice Agent API when **Voice provider** is `openai`, `gemini` or `deepgram`. Their personal AI agents get a Personal Agent Protocol endpoint on the same site, at `/.well-known/poppy.json`. With WooCommerce, a customer can connect their own agent to their account so it can look up that customer's orders. Lookup is read-only. Extra behavior (lead capture, signed-in orders, guest orders, live price, add to cart) is a capability an add-on can extend with `doorman_ai_register_capabilities`.
 
 The assistant runs inside WordPress. It does not ship with a customer hostname, an API key, or a private server URL. Every key and every provider address comes from **Settings → Doorman.ai**, or from a constant in `wp-config.php`. The default provider address is xAI's public API (`https://api.x.ai/v1`), which you can change.
 
@@ -33,23 +33,43 @@ A copy from before this updater cannot see those releases. Upload one zip that i
 
 WordPress then opens **Settings → Doorman.ai**. The **Settings** link on the Plugins screen goes to the same page.
 
+## Try a draft with Doorman Admin
+
+Version 0.3.18 adds an optional [Doorman Admin](https://app.drmn.ai/) connection. On HTTPS, save your provider key and choose **Settings → Doorman.ai → Open Doorman Admin**. Sign in with GitHub if prompted. Keep WordPress open. You can still run the plugin without signing in.
+
+Check your setup, edit House rules or Knowledge, and test one reply at a time as a visitor or a personal agent. WordPress uses your AI provider, which may charge for each test. Use fictional questions. The connection shares selected fields and answers between tabs. Provider keys and visitor records stay out of Admin.
+
+**Send draft to WordPress** returns the changes for review. **Apply draft to form** fills the fields. Only **Save Changes** in WordPress publishes them. See the [step-by-step guide](https://drmn.ai/docs/wordpress#admin) and [data details](https://drmn.ai/docs/data#wordpress-admin).
+
 ## Optional Mystery shopper
 
-Only this feature needs a free drmn.ai account. Under **Settings → Doorman.ai → Mystery shopper**, connect with GitHub, compare the code, approve and return within ten minutes. Any site administrator with the manage_options capability can then run visits. Disconnect in the tab to remove the site link before uninstalling. [Manage the account](https://app.drmn.ai/wordpress) to revoke every link, including one left behind after an offline disconnect.
+Mystery shopper has its own free account connection. Under **Settings → Doorman.ai → Mystery shopper**, connect with GitHub, compare the code, approve and return within ten minutes. Any site administrator with the manage_options capability can then run visits. Disconnect in the tab to remove the site link before uninstalling. [Manage the account](https://app.drmn.ai/wordpress) to revoke every link, including one left behind after an offline disconnect.
 
 Choose one of four profiles, edit the goal and start a visit. Use fictional data. Your site runs two questions, two answers and a review with the saved chat model. This is a text simulation, including the personal agent profile. It uses public knowledge without customer tools, orders or live delivery. The separate limit is 100 AI steps per site per UTC day. Your provider can bill these calls and retries. Review the suggestions yourself. Nothing is published automatically.
 
 WordPress keeps the current visit in an administrator-specific transient for up to 15 minutes. Save the report, clear the visit or replace it with another. The credential is stored as a site option. Protect the database and backups. The optional profile service receives a random credential and routine network metadata. It stores a connection fingerprint, numeric GitHub ID, creation time and confirmation status. No customer messages, AI keys, settings, test goals, transcripts or reports go to the profile library.
 
+## Visitor inbox
+
+If you require agreement in **Data & privacy**, the plugin checks the notice version for chat, voice sessions, visitor forms and call leads. A changed notice appears in the widget. The visitor can review it, agree and send again. Older widgets may ask the visitor to reload. Clear site and CDN page caches after upgrading. Agreement is per widget and creates no saved consent record. Calls already connected continue until they end.
+
+Older plugin versions cannot enforce this setting. If you must downgrade, disable chat and voice before the downgrade and verify they remain disabled until you restore a compatible version.
+
+Open **Settings → Doorman.ai → Open inbox** to review the latest 50 visitor forms together with retained chat and voice leads. Existing items start open. **No email** shows open requests without a successful WordPress email handoff. Check connected forms and webhooks separately. Expand a request to read the details. Reply directly, then choose **Mark resolved**. Reopen it from **Resolved** if more work is needed.
+
+The inbox is local. Status changes do not send messages or require a drmn.ai account. If you enable automatic cleanup in **Data & privacy**, marking a request resolved starts the retention period. Reopening it stops expiry.
+
 ## Visitor data
 
 Website chat goes through WordPress to your configured provider. The browser can restore recent messages for 30 minutes in the same tab. There is no default permanent website chat archive. Voice uses the configured voice service. Personal agent history is stored in the WordPress database. Daily upkeep closes conversations after one idle day and removes closed ones after 90 days.
 
-**Take requests** attempts email delivery and keeps the latest 50 entries locally. Under **Recent requests from visitors**, export one as JSON or choose Delete and confirm. No drmn.ai account is required. **Lead capture** keeps a separate local table with individual deletion and CSV export of up to 5,000 recent entries. Check mail, webhook destinations, backups, integrations and your providers separately. Local deletion does not recall copies there. See [data and retention](https://drmn.ai/docs/data).
+Open **Settings → Doorman.ai → Data & privacy** to export a record as JSON or confirm permanent deletion. You can also choose **Manage visitor data** on a request in the Inbox. For a deleted personal agent conversation, the plugin keeps a hashed start identifier and deletion date for the normal 90-day retry window so a retry cannot recreate it. The marker contains no message or contact details.
+
+**Take requests** attempts email delivery and keeps the latest 50 entries locally. **Lead capture** stores leads separately and supports CSV export of up to 5,000 recent entries. Check mail, webhook destinations, backups, integrations and your providers separately. Local deletion does not recall copies there. See [data and retention](https://drmn.ai/docs/data).
 
 ## Configuration
 
-Everything is stored in the `doorman_ai_settings` option, except the API key when you set it in `wp-config.php`. Saving the page is one WordPress settings form: it checks the settings nonce and the `manage_options` capability, and each field is sanitized. The form is four tabs — Assistant & Widget, Chat & Voice, Requests & Agents, and Alerts & Limits — and saving keeps the fields on every tab. The status checklist stays above the tabs. Recent requests, leads, alerts, and personal-agent conversations stay below the form.
+The main settings form saves to `doorman_ai_settings`. Privacy settings are stored separately in `doorman_ai_privacy`. You can keep the API key in `wp-config.php`. The form checks the settings nonce and the `manage_options` capability and sanitizes each field. Saving keeps the fields on every tab. The status checklist stays above the tabs and alerts stay below the form.
 
 To keep the key out of the database, define one of these in `wp-config.php`. The settings page then hides the key field. The older name still works after the rename from Open Concierge.
 
@@ -114,12 +134,16 @@ Theme demo pages with placeholder text (lorem ipsum) and empty pages are always 
 | Deepgram API key | empty | Used only to mint a short-lived voice token. Stored unchanged in the database, and masked in the settings field. Or read from `DOORMAN_AI_DEEPGRAM_API_KEY`. Never sent to the browser. |
 | Speech model | `nova-3` | Deepgram speech-to-text. The list is `nova-3` (the default), `nova-2`, and `flux-general-en`, plus the streaming English models Deepgram lists. A Flux model uses the v2 API. Custom keeps any other id. |
 | Think provider | `open_ai` | Who answers during a Deepgram call. `open_ai`, `anthropic`, `google`, `groq`, and `nvidia` are Deepgram-managed. `deepgram` uses a Deepgram model. |
-| Think model | `gpt-4o-mini` | Documented models for the think provider, plus the ones Deepgram lists as managed. Changing the provider selects its default: `gpt-4o-mini` for OpenAI, `claude-haiku-4-5` for Anthropic, `gemini-3.5-flash` for Google, `openai/gpt-oss-20b` for Groq, `nvidia/nemotron-3.5-lightning-30b-a3b` for NVIDIA, and `think-fast` for Deepgram. Custom keeps any other id. |
+| Think model | `gpt-6-luna` | Documented models for the think provider, plus the ones Deepgram lists as managed. Changing the provider selects its default: `gpt-6-luna` for OpenAI, `claude-haiku-4-5` for Anthropic, `gemini-3.5-flash` for Google, `openai/gpt-oss-20b` for Groq, `nvidia/nemotron-3.5-lightning-30b-a3b` for NVIDIA, and `think-fast` for Deepgram. Custom keeps any other id. |
 | Speak voice | `aura-2-thalia-en` | The Aura-2 voices (`aura-2-andromeda-en`, `aura-2-apollo-en` and more), then Deepgram's 126 English Flux voices: the featured American ones first (`flux-jordan-en`, `flux-cole-en`, `flux-cliff-en`, then `flux-sienna-en`, `flux-jess-en`, `flux-heather-en`, `flux-hannah-en`), then the other American voices, then the other accents. Voices Deepgram lists later are added. A Flux voice uses the v2 API. **Play** plays Deepgram's recording of the voice when it published one, and otherwise reads a short sample with the Deepgram key. Custom keeps any other Deepgram voice id. |
 | Voice region | Global | Which Deepgram Voice Agent socket the browser opens. The token is still minted at `https://api.deepgram.com/v1/auth/grant`. |
 | Custom model address | empty | Under **Advanced** on Voice Calls. Optional OpenAI-compatible chat completions URL. Leave empty to use the managed model. Deepgram calls the address without your chat API key, so use a managed model when the address needs that key. A Deepgram think provider ignores this address. The section opens on its own when an address is already saved. |
 
-Model and voice lists refresh from each provider once a day, for the providers whose key is saved (xAI with the chat key when chat is on xAI; OpenAI and Gemini with their voice key or the chat key; Deepgram with its key). New models and voices appear after the documented ones. If a provider can't be reached, the list from before stays, and the bundled list is always there. **Chat & Voice** shows when the lists were last refreshed and has a **Refresh now** link. Opening the settings page also queues a refresh for WordPress's scheduler when a key changed or the lists are more than a day old. A sample from **Play** is kept for a week, so playing the same voice again doesn't call the provider.
+OpenAI shuts down `gpt-4o-mini`, `gpt-4.1-mini`, `gpt-4o` and `gpt-4.1` on January 14, 2027. From that UTC date, a site still set to one of them, with OpenAI as the think provider and no custom model address, sends `gpt-6-luna`, OpenAI's named replacement, which Deepgram also manages. The saved setting stays as it is, and the list marks those models with the date. Pick another model to choose for yourself, and try a call before then.
+
+Model and voice lists refresh from each provider once a day, for the providers whose key is saved (xAI with the chat key when chat is on xAI; OpenAI and Gemini with their voice key or the chat key; Deepgram with its key). New models and voices appear after the documented ones. If a provider can't be reached, the list from before stays, and the bundled list is always there. **Chat & Voice** shows when the lists were last refreshed and has a **Refresh now** link. Opening the settings page also queues a refresh for WordPress's scheduler when a key changed or the lists are more than a day old. A sample from **Play** is kept for a week for xAI, Gemini and Deepgram. An OpenAI sample is generated by Realtime and the last completed voice sample can be replayed on the same settings page without another provider call; reloading the page or sampling a different voice may generate another billable sample.
+
+For an official OpenAI, xAI or Gemini chat endpoint, **Chat & Voice** warns if the saved model previously appeared for that key but disappears from a complete model list. A failed, empty or paginated refresh cannot create a warning. This is an availability hint, not proof of retirement; it never changes the saved model. Custom endpoints and voice models do not use this check.
 
 Before going back to a plugin version without OpenAI and Gemini voice, set **Voice provider** back to xAI or Deepgram, or turn voice off. Older versions read an unknown voice provider as xAI. After switching to OpenAI or Gemini, a page that was already open still runs the old widget until it is reloaded, so its next call can fail once.
 
@@ -145,7 +169,7 @@ On the Requests & Agents tab:
 | Send requests to | admin email | Where request emails go. |
 | What to ask for | empty | What the assistant fills in from the chat, and the hint in the form's "What it's about" box. |
 
-To book in the chat instead of sending visitors to a booking page, turn on the **Book appointments in the chat (Google Calendar)** capability on the same tab. The assistant offers open times from your calendar and books the one the visitor picks. The booking page and the request form stay as fallbacks. Setup: [Installing Doorman.ai](docs/install.md#9-book-appointments-in-the-chat-optional).
+To book in the chat instead of sending visitors to a booking page, turn on the **Book appointments in the chat (Google Calendar)** capability under **Settings → Doorman.ai → Integrations**. The assistant offers open times from your calendar and books the one the visitor picks. The booking page and the request form stay as fallbacks. Follow the [Google Calendar setup guide](docs/install.md#9-book-appointments-in-the-chat-optional).
 
 A page can override the position with the `doorman_ai_widget_position` filter. Any link to `#doorman-chat`, or any element with the class `doorman-ai-open`, opens the chat.
 
@@ -176,13 +200,14 @@ A Deepgram call uses one WebSocket. The server mints a JWT at `POST https://api.
 
 ### Capabilities
 
-Each extra behavior is a capability: its own module, with its own on/off switch, under **Settings → Doorman.ai → Capabilities**. An add-on plugin registers another one on `doorman_ai_register_capabilities` with the same interface. See [Capabilities](docs/capabilities.md).
+Each extra behavior is a capability: its own module, with its own on/off switch, under **Settings → Doorman.ai → Integrations → Capabilities**. An add-on plugin registers another one on `doorman_ai_register_capabilities` with the same interface. See [Capabilities](docs/capabilities.md).
 
 | Capability | Default | What it does |
 |---|---|---|
 | Signed-in order lookup | On when WooCommerce is active | The existing read-only order lookup for a personal agent connected to a customer account. Turning it off removes `orders:read` and leaves account sign-in on. |
 | Lead capture and human handoff | On | When the assistant cannot answer, or a visitor asks for a person, a quote, or a follow-up, it collects a name, an email, and a short summary, and only sends them after the visitor confirms. Leads are stored, emailed (to the address you set, or the admin email), and can be forwarded to a webhook or to Contact Form 7, WPForms, Gravity Forms, or Fluent Forms. |
 | Deeper WooCommerce | On when WooCommerce is active | In chat and voice: check one order by order number and billing email (both must match; a wrong email looks the same as an unknown order), look up live price, sale price, stock, and variations, and show a one-click add-to-cart button. |
+| Book appointments in the chat (Google Calendar) | Off | [Connect Google Calendar](docs/install.md#9-book-appointments-in-the-chat-optional) to offer open times and book the time the visitor chooses. |
 
 Lead capture allows 5 leads per visitor and 50 for the whole site each day. Guest order lookup allows 8 checks per visitor every 10 minutes.
 

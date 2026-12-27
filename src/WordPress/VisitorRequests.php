@@ -40,6 +40,8 @@ final class VisitorRequests {
 		$request['at']     = gmdate( 'c' );
 		$request['mailed'] = $this->mail( $request ) ? '1' : '0';
 
+		// Even two identical submissions in the same second need distinct row tokens.
+		$request['inbox_id'] = wp_generate_uuid4();
 		$kept = false;
 		for ( $attempt = 0; $attempt < 3 && ! $kept; ++$attempt ) {
 			$all  = $this->recent();
@@ -50,7 +52,25 @@ final class VisitorRequests {
 
 	/** @return array<int,array<string,string>> Newest first. */
 	public function recent(): array {
-		return array_values( array_filter( (array) get_option( self::OPTION, array() ), 'is_array' ) );
+		// Older installations may have identical submissions. Assign stable IDs
+		// before issuing any row token, retrying if another writer got there first.
+		for ( $attempt = 0; $attempt < 3; ++$attempt ) {
+			$old  = (array) get_option( self::OPTION, array() );
+			$rows = array_values( array_filter( $old, 'is_array' ) );
+			$seen = array();
+			foreach ( $rows as $index => $row ) {
+				$id = $row['inbox_id'] ?? '';
+				if ( ! is_string( $id ) || '' === $id || isset( $seen[ $id ] ) ) {
+					$id = wp_generate_uuid4();
+					$rows[ $index ]['inbox_id'] = $id;
+				}
+				$seen[ $id ] = true;
+			}
+			if ( $rows === $old || $this->replace( $old, $rows ) ) {
+				return $rows;
+			}
+		}
+		return array();
 	}
 
 	/** Compare the whole list so a stale submission cannot resurrect a deleted request. */
@@ -74,6 +94,32 @@ final class VisitorRequests {
 	/** A row cannot silently change identity when a new request arrives. */
 	public static function token( array $row ): string {
 		return wp_hash( get_current_blog_id() . '|' . maybe_serialize( $row ) );
+	}
+
+	/** The token covers the whole row, including the latest status revision. */
+	public function setResolved( string $token, bool $resolve ): bool {
+		$rows = $this->recent();
+		foreach ( $rows as $index => $row ) {
+			if ( hash_equals( self::token( $row ), $token ) ) {
+				if ( $resolve === ! empty( $row['resolved_at'] ) ) {
+					return false;
+				}
+				$next = $rows;
+				$next[ $index ]['resolved_at']   = $resolve ? (string) time() : '0';
+				$next[ $index ]['inbox_version'] = (string) ( 1 + (int) ( $row['inbox_version'] ?? 0 ) );
+				return $this->replace( $rows, $next );
+			}
+		}
+		return false;
+	}
+
+	/** Leave a concurrent submission or reopen untouched. Daily upkeep can retry later. */
+	public function expireResolved( int $cutoff ): void {
+		$rows = $this->recent();
+		$keep = array_filter( $rows, static fn( $r ) => (int) ( $r['resolved_at'] ?? 0 ) <= 0 || (int) $r['resolved_at'] > $cutoff );
+		if ( count( $keep ) !== count( $rows ) ) {
+			$this->replace( $rows, array_values( $keep ) );
+		}
 	}
 
 	public function record( string $token, bool $remove ): ?array {

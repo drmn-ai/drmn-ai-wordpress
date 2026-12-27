@@ -5,6 +5,7 @@
 
 declare(strict_types=1);
 
+use DoormanAi\Core\ProviderCatalog;
 use DoormanAi\Core\ProviderError;
 use DoormanAi\Core\Voice;
 
@@ -38,18 +39,6 @@ check( Voice::KEY_CONSTANT === 'DOORMAN_AI_DEEPGRAM_API_KEY', 'the wp-config.php
 check( 'stored' === Voice::apiKey( null, 'stored' ), 'without the constant, the saved Deepgram key is used' );
 check( '' === Voice::apiKey( '', 'stored' ), 'an empty constant hides the saved key' );
 check( 'from-config' === Voice::apiKey( 'from-config', 'stored' ), 'the constant overrides the saved key' );
-
-$root = dirname( __DIR__ );
-$constantFile = tempnam( sys_get_temp_dir(), 'dgvoice' );
-file_put_contents(
-	$constantFile,
-	'<?php define("ABSPATH", ' . var_export( $root . '/', true ) . '); define("DOORMAN_AI_DEEPGRAM_API_KEY", "from-config"); require ' . var_export( $root . '/src/autoload.php', true ) . '; echo \\DoormanAi\\Core\\Voice::constantName(), "\\n", \\DoormanAi\\Core\\Voice::apiKey( (string) constant( \\DoormanAi\\Core\\Voice::constantName() ), "stored" );'
-);
-$constantOut = array();
-$constantCode = 0;
-exec( escapeshellarg( PHP_BINARY ) . ' ' . escapeshellarg( $constantFile ), $constantOut, $constantCode );
-unlink( $constantFile );
-check( 0 === $constantCode && array( 'DOORMAN_AI_DEEPGRAM_API_KEY', 'from-config' ) === $constantOut, 'defining DOORMAN_AI_DEEPGRAM_API_KEY in wp-config.php overrides the saved key' );
 
 $grant = Voice::grantRequest( 'dg-secret' );
 check( Voice::GRANT_URL === $grant['url'], 'the grant is requested from Deepgram auth' );
@@ -107,7 +96,7 @@ $deepgram = Voice::clientConfig(
 		'greeting'       => 'Hello there',
 		'listen_model'   => 'nova-3',
 		'think_provider' => 'open_ai',
-		'think_model'    => 'gpt-4o-mini',
+		'think_model'    => '',
 		'speak_model'    => 'aura-2-thalia-en',
 		'chat_api_key'   => 'chat-secret',
 	)
@@ -122,7 +111,7 @@ check( 'linear16' === $settings['audio']['input']['encoding'] && 24000 === $sett
 check( 'linear16' === $settings['audio']['output']['encoding'] && 24000 === $settings['audio']['output']['sample_rate'] && 'none' === $settings['audio']['output']['container'], 'output audio matches what the widget plays' );
 check( array( 'type' => 'deepgram', 'model' => 'nova-3' ) === $settings['agent']['listen']['provider'], 'nova-3 is the default speech model and stays on the v1 API' );
 check( array( 'type' => 'deepgram', 'model' => 'aura-2-thalia-en' ) === $settings['agent']['speak']['provider'], 'the default Aura voice stays on the v1 API' );
-check( 'open_ai' === $settings['agent']['think']['provider']['type'] && 'gpt-4o-mini' === $settings['agent']['think']['provider']['model'], 'the default think model is Deepgram-managed OpenAI' );
+check( 'open_ai' === $settings['agent']['think']['provider']['type'] && 'gpt-6-luna' === $settings['agent']['think']['provider']['model'], 'the default think model is Deepgram-managed OpenAI' );
 check( ! isset( $settings['agent']['think']['endpoint'] ), 'a managed model has no custom endpoint' );
 check( 'Be brief.' === $settings['agent']['think']['prompt'] && 'Hello there' === $settings['agent']['greeting'], 'the system prompt and greeting are sent' );
 check( 'search_site' === $settings['agent']['think']['functions'][0]['name'] && ! isset( $settings['agent']['think']['functions'][0]['type'] ), 'tools become Deepgram functions, without the xAI type field' );
@@ -226,7 +215,7 @@ check( 'api.vapi.ai' === Voice::HOSTS['vapi'], 'Vapi answers on its own host' );
 check( '' === Voice::realtimeKey( 'vapi', 'api.x.ai', 'chat-key', '' ) && ! Voice::ready( 'vapi', true, 'chat-key', 'api.x.ai', 'dg-key', '' ), 'Vapi voice is not ready on the chat or Deepgram key' );
 check( Voice::ready( 'vapi', true, '', 'api.openai.com', '', $vapi_key ), 'Vapi voice is ready with its own key while chat uses another provider' );
 check( 'DOORMAN_AI_VAPI_API_KEY' === Voice::VAPI_KEY_CONSTANT, 'the Vapi wp-config.php constant has the documented name' );
-check( 'gpt-4.1-mini' === Voice::DEFAULT_VAPI_MODEL && 'Clara' === Voice::DEFAULT_VAPI_VOICE && 7 === count( Voice::VAPI_MODELS ) && 12 === count( Voice::VAPI_VOICES ), 'Vapi offers seven models and twelve voices, with defaults' );
+check( 'gpt-5.4-mini' === Voice::DEFAULT_VAPI_MODEL && 'Clara' === Voice::DEFAULT_VAPI_VOICE && 7 === count( Voice::VAPI_MODELS ) && 12 === count( Voice::VAPI_VOICES ), 'Vapi offers seven models and twelve voices, with defaults' );
 
 $vapi = Voice::vapiRequest( $vapi_args );
 check( 'https://api.vapi.ai/call' === $vapi['url'] && 'Bearer ' . $vapi_key === $vapi['headers']['Authorization'], 'the Vapi key is a bearer header on the call request' );
@@ -239,6 +228,13 @@ check( false === $vapi_plan['recordingEnabled'] && false === $vapi_plan['logging
 $vapi_content = $vapi['body']['assistant']['model']['messages'][0]['content'];
 check( str_contains( $vapi_content, 'Open on Saturdays.' ) && str_contains( $vapi_content, 'No live search or actions are available' ), 'the call carries the site instructions and the no-actions note' );
 check( ! isset( $vapi['body']['assistant']['model']['tools'] ) && ! isset( $vapi['body']['assistantId'] ), 'the call has no tools and no saved assistant' );
+$vapi_cutoff = (int) strtotime( '2027-01-14T00:00:00Z' );
+foreach ( array( 'gpt-4.1-mini', 'gpt-4o-mini' ) as $vapi_retiring ) {
+	check( $vapi_retiring === Voice::vapiRequest( array( 'voice_model' => $vapi_retiring, 'now' => $vapi_cutoff - 1 ) + $vapi_args )['body']['assistant']['model']['model'], "Vapi {$vapi_retiring} is sent until January 14, 2027" );
+	check( 'gpt-5.4-mini' === Voice::vapiRequest( array( 'voice_model' => $vapi_retiring, 'now' => $vapi_cutoff ) + $vapi_args )['body']['assistant']['model']['model'], "Vapi {$vapi_retiring} is sent as gpt-5.4-mini from January 14, 2027" );
+}
+check( 'claude-haiku-5-5' === Voice::vapiModel( 'claude-haiku-5-5', $vapi_cutoff + 86400 ), 'a Vapi model that is not retiring is kept' );
+check( str_starts_with( Voice::VAPI_CHECK_URL, 'https://api.vapi.ai/assistant' ), 'the Vapi key check reads assistants and creates no call' );
 check( 43200 === Voice::vapiRequest( array( 'max_seconds' => 999999 ) + $vapi_args )['body']['assistant']['maxDurationSeconds'], 'a call is capped at twelve hours' );
 check( 'Hello! How can I help?' === Voice::vapiRequest( array( 'greeting' => '' ) + $vapi_args )['body']['assistant']['firstMessage'], 'an empty greeting gets a default' );
 check( 500 === mb_strlen( Voice::vapiRequest( array( 'greeting' => str_repeat( 'a', 900 ) ) + $vapi_args )['body']['assistant']['firstMessage'] ), 'the greeting is cut to 500 characters' );
@@ -257,3 +253,26 @@ check( null === Voice::vapiUrl( array( 'status' => 201, 'body' => 'not-json' ), 
 
 $vapi_config = Voice::clientConfig( array( 'provider' => 'vapi', 'token' => $vapi_url, 'max_minutes' => 2 ) );
 check( array( 'provider' => 'vapi', 'url' => $vapi_url, 'max_seconds' => 120, 'sample_rate' => 24000 ) === $vapi_config, 'the widget gets the call address, length and sample rate only' );
+
+// The unset case ran above. Check the real constant in this process, including on PHP
+// runtimes without a shell. Define it last so the earlier voice tests use a clean config.
+define( 'DOORMAN_AI_DEEPGRAM_API_KEY', 'from-config' );
+$keyName = Voice::constantName();
+check(
+	'DOORMAN_AI_DEEPGRAM_API_KEY' === $keyName && 'from-config' === Voice::apiKey( (string) constant( $keyName ), 'stored' ),
+	'defining DOORMAN_AI_DEEPGRAM_API_KEY in wp-config.php overrides the saved key'
+);
+
+// OpenAI's January 14, 2027 shutdown: same Deepgram-managed provider, by date only.
+$cutoff = (int) strtotime( '2027-01-14T00:00:00Z' );
+foreach ( array_keys( Voice::THINK_RETIREMENTS ) as $retiring ) {
+	$before = Voice::settings( array( 'think_provider' => 'open_ai', 'think_model' => $retiring, 'now' => $cutoff - 1 ) );
+	$after  = Voice::settings( array( 'think_provider' => 'open_ai', 'think_model' => $retiring, 'now' => $cutoff ) );
+	check( $retiring === $before['agent']['think']['provider']['model'], "{$retiring} is sent until its shutdown date" );
+	check( array( 'type' => 'open_ai', 'model' => 'gpt-6-luna' ) === $after['agent']['think']['provider'], "{$retiring} is sent as gpt-6-luna from its shutdown date" );
+	check( isset( ProviderCatalog::thinkModels( 'open_ai' )[ $retiring ] ), "{$retiring} stays listed so a saved choice still shows" );
+}
+check( 'gpt-4o-mini' === Voice::thinkModel( 'open_ai', 'gpt-4o-mini', 'https://llm.example/v1/chat/completions', $cutoff ), 'a custom model address keeps its own model id' );
+check( 'gpt-4o-mini' === Voice::thinkModel( 'anthropic', 'gpt-4o-mini', '', $cutoff ), 'only the OpenAI think provider moves' );
+check( 'gpt-5.4-mini' === Voice::thinkModel( 'open_ai', 'gpt-5.4-mini', '', $cutoff ), 'a model that is not shutting down is kept' );
+check( isset( ProviderCatalog::thinkModels( 'open_ai' )['gpt-6-luna'] ), 'the replacement is a documented think model' );

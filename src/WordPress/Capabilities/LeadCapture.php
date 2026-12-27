@@ -22,7 +22,7 @@ use DoormanAi\WordPress\Limits;
 
 final class LeadCapture extends PluginCapability {
 
-	/** @var array<string,true> Email and summary already saved during this request. */
+	/** @var array<string,array{saved:bool,delivered:bool}> Receipts by email and summary for this request. */
 	private array $done = array();
 
 	public function id(): string {
@@ -158,7 +158,6 @@ final class LeadCapture extends PluginCapability {
 	}
 
 	public function boot(): void {
-		add_action( 'admin_post_doorman_ai_lead_delete', array( $this, 'deleteLead' ) );
 		add_action( 'admin_post_doorman_ai_leads_export', array( $this, 'exportLeads' ) );
 	}
 
@@ -245,13 +244,14 @@ final class LeadCapture extends PluginCapability {
 	 * @param array<string,mixed> $lead
 	 * @return string `ok`, `invalid`, `limit`, or `failed`.
 	 */
-	public function submit( array $lead ): string {
+	public function submit( array $lead, ?array &$receipt = null ): string {
 		$clean = Lead::clean( $lead );
 		if ( null === $clean ) {
 			return 'invalid';
 		}
 		$key = strtolower( $clean['email'] ) . "\0" . $clean['summary'];
 		if ( isset( $this->done[ $key ] ) ) {
+			$receipt = $this->done[ $key ];
 			return 'ok';
 		}
 		if ( ! self::withinLimit( $this->plugin->limits(), Limits::visitor() ) ) {
@@ -262,7 +262,8 @@ final class LeadCapture extends PluginCapability {
 		if ( $id <= 0 && ! $mailed ) {
 			return 'failed';
 		}
-		$this->done[ $key ] = true;
+		$receipt = array( 'saved' => $id > 0, 'delivered' => (bool) $mailed );
+		$this->done[ $key ] = $receipt;
 		$clean['id']        = $id;
 		if ( $id > 0 && $mailed ) {
 			$this->plugin->db()->run( 'UPDATE ' . $this->plugin->db()->prefix() . 'leads SET mailed = 1 WHERE id = ?', array( $id ) );
@@ -297,7 +298,7 @@ final class LeadCapture extends PluginCapability {
 	 *
 	 * @param array<string,mixed> $args
 	 * @param array<string,mixed> $context
-	 * @return array<string,string>
+	 * @return array<string,mixed>
 	 */
 	public function capture( array $args, array $context ): array {
 		$page = Lead::page( (string) ( $args['page'] ?? '' ) );
@@ -315,9 +316,16 @@ final class LeadCapture extends PluginCapability {
 				'summary' => $args['summary'] ?? '',
 				'page'    => $page,
 				'channel' => (string) ( $context['channel'] ?? 'web' ),
-			)
+			),
+			$receipt
 		);
 		if ( 'ok' === $result ) {
+			if ( ! empty( $context['direct'] ) ) {
+				return $receipt + array(
+					'ok'      => true,
+					'message' => $receipt['delivered'] ? 'The request was emailed to the team.' : 'The request was saved for the team. Email delivery was not confirmed.',
+				);
+			}
 			return array( 'message' => 'The lead was passed to the site owner. Tell the visitor the team will follow up by email. Do not ask for the same details again.' );
 		}
 		if ( 'limit' === $result ) {
@@ -327,62 +335,6 @@ final class LeadCapture extends PluginCapability {
 			return array( 'message' => 'The lead was not saved. A name, a valid email address, and a short summary are required. Ask for whatever is missing. Do not say it was passed on.' );
 		}
 		return array( 'message' => 'The lead could not be saved just now. Apologize and point them to the contact page. Do not say it was passed on.' );
-	}
-
-	public function adminAfter(): void {
-		if ( ! current_user_can( 'manage_options' ) ) {
-			return;
-		}
-		$rows = $this->recent();
-		if ( ! $rows && ! $this->wantsEnabled() ) {
-			return;
-		}
-		echo '<h2>' . esc_html__( 'Recent leads', 'doorman-ai' ) . '</h2>';
-		echo '<p>' . esc_html__( 'Name, email, and summary collected by the assistant after the visitor confirmed. At most 5 per visitor and 50 for the whole site each day.', 'doorman-ai' );
-		if ( $rows ) {
-			$url = wp_nonce_url( admin_url( 'admin-post.php?action=doorman_ai_leads_export' ), 'doorman_ai_leads_export' );
-			echo ' <a href="' . esc_url( $url ) . '">' . esc_html__( 'Export CSV', 'doorman-ai' ) . '</a>';
-		}
-		echo '</p>';
-		if ( ! $rows ) {
-			echo '<p>' . esc_html__( 'None yet.', 'doorman-ai' ) . '</p>';
-			return;
-		}
-		echo '<table class="widefat striped" style="max-width:900px"><thead><tr>';
-		foreach ( array( __( 'When', 'doorman-ai' ), __( 'Name', 'doorman-ai' ), __( 'Email', 'doorman-ai' ), __( 'Summary', 'doorman-ai' ), __( 'Page', 'doorman-ai' ), __( 'Emailed', 'doorman-ai' ), '' ) as $head ) {
-			echo '<th>' . esc_html( $head ) . '</th>';
-		}
-		echo '</tr></thead><tbody>';
-		foreach ( $rows as $row ) {
-			$at   = (int) ( $row['created_at'] ?? 0 );
-			$page = Lead::page( (string) ( $row['page'] ?? '' ) );
-			$id   = (int) ( $row['id'] ?? 0 );
-			$drop = wp_nonce_url( admin_url( 'admin-post.php?action=doorman_ai_lead_delete&id=' . $id ), 'doorman_ai_lead_delete_' . $id );
-			echo '<tr>';
-			echo '<td>' . esc_html( $at ? wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), $at ) : '' ) . '</td>';
-			echo '<td>' . esc_html( (string) ( $row['name'] ?? '' ) ) . '</td>';
-			echo '<td>' . esc_html( (string) ( $row['email'] ?? '' ) ) . '</td>';
-			echo '<td>' . esc_html( (string) ( $row['summary'] ?? '' ) ) . '</td>';
-			echo '<td>' . ( '' !== $page ? '<a href="' . esc_url( $page ) . '">' . esc_html( $page ) . '</a>' : '' ) . '</td>';
-			echo '<td>' . esc_html( '1' === (string) ( $row['mailed'] ?? '' ) ? __( 'Yes', 'doorman-ai' ) : __( 'No', 'doorman-ai' ) ) . '</td>';
-			echo '<td><a href="' . esc_url( $drop ) . '">' . esc_html__( 'Delete', 'doorman-ai' ) . '</a></td>';
-			echo '</tr>';
-		}
-		echo '</tbody></table>';
-	}
-
-	public function deleteLead(): void {
-		if ( ! current_user_can( 'manage_options' ) ) {
-			wp_die( esc_html__( 'Sorry, you are not allowed to do that.', 'doorman-ai' ) );
-		}
-		// The id is part of the nonce action, so it is read first and the nonce then binds it.
-		$id = isset( $_REQUEST['id'] ) ? absint( wp_unslash( $_REQUEST['id'] ) ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-		check_admin_referer( 'doorman_ai_lead_delete_' . $id );
-		if ( $id > 0 ) {
-			$this->plugin->db()->run( 'DELETE FROM ' . $this->plugin->db()->prefix() . 'leads WHERE id = ?', array( $id ) );
-		}
-		wp_safe_redirect( admin_url( 'options-general.php?page=doorman-ai' ) );
-		exit;
 	}
 
 	public function exportLeads(): void {
@@ -419,11 +371,6 @@ final class LeadCapture extends PluginCapability {
 		}
 		fclose( $out );
 		exit;
-	}
-
-	/** @return array<int,array<string,mixed>> */
-	private function recent(): array {
-		return $this->plugin->db()->all( 'SELECT id, name, email, summary, page, channel, mailed, created_at FROM ' . $this->plugin->db()->prefix() . 'leads ORDER BY id DESC LIMIT 50' );
 	}
 
 	/** @param array{name:string,email:string,summary:string,page:string,channel:string} $lead */

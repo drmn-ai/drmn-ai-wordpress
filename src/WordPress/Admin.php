@@ -25,13 +25,15 @@ final class Admin {
 	public const PAGE = 'doorman-ai';
 
 	/** @var array<int,string> */
-	public const TAB_IDS = array( 'assistant', 'chat', 'requests', 'alerts', 'shopper' );
+	public const TAB_IDS = array( 'assistant', 'chat', 'requests', 'integrations', 'alerts', 'shopper' );
 
 	public function __construct( private Plugin $plugin ) {}
 
 	public function register(): void {
 		( new Shopper( $this->plugin ) )->register();
-		add_action( 'admin_post_doorman_request_record', array( $this, 'requestRecord' ) );
+		( new ConnectedAdmin( $this->plugin ) )->register();
+		add_action( 'admin_post_doorman_inbox_status', array( new Inbox( $this->plugin ), 'handle' ) );
+		add_action( 'admin_post_doorman_privacy', array( new Privacy( $this->plugin ), 'handle' ) );
 		add_action( 'admin_menu', array( $this, 'menu' ) );
 		add_action( 'admin_init', array( $this, 'init' ) );
 		add_filter( 'plugin_action_links_' . plugin_basename( DOORMAN_AI_FILE ), array( $this, 'links' ) );
@@ -291,6 +293,7 @@ final class Admin {
 			'assistant' => __( 'Assistant & Widget', 'doorman-ai' ),
 			'chat'      => __( 'Chat & Voice', 'doorman-ai' ),
 			'requests'  => __( 'Requests & Agents', 'doorman-ai' ),
+			'integrations' => __( 'Integrations', 'doorman-ai' ),
 			'alerts'    => __( 'Alerts & Limits', 'doorman-ai' ),
 			'shopper'   => __( 'Mystery shopper', 'doorman-ai' ),
 			default     => $id,
@@ -458,13 +461,7 @@ final class Admin {
 		$this->select(
 			'voice_provider',
 			__( 'Voice provider', 'doorman-ai' ),
-			array(
-				'xai'      => __( 'xAI (Grok Voice)', 'doorman-ai' ),
-				'openai'   => __( 'OpenAI (Realtime)', 'doorman-ai' ),
-				'gemini'   => __( 'Google Gemini (Live)', 'doorman-ai' ),
-				'deepgram' => __( 'Deepgram', 'doorman-ai' ),
-				'vapi'     => __( 'Vapi', 'doorman-ai' ),
-			),
+			Integrations::voiceProviders(),
 			__( 'xAI, OpenAI and Gemini voice models hear and speak in one model, and visitors can type during a call. xAI uses the API key and address from Text Chat. OpenAI and Gemini use the Text Chat key when chat is on the same provider, or a key of their own. Deepgram and Vapi use their own key. A Vapi call answers from the site overview and instructions, with no live search or actions. Chat stays on the provider above either way, and a call picks up what was typed before it.', 'doorman-ai' )
 		);
 		$xai_base_ok = ProviderCatalog::CHAT_XAI === ProviderCatalog::chatProviderId( $base );
@@ -493,7 +490,7 @@ final class Admin {
 				$voice_provider . '_voice_name',
 				__( 'Voice', 'doorman-ai' ),
 				Voice::PROVIDER_OPENAI === $voice_provider ? ProviderCatalog::openaiVoices() : ProviderCatalog::geminiVoices(),
-				Voice::PROVIDER_OPENAI === $voice_provider ? __( 'Documented OpenAI Realtime voices. marin is the default. OpenAI publishes no voice list, so this one comes with the plugin. Play reads a short sentence in the chosen voice with your OpenAI key.', 'doorman-ai' ) : __( 'Gemini\'s 30 prebuilt voices, and any new ones Gemini lists, refreshed daily. Kore is the default. Play reads a short sentence in the chosen voice with your Gemini key. Any other voice name can be entered as Custom.', 'doorman-ai' ),
+				Voice::PROVIDER_OPENAI === $voice_provider ? __( 'Documented OpenAI Realtime voices. marin is the default. OpenAI publishes no voice list, so this one comes with the plugin. Play reads a short sentence in the chosen voice via OpenAI Realtime without using your microphone.', 'doorman-ai' ) : __( 'Gemini\'s 30 prebuilt voices, and any new ones Gemini lists, refreshed daily. Kore is the default. Play reads a short sentence in the chosen voice with your Gemini key. Any other voice name can be entered as Custom.', 'doorman-ai' ),
 				$voice_provider,
 				$voice_provider
 			);
@@ -510,7 +507,7 @@ final class Admin {
 			'vapi_voice_model',
 			__( 'Voice model', 'doorman-ai' ),
 			array_combine( array_keys( Voice::VAPI_MODELS ), array_keys( Voice::VAPI_MODELS ) ),
-			__( 'The language model that answers during a Vapi call. gpt-4.1-mini is the default. Provider fees apply.', 'doorman-ai' ),
+			__( 'The language model that answers during a Vapi call. gpt-5.4-mini is the default. Vapi retires gpt-4.1-mini and gpt-4o-mini on January 14, 2027, and calls then use gpt-5.4-mini. Provider fees apply.', 'doorman-ai' ),
 			'vapi'
 		);
 		$this->select(
@@ -586,7 +583,7 @@ final class Admin {
 		$this->text( 'booking_label', __( 'Booking button', 'doorman-ai' ), __( 'Optional. The button\'s words. Leave empty for "Pick a time".', 'doorman-ai' ) );
 		$this->checkbox( 'requests_enabled', __( 'Take requests', 'doorman-ai' ), __( 'In the chat, the assistant can take a visitor\'s request, such as a question for you or a time your calendar doesn\'t show, and email it to you. It opens a short form in the chat, filled in with what the visitor already said, and the visitor checks it and taps Send. It never books or promises anything.', 'doorman-ai' ) );
 		/* translators: %s: the site's admin email address */
-		$this->text( 'requests_email', __( 'Send requests to', 'doorman-ai' ), sprintf( __( 'Optional. Leave empty to use the admin email, %s. Requests are also listed below this form, in case an email doesn\'t arrive.', 'doorman-ai' ), (string) get_option( 'admin_email' ) ) );
+		$this->text( 'requests_email', __( 'Send requests to', 'doorman-ai' ), sprintf( __( 'Optional. Leave empty to use the admin email, %s. Choose Open inbox to follow up on requests, including any that could not be emailed. Use Data & privacy for export and deletion.', 'doorman-ai' ), (string) get_option( 'admin_email' ) ) );
 		$this->textarea( 'requests_ask', __( 'What to ask for', 'doorman-ai' ), __( 'Optional. Besides a name and an email or phone, which the form always asks for. For example: what the consultation is for, in person or online, and preferred days and times. The assistant fills these in from the chat, and the form\'s "What it\'s about" box shows this as a hint.', 'doorman-ai' ), 2 );
 		echo '</table>';
 		echo '<h3>' . esc_html__( 'For personal AI agents', 'doorman-ai' ) . '</h3>';
@@ -599,6 +596,9 @@ final class Admin {
 		$this->textarea( 'no_person', __( 'When an agent asks for a person', 'doorman-ai' ), __( 'Optional. No live handoff yet, so the assistant says this instead. Add how to reach you and when.', 'doorman-ai' ), 2 );
 		$this->textarea( 'blocked_agents', __( 'Blocked agents', 'doorman-ai' ), __( 'One host per line, such as agent.example. Requests from these personal agents are refused.', 'doorman-ai' ), 2 );
 		echo '</table>';
+		echo '</div>';
+		echo '<div class="doorman-ai-panel doorman-ai-panel-integrations" id="doorman-panel-integrations">';
+		Integrations::panel( $p );
 		$this->capabilities();
 		echo '</div>';
 
@@ -645,6 +645,7 @@ final class Admin {
 html[data-doorman-tab="assistant"] .doorman-ai-panel-assistant,
 html[data-doorman-tab="chat"] .doorman-ai-panel-chat,
 html[data-doorman-tab="requests"] .doorman-ai-panel-requests,
+html[data-doorman-tab="integrations"] .doorman-ai-panel-integrations,
 html[data-doorman-tab="alerts"] .doorman-ai-panel-alerts,
 html[data-doorman-tab="shopper"] .doorman-ai-panel-shopper{display:block}
 html[data-doorman-tab="shopper"] #doorman-ai-tabs ~ .submit{display:none}
@@ -664,6 +665,9 @@ html[data-doorman-tab="shopper"] #doorman-ai-tabs ~ .submit{display:none}
 .doorman-ai-settings .doorman-play{vertical-align:middle}
 .doorman-ai-settings .doorman-play-status{margin-left:4px;color:#50575e}
 .doorman-ai-settings .doorman-play-status.is-error{color:#b32d2e}
+.doorman-inventory{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));align-items:start;max-width:960px}
+.doorman-inventory caption{text-align:left;margin-bottom:6px}
+.doorman-inventory td{text-align:right}
 .doorman-ai-settings .nav-tab-wrapper{margin-top:1.2em}
 .doorman-ai-settings details.doorman-advanced{margin:0 0 1em}
 .doorman-ai-settings details.doorman-advanced summary{cursor:pointer}
@@ -929,23 +933,95 @@ html[data-doorman-tab="shopper"] #doorman-ai-tabs ~ .submit{display:none}
 		++previewRun;
 		if ( pending ) {
 			if ( pending.controller ) { pending.controller.abort(); }
+			if ( pending.close ) { pending.close(); }
 			pending.button.disabled = false;
+			pending.button.textContent = preview.play;
 			pending.status.textContent = '';
 			pending = null;
 		}
 		stopPlaying();
 	}
+	// The OpenAI admin sample is a one-shot text request. It never opens the widget or a microphone.
+	function openaiSample( grant, voice, state ) {
+		return new Promise( function ( resolve, reject ) {
+			if ( ! window.WebSocket || ! grant || typeof grant.model !== 'string' || ! /^gpt-realtime-[A-Za-z0-9.-]{1,64}$/.test( grant.model ) ||
+				typeof grant.text !== 'string' || typeof grant.token !== 'string' || ! /^ek_[A-Za-z0-9._~-]{8,509}$/.test( grant.token ) ) {
+				reject( new Error( 'Realtime sample unavailable' ) );
+				return;
+			}
+			var socket = new window.WebSocket( 'wss://api.openai.com/v1/realtime?model=' + encodeURIComponent( grant.model ), [ 'realtime', 'openai-insecure-api-key.' + grant.token ] );
+			var timer = setTimeout( function () { finish(); }, 20000 );
+			var done = false, started = false, responseId = '', length = 0, chunks = [];
+			function finish( source ) {
+				if ( done ) { return; }
+				done = true;
+				clearTimeout( timer );
+				try { socket.close(); } catch ( error ) { /* Already closed. */ }
+				if ( source ) { resolve( source ); } else { reject( new Error( 'Realtime sample unavailable' ) ); }
+			}
+			function wave() {
+				var bytes = new Uint8Array( 44 + length ), header = new DataView( bytes.buffer );
+				function tag( offset, value ) {
+					for ( var j = 0; j < value.length; ++j ) { bytes[offset + j] = value.charCodeAt( j ); }
+				}
+				tag( 0, 'RIFF' ); header.setUint32( 4, 36 + length, true );
+				tag( 8, 'WAVEfmt ' ); header.setUint32( 16, 16, true );
+				header.setUint16( 20, 1, true ); header.setUint16( 22, 1, true );
+				header.setUint32( 24, 24000, true ); header.setUint32( 28, 48000, true );
+				header.setUint16( 32, 2, true ); header.setUint16( 34, 16, true );
+				tag( 36, 'data' ); header.setUint32( 40, length, true );
+				var offset = 44, encoded = '';
+				chunks.forEach( function ( chunk ) {
+					for ( var j = 0; j < chunk.length; ++j ) { bytes[offset++] = chunk.charCodeAt( j ); }
+				} );
+				for ( var i = 0; i < bytes.length; i += 24576 ) {
+					encoded += btoa( String.fromCharCode.apply( null, bytes.subarray( i, i + 24576 ) ) );
+				}
+				return 'data:audio/wav;base64,' + encoded;
+			}
+			state.close = function () { finish(); };
+			socket.addEventListener( 'error', function () { finish(); } );
+			socket.addEventListener( 'close', function () { finish(); } );
+			socket.addEventListener( 'message', function ( message ) {
+				if ( done ) { return; }
+				try {
+					if ( typeof message.data !== 'string' || message.data.length > 2700000 ) { finish(); return; }
+					var event = JSON.parse( message.data );
+					if ( event.type === 'session.created' && ! started ) {
+						started = true;
+						socket.send( JSON.stringify( { type: 'response.create', response: {
+							conversation: 'none', output_modalities: [ 'audio' ], max_output_tokens: 256, tool_choice: 'none',
+							instructions: 'Read the user message verbatim as a voice sample. Do not add or answer anything.',
+							input: [ { type: 'message', role: 'user', content: [ { type: 'input_text', text: grant.text } ] } ],
+							audio: { output: { voice: voice, format: { type: 'audio/pcm', rate: 24000 } } }
+						} } ) );
+					} else if ( event.type === 'response.created' && started && ! responseId && event.response && typeof event.response.id === 'string' ) {
+						responseId = event.response.id;
+					} else if ( event.type === 'response.output_audio.delta' && responseId && event.response_id === responseId ) {
+						if ( typeof event.delta !== 'string' || ! /^[A-Za-z0-9+/]+={0,2}$/.test( event.delta ) ) { finish(); return; }
+						var chunk = atob( event.delta );
+						length += chunk.length;
+						if ( length > 1999956 ) { finish(); return; }
+						chunks.push( chunk );
+					} else if ( event.type === 'response.done' && responseId && event.response && event.response.id === responseId ) {
+						finish( event.response.status === 'completed' && length && length % 2 === 0 ? wave() : '' );
+					} else if ( event.type === 'error' ) { finish(); }
+				} catch ( error ) { finish(); }
+			} );
+		} );
+	}
 	document.querySelectorAll( '.doorman-play' ).forEach( function ( button ) {
 		var row = button.closest( 'tr' );
 		var select = row ? row.querySelector( 'select' ) : null;
 		var status = row ? row.querySelector( '.doorman-play-status' ) : null;
+		var readyOpenAI = null;
 		if ( ! preview || ! select || ! status || ! window.fetch ) { button.hidden = true; return; }
 		function say( text, error ) {
 			status.textContent = text;
 			status.classList.toggle( 'is-error', !! error );
 		}
 		button.addEventListener( 'click', function () {
-			if ( playing && playing.button === button ) { cancelPreview(); return; }
+			if ( ( playing && playing.button === button ) || ( pending && pending.button === button ) ) { cancelPreview(); return; }
 			cancelPreview();
 			var run = previewRun;
 			var voice = String( currentChoice( select ) || '' ).trim();
@@ -959,17 +1035,32 @@ html[data-doorman-tab="shopper"] #doorman-ai-tabs ~ .submit{display:none}
 			pending = { button: button, status: status, controller: controller };
 			button.disabled = true;
 			say( preview.loading, false );
-			fetch( preview.url, { method: 'POST', body: body, credentials: 'same-origin', signal: controller ? controller.signal : undefined } )
-				.then( function ( response ) { return response.json(); } )
-				.then( function ( answer ) {
+			var state = pending;
+			var openai = button.getAttribute( 'data-provider' ) === 'openai';
+			var load = openai && readyOpenAI && readyOpenAI.voice === voice
+				? Promise.resolve( { success: true, data: { cached: readyOpenAI.source } } )
+				: fetch( preview.url, { method: 'POST', body: body, credentials: 'same-origin', signal: controller ? controller.signal : undefined } )
+					.then( function ( response ) { return response.json(); } );
+			load.then( async function ( answer ) {
 					if ( run !== previewRun ) { return; }
-					pending = null;
-					button.disabled = false;
 					if ( ! answer || ! answer.success || ! answer.data ) {
+						pending = null;
+						button.disabled = false;
 						say( ( answer && answer.data && answer.data.message ) || preview.failed, true );
 						return;
 					}
-					var source = answer.data.url ? answer.data.url : 'data:' + answer.data.type + ';base64,' + answer.data.audio;
+					var source;
+					if ( openai && answer.data.realtime ) {
+						button.disabled = false;
+						button.textContent = preview.stop;
+						source = await openaiSample( answer.data.realtime, voice, state );
+						if ( run !== previewRun ) { return; }
+						readyOpenAI = { voice: voice, source: source };
+					} else {
+						source = answer.data.cached || ( answer.data.url ? answer.data.url : 'data:' + answer.data.type + ';base64,' + answer.data.audio );
+					}
+					pending = null;
+					button.disabled = false;
 					var audio = new Audio( source );
 					playing = { audio: audio, button: button, status: status };
 					audio.addEventListener( 'ended', function () { if ( playing && playing.audio === audio ) { stopPlaying(); } } );
@@ -993,6 +1084,7 @@ html[data-doorman-tab="shopper"] #doorman-ai-tabs ~ .submit{display:none}
 					if ( run !== previewRun ) { return; }
 					pending = null;
 					button.disabled = false;
+					button.textContent = preview.play;
 					say( preview.failed, true );
 				} );
 		} );
@@ -1005,8 +1097,9 @@ html[data-doorman-tab="shopper"] #doorman-ai-tabs ~ .submit{display:none}
 		if ( custom ) { custom.addEventListener( 'input', voiceChanged ); }
 	} );
 	if ( voiceSelect ) { voiceSelect.addEventListener( 'change', cancelPreview ); }
+	if ( window.addEventListener ) { window.addEventListener( 'pagehide', cancelPreview ); }
 
-	var tabs = [ 'assistant', 'chat', 'requests', 'alerts', 'shopper' ];
+	var tabs = [ 'assistant', 'chat', 'requests', 'integrations', 'alerts', 'shopper' ];
 	var tabInput = document.getElementById( 'doorman-ai-tab-input' );
 	function showTab( id, updateUrl ) {
 		if ( tabs.indexOf( id ) === -1 ) { id = 'assistant'; }
@@ -1041,12 +1134,24 @@ JS;
 		if ( ! current_user_can( 'manage_options' ) ) {
 			return;
 		}
+		if ( 'privacy' === ( $_GET['view'] ?? '' ) ) {
+			( new Privacy( $this->plugin ) )->page();
+			return;
+		}
+		$inbox = new Inbox( $this->plugin );
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only view selection.
+		if ( 'inbox' === ( $_GET['view'] ?? '' ) ) {
+			$inbox->page();
+			return;
+		}
 		$this->plugin->lists()->maybeRefreshSoon();
 		?>
 		<div class="wrap doorman-ai-settings">
 			<h1>Doorman.ai</h1>
 			<p><?php esc_html_e( 'A chat and voice assistant for your visitors, and a Personal Agent Protocol endpoint for their AI agents.', 'doorman-ai' ); ?></p>
 
+			<?php ( new ConnectedAdmin( $this->plugin ) )->panel(); ?>
+			<?php $inbox->summary(); ?>
 			<h2><?php esc_html_e( 'Status', 'doorman-ai' ); ?></h2>
 			<table class="widefat striped" style="max-width:900px">
 				<tbody>
@@ -1063,7 +1168,6 @@ JS;
 			<?php $this->settingsForm(); ?>
 
 
-			<?php $this->visitorRequests(); ?>
 
 			<?php
 			foreach ( $this->plugin->capabilities()->all() as $capability ) {
@@ -1073,8 +1177,7 @@ JS;
 
 			<?php $this->alerts(); ?>
 
-			<h2><?php esc_html_e( 'Recent conversations with personal agents', 'doorman-ai' ); ?></h2>
-			<?php $this->conversations(); ?>
+
 		</div>
 		<?php
 		$this->settingsScript();
@@ -1223,35 +1326,6 @@ JS;
 			$note .= ' ' . sprintf( __( 'Repaired %1$s ago: %2$s', 'doorman-ai' ), human_time_diff( (int) $report['time'] ), implode( ' ', (array) $report['notes'] ) );
 		}
 		return array( true, $label, esc_html( $note ) );
-	}
-
-	private function conversations(): void {
-		$db   = $this->plugin->db();
-		$rows = $db->all( 'SELECT id, client_name, client_id, closed, updated_at FROM ' . $db->prefix() . 'conversations ORDER BY updated_at DESC LIMIT 15' );
-		if ( ! $rows ) {
-			echo '<p>' . esc_html__( 'None yet. They appear here when a personal agent talks to your site.', 'doorman-ai' ) . '</p>';
-			return;
-		}
-		foreach ( $rows as $row ) {
-			$events = $db->all( 'SELECT body FROM ' . $db->prefix() . "events WHERE conversation_id = ? AND type = 'message' ORDER BY seq ASC LIMIT 40", array( (string) $row['id'] ) );
-			echo '<details style="max-width:900px;background:#fff;border:1px solid #c3c4c7;padding:8px 12px;margin:6px 0"><summary><strong>' . esc_html( (string) $row['client_name'] ) . '</strong> · '
-				. esc_html( (string) wp_parse_url( (string) $row['client_id'], PHP_URL_HOST ) ) . ' · '
-				/* translators: %s: time difference */
-				. esc_html( sprintf( __( '%s ago', 'doorman-ai' ), human_time_diff( (int) $row['updated_at'] ) ) )
-				. ( (int) $row['closed'] ? ' · ' . esc_html__( 'closed', 'doorman-ai' ) : '' ) . '</summary>';
-			foreach ( $events as $event ) {
-				$message = json_decode( (string) $event['body'], true )['message'] ?? array();
-				$who     = 'company' === ( $message['role'] ?? '' ) ? __( 'Your assistant', 'doorman-ai' ) : ( 'human' === ( $message['author']['type'] ?? '' ) ? __( 'Their user', 'doorman-ai' ) : __( 'Their agent', 'doorman-ai' ) );
-				$text    = (string) ( $message['text'] ?? '' );
-				if ( isset( $message['data'] ) ) {
-					$text .= ' ' . wp_json_encode( $message['data'] );
-				}
-				if ( '' !== trim( $text ) ) {
-					echo '<p style="margin:6px 0"><strong>' . esc_html( $who ) . ':</strong> ' . esc_html( $text ) . '</p>';
-				}
-			}
-			echo '</details>';
-		}
 	}
 
 	// ---------------------------------------------------------------- capabilities
@@ -1478,77 +1552,6 @@ JS;
 			$help ? '<p class="description">' . esc_html( $help ) . '</p>' : '',
 			'' !== $provider ? $this->voiceAttr( $provider ) : ''
 		);
-	}
-
-	/** Local operations on one request. Never accept a caller-supplied site or row offset. */
-	public function requestRecord(): void {
-		if ( 'POST' !== ( $_SERVER['REQUEST_METHOD'] ?? '' ) || ! current_user_can( 'manage_options' ) ) {
-			wp_die( esc_html__( 'Not allowed.', 'doorman-ai' ), '', array( 'response' => 403 ) );
-		}
-		$key = isset( $_POST['record'] ) && is_string( $_POST['record'] ) ? sanitize_key( wp_unslash( $_POST['record'] ) ) : '';
-		check_admin_referer( 'doorman_request_' . $key, 'request_' . $key );
-		$delete = 'delete' === ( $_POST['operation'] ?? '' ) && 'yes' === ( $_POST['confirmed'] ?? '' );
-		if ( ! $delete && 'export' !== ( $_POST['operation'] ?? '' ) ) {
-			wp_die( esc_html__( 'Confirm deletion first.', 'doorman-ai' ) );
-		}
-		$row = ( new VisitorRequests( $this->plugin ) )->record( $key, $delete );
-		if ( null === $row ) {
-			wp_die( esc_html__( 'The list changed. Reload the page and try again.', 'doorman-ai' ), '', array( 'response' => 409 ) );
-		}
-		nocache_headers();
-		if ( $delete ) {
-			wp_safe_redirect( admin_url( 'options-general.php?page=' . self::PAGE . '#doorman-requests' ) );
-			exit;
-		}
-		header( 'Content-Disposition: attachment; filename="visitor-request.json"' );
-		header( 'X-Content-Type-Options: nosniff' );
-		wp_send_json( $row );
-	}
-
-	/** The latest requests visitors passed on through the chat. */
-	private function visitorRequests(): void {
-		$rows = ( new VisitorRequests( $this->plugin ) )->recent();
-		if ( ! $rows && ! $this->plugin->setting( 'requests_enabled' ) ) {
-			return;
-		}
-		echo '<h2 id="doorman-requests">' . esc_html__( 'Recent requests from visitors', 'doorman-ai' ) . '</h2>';
-		echo '<p>' . esc_html__( 'The latest 50 are stored on this WordPress site. Deletion does not remove emails, backups or data held by your providers.', 'doorman-ai' ) . '</p>';
-		if ( ! $rows ) {
-			echo '<p>' . esc_html__( 'None yet.', 'doorman-ai' ) . '</p>';
-			return;
-		}
-		echo '<table class="widefat striped" style="max-width:900px"><thead><tr>';
-		foreach ( array( __( 'When asked', 'doorman-ai' ), __( 'Name', 'doorman-ai' ), __( 'Contact', 'doorman-ai' ), __( 'About', 'doorman-ai' ), __( 'Preferred time', 'doorman-ai' ), __( 'Emailed', 'doorman-ai' ), __( 'Manage', 'doorman-ai' ) ) as $head ) {
-			echo '<th>' . esc_html( $head ) . '</th>';
-		}
-		echo '</tr></thead><tbody>';
-		foreach ( $rows as $r ) {
-			$at = strtotime( (string) ( $r['at'] ?? '' ) );
-			printf(
-				'<tr><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>',
-				esc_html( $at ? wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), $at ) : '' ),
-				esc_html( (string) ( $r['name'] ?? '' ) ),
-				esc_html( (string) ( $r['contact'] ?? '' ) ),
-				esc_html( trim( (string) ( $r['topic'] ?? '' ) . ( '' !== (string) ( $r['notes'] ?? '' ) ? ' (' . $r['notes'] . ')' : '' ) ) ),
-				esc_html( (string) ( $r['when'] ?? '' ) ),
-				'1' === ( $r['mailed'] ?? '' ) ? esc_html__( 'Yes', 'doorman-ai' ) : esc_html__( 'No: check your site\'s email sending', 'doorman-ai' )
-			);
-			$token = VisitorRequests::token( $r );
-			?>
-			<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
-				<input type="hidden" name="action" value="doorman_request_record" />
-				<input type="hidden" name="record" value="<?php echo esc_attr( $token ); ?>" />
-				<?php wp_nonce_field( 'doorman_request_' . $token, 'request_' . $token, false ); ?>
-				<button type="submit" class="button" name="operation" value="export"><?php esc_html_e( 'Export JSON', 'doorman-ai' ); ?></button>
-				<details>
-					<summary><?php esc_html_e( 'Delete', 'doorman-ai' ); ?></summary>
-					<label><input type="checkbox" name="confirmed" value="yes" /><?php esc_html_e( 'Permanently remove from this site', 'doorman-ai' ); ?></label>
-					<button type="submit" class="button-link-delete" name="operation" value="delete"><?php esc_html_e( 'Confirm deletion', 'doorman-ai' ); ?></button>
-				</details>
-			</form></td></tr>
-			<?php
-		}
-		echo '</tbody></table>';
 	}
 
 	/** The latest times the AI provider stopped and started answering. */
