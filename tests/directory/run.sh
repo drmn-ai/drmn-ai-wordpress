@@ -55,6 +55,10 @@ php "$src/tests/wordpress/run.php" "$site" || failed=1
 php "$src/tests/wordpress/prompt-cache.php" "$site" || failed=1
 php "$src/tests/directory/retention.php" "$site" || failed=1
 wp plugin deactivate doorman-ai
+if wp plugin is-active doorman-ai; then
+  echo "Plugin remained active after deactivation"
+  exit 1
+fi
 wp plugin uninstall doorman-ai
 wp eval '
 global $wpdb;

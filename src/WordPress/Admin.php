@@ -91,6 +91,10 @@ final class Admin {
 				'show_in_rest'      => false,
 			)
 		);
+		// A follow-up WP-CLI command must run even while the browser's activation redirect is pending.
+		if ( defined( 'WP_CLI' ) && WP_CLI ) {
+			return;
+		}
 		// Straight to the settings page after activation, so the key is the next click.
 		if ( get_transient( 'doorman_ai_activated' ) && current_user_can( 'manage_options' ) && ! isset( $_GET['activate-multi'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification
 			delete_transient( 'doorman_ai_activated' );
