@@ -98,3 +98,8 @@ To look for a new version of this plugin, the site asks https://api.github.com/r
 * Clarified optional connections, provider checks and where data goes.
 
 See changelog.txt for previous releases.
+
+== Upgrade Notice ==
+
+= 0.4.0 =
+Personal agents now require PHP OpenSSL. Before upgrading, check that your host enables it. Chat and voice do not require a Doorman account.
