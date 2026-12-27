@@ -216,7 +216,8 @@ async function consentPage(browser: Browser, url: string): Promise<{ action: str
 {
     const { url, state } = authorizeUrl();
     const { action, html } = await consentPage(ana, url);
-    check(html.includes("Poppy validator (test)") && html.includes("agent.test") && html.includes("ana@example.test"), "the consent page names the agent, its domain, and the account");
+    const agentHost = new URL(identity.clientId).hostname;
+    check(html.includes("Poppy validator (test)") && html.includes(agentHost) && html.includes("ana@example.test"), "the consent page names the agent, its domain, and the account", { agentHost });
     const res = await ana.post(action, { _wpnonce: field(html, "_wpnonce"), request: field(html, "request"), decision: "deny" });
     const loc = new URL(res.headers.get("location") ?? "https://x/");
     check(loc.searchParams.get("error") === "access_denied" && loc.searchParams.get("state") === state && loc.searchParams.get("iss") === issuer, "Don't allow sends access_denied with state and iss");
