@@ -52,7 +52,7 @@ jobs:
         with:
           name: wordpress-directory-review
           path: |
-            ${{ runner.temp }}/directory/screenshots/screenshot-*.png
+            ${{ runner.temp }}/directory/screenshots/*.png
             ${{ runner.temp }}/directory/plugin-check.json
           retention-days: 7
           if-no-files-found: ignore

@@ -39,21 +39,21 @@ defined( 'ABSPATH' ) || exit;
 	<?php if ( ! $rows && ( $linked || $kind ) ) : ?>
 		<p><?php echo esc_html( $linked ? __( 'This request changed or was removed. Return to the Inbox to check.', 'doorman-ai' ) : __( 'No matching records.', 'doorman-ai' ) ); ?></p>
 	<?php endif; ?>
-	<?php foreach ( array_slice( $rows, 0, self::SIZE ) as $row ) : ?>
+	<?php foreach ( array_slice( $rows, 0, self::SIZE ) as $doorman_ai_row ) : ?>
 		<div class="card visitor-data" style="max-width:none;padding:16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap">
 			<div style="flex:1 1 200px">
-				<strong><?php echo esc_html( $row['title'] . ' · ' . $row['hint'] ); ?></strong><br>
-				<?php echo esc_html( wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), $row['at'] ) ); ?>
+				<strong><?php echo esc_html( $doorman_ai_row['title'] . ' · ' . $doorman_ai_row['hint'] ); ?></strong><br>
+				<?php echo esc_html( wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), $doorman_ai_row['at'] ) ); ?>
 			</div>
-			<?php if ( ! isset( $row['closed'] ) ) : ?>
-				<a href="<?php echo esc_url( add_query_arg( 'record', $row['key'], Inbox::url() ) ); ?>"><?php esc_html_e( 'View in inbox', 'doorman-ai' ); ?></a>
+			<?php if ( ! isset( $doorman_ai_row['closed'] ) ) : ?>
+				<a href="<?php echo esc_url( add_query_arg( 'record', $doorman_ai_row['key'], Inbox::url() ) ); ?>"><?php esc_html_e( 'View in inbox', 'doorman-ai' ); ?></a>
 			<?php endif; ?>
 			<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 				<input type="hidden" name="action" value="doorman_privacy">
-				<input type="hidden" name="record" value="<?php echo esc_attr( $row['key'] ); ?>">
-				<?php wp_nonce_field( self::nonce( $row['key'] ), '_wpnonce', false ); ?>
+				<input type="hidden" name="record" value="<?php echo esc_attr( $doorman_ai_row['key'] ); ?>">
+				<?php wp_nonce_field( self::nonce( $doorman_ai_row['key'] ), '_wpnonce', false ); ?>
 				<button class="button" type="submit" name="operation" value="export"><?php esc_html_e( 'Export JSON', 'doorman-ai' ); ?></button>
-				<?php if ( $row['closed'] ?? true ) : ?>
+				<?php if ( $doorman_ai_row['closed'] ?? true ) : ?>
 					<details style="margin-top:6px">
 						<summary style="cursor:pointer;color:#b32d2e"><?php esc_html_e( 'Delete permanently', 'doorman-ai' ); ?></summary>
 						<p><label><input type="checkbox" name="confirmed" value="yes"> <?php esc_html_e( 'I understand this cannot be undone.', 'doorman-ai' ); ?></label></p>
@@ -63,12 +63,12 @@ defined( 'ABSPATH' ) || exit;
 			</form>
 		</div>
 	<?php endforeach; ?>
-	<?php foreach ( array( -1, 1 ) as $step ) : ?>
-		<?php if ( ! $linked && ( $step < 0 ? $page > 1 : $more ) ) : ?>
-			<form style="display:inline-block;margin-top:10px" method="post" action="<?php echo esc_url( self::url( '', $kind, $page + $step ) ); ?>">
+	<?php foreach ( array( -1, 1 ) as $doorman_ai_step ) : ?>
+		<?php if ( ! $linked && ( $doorman_ai_step < 0 ? $page > 1 : $more ) ) : ?>
+			<form style="display:inline-block;margin-top:10px" method="post" action="<?php echo esc_url( self::url( '', $kind, $page + $doorman_ai_step ) ); ?>">
 				<?php wp_nonce_field( self::nonce( 'search' ), '_wpnonce', false ); ?>
 				<input type="hidden" name="find" value="<?php echo esc_attr( $term ); ?>">
-				<button class="button"><?php echo esc_html( $step < 0 ? __( 'Previous', 'doorman-ai' ) : __( 'Next', 'doorman-ai' ) ); ?></button>
+				<button class="button"><?php echo esc_html( $doorman_ai_step < 0 ? __( 'Previous', 'doorman-ai' ) : __( 'Next', 'doorman-ai' ) ); ?></button>
 			</form>
 		<?php endif; ?>
 	<?php endforeach; ?>
@@ -83,8 +83,8 @@ defined( 'ABSPATH' ) || exit;
 		<h2><?php esc_html_e( 'Data retention', 'doorman-ai' ); ?></h2>
 		<label><?php esc_html_e( 'Resolved requests', 'doorman-ai' ); ?>
 			<select name="days">
-				<?php foreach ( self::DAYS as $days ) : ?>
-					<option value="<?php echo esc_attr( $days ); ?>" <?php selected( $days, $settings['days'] ); ?>><?php /* translators: %d: number of days */ echo esc_html( $days ? sprintf( __( 'Delete after %d days', 'doorman-ai' ), $days ) : __( 'Keep until manually deleted', 'doorman-ai' ) ); ?></option>
+				<?php foreach ( self::DAYS as $doorman_ai_days ) : ?>
+					<option value="<?php echo esc_attr( $doorman_ai_days ); ?>" <?php selected( $doorman_ai_days, $settings['days'] ); ?>><?php /* translators: %d: number of days */ echo esc_html( $doorman_ai_days ? sprintf( __( 'Delete after %d days', 'doorman-ai' ), $doorman_ai_days ) : __( 'Keep until manually deleted', 'doorman-ai' ) ); ?></option>
 				<?php endforeach; ?>
 			</select>
 		</label>

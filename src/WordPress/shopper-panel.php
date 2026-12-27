@@ -5,7 +5,7 @@
  * @package DoormanAi
  */
 defined( 'ABSPATH' ) || exit;
-$profiles = array(
+$doorman_ai_profiles = array(
 	'skeptic' => array( __( 'Skeptical buyer', 'doorman-ai' ), __( 'Trust and privacy', 'doorman-ai' ), __( 'Before I share my details, find out how this business will use them and how I can request deletion.', 'doorman-ai' ) ),
 	'budget' => array( __( 'Price-sensitive customer', 'doorman-ai' ), __( 'Cost and commitment', 'doorman-ai' ), __( 'Find the least expensive way to start. Check what is free, what I need to pay for and any recurring charges.', 'doorman-ai' ) ),
 	'returning' => array( __( 'Returning customer', 'doorman-ai' ), __( 'Help after sign-up', 'doorman-ai' ), __( 'I have used this business before. Find the quickest way to update my information or get help without starting over.', 'doorman-ai' ) ),
@@ -31,12 +31,12 @@ $profiles = array(
 			<fieldset id="dai-controls">
 				<legend><?php esc_html_e( 'Choose a visitor', 'doorman-ai' ); ?></legend>
 				<div class="dai-profiles">
-					<?php foreach ( $profiles as $id => $profile ) : ?>
-						<button type="button" data-profile="<?php echo esc_attr( $id ); ?>" data-goal="<?php echo esc_attr( $profile[2] ); ?>" aria-pressed="<?php echo 'skeptic' === $id ? 'true' : 'false'; ?>"><strong><?php echo esc_html( $profile[0] ); ?></strong><span><?php echo esc_html( $profile[1] ); ?></span></button>
+					<?php foreach ( $doorman_ai_profiles as $doorman_ai_id => $doorman_ai_profile ) : ?>
+						<button type="button" data-profile="<?php echo esc_attr( $doorman_ai_id ); ?>" data-goal="<?php echo esc_attr( $doorman_ai_profile[2] ); ?>" aria-pressed="<?php echo 'skeptic' === $doorman_ai_id ? 'true' : 'false'; ?>"><strong><?php echo esc_html( $doorman_ai_profile[0] ); ?></strong><span><?php echo esc_html( $doorman_ai_profile[1] ); ?></span></button>
 					<?php endforeach; ?>
 				</div>
 				<label for="dai-goal"><?php esc_html_e( 'Visitor goal', 'doorman-ai' ); ?></label>
-				<textarea id="dai-goal" maxlength="600" rows="2"><?php echo esc_textarea( $profiles['skeptic'][2] ); ?></textarea>
+				<textarea id="dai-goal" maxlength="600" rows="2"><?php echo esc_textarea( $doorman_ai_profiles['skeptic'][2] ); ?></textarea>
 				<p><?php esc_html_e( 'Use fictional details. Tests use saved settings and your chat model. Save any edits before starting.', 'doorman-ai' ); ?> <code><?php echo esc_html( $model ); ?></code></p>
 				<button type="button" class="button button-primary" id="dai-start"><?php esc_html_e( 'Start visit', 'doorman-ai' ); ?></button>
 			</fieldset>

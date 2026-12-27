@@ -1,6 +1,7 @@
 // Only the disposable runner's synthetic site. Never record keys, visitors or browser chrome.
 import { chromium } from 'playwright-core';
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 const browser = await chromium.launch({executablePath: '/usr/bin/google-chrome'});
 try {
   const page = await browser.newPage({viewport:{width:1380,height:930},ignoreHTTPSErrors:true});
@@ -39,6 +40,12 @@ try {
     }
   }
   assert.deepEqual(errors,[]);
+  const icon = readFileSync('icon.svg').toString('base64');
+  const blank = await browser.newPage();
+  for (const size of [128, 256]) {
+    await blank.setContent(`<body style="margin:0"><img width="${size}" height="${size}" src="data:image/svg+xml;base64,${icon}">`);
+    await blank.locator('img').screenshot({path:`screenshots/icon-${size}x${size}.png`, omitBackground:true});
+  }
 } finally {
   await browser.close();
 }
