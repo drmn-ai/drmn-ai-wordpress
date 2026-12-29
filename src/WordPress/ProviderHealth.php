@@ -1005,18 +1005,18 @@ final class ProviderHealth {
 					? __( 'Add credit, or turn on auto top-up, under Billing at console.x.ai.', 'doorman-ai' )
 					: __( 'Add credit, or raise the spending limit, on your provider\'s billing page.', 'doorman-ai' );
 			case 'key':
-				return __( 'Check the API key in Settings → Doorman.ai. It may have been deleted, disabled, or mistyped.', 'doorman-ai' );
+				return __( 'Check the API key in Settings → drmn.ai. It may have been deleted, disabled, or mistyped.', 'doorman-ai' );
 			case 'model':
 				/* translators: %s: model name */
-				return sprintf( __( 'Check the chat model in Settings → Doorman.ai (now %s). The provider may have renamed or retired it.', 'doorman-ai' ), '' !== $model ? $model : '-' );
+				return sprintf( __( 'Check the chat model in Settings → drmn.ai (now %s). The provider may have renamed or retired it.', 'doorman-ai' ), '' !== $model ? $model : '-' );
 			case 'rate':
 				return __( 'Your provider account\'s rate limit is being hit. Check its usage page, raise the limit, or lower Replies per day.', 'doorman-ai' );
 			case 'server':
 				return __( 'This usually passes on its own. Check your provider\'s status page if it lasts.', 'doorman-ai' );
 			case 'unreachable':
-				return __( 'Check the API address in Settings → Doorman.ai, and ask your host whether outgoing connections are blocked.', 'doorman-ai' );
+				return __( 'Check the API address in Settings → drmn.ai, and ask your host whether outgoing connections are blocked.', 'doorman-ai' );
 			default:
-				return __( 'Check the API address and the chat model in Settings → Doorman.ai.', 'doorman-ai' );
+				return __( 'Check the API address and the chat model in Settings → drmn.ai.', 'doorman-ai' );
 		}
 	}
 
@@ -1079,7 +1079,7 @@ final class ProviderHealth {
 		);
 		$lines = array(
 			/* translators: %s: site name */
-			sprintf( __( 'Doorman.ai on %s can\'t get answers from its AI provider, so the chat and voice assistant isn\'t answering visitors or personal agents.', 'doorman-ai' ), $site ),
+			sprintf( __( 'drmn.ai on %s can\'t get answers from its AI provider, so the chat and voice assistant isn\'t answering visitors or personal agents.', 'doorman-ai' ), $site ),
 			'',
 			__( 'What happened:', 'doorman-ai' ) . ' ' . self::describe( $kind, $state['status'], (string) $state['channel'], (string) $state['host'] )
 				/* translators: %s: date and time */
@@ -1108,7 +1108,7 @@ final class ProviderHealth {
 		$subject = sprintf( __( '[%s] Your website assistant is answering again', 'doorman-ai' ), $site );
 		$lines   = array(
 			/* translators: 1: site name, 2: how long it was down */
-			sprintf( __( 'Doorman.ai on %1$s is getting answers from its AI provider again, after %2$s.', 'doorman-ai' ), $site, human_time_diff( (int) $was['since'] ) ),
+			sprintf( __( 'drmn.ai on %1$s is getting answers from its AI provider again, after %2$s.', 'doorman-ai' ), $site, human_time_diff( (int) $was['since'] ) ),
 			'',
 			__( 'The problem was:', 'doorman-ai' ) . ' ' . self::headline( (string) $was['kind'] ),
 			__( 'Settings:', 'doorman-ai' ) . ' ' . admin_url( 'options-general.php?page=doorman-ai' ),
@@ -1136,11 +1136,11 @@ final class ProviderHealth {
 				return;
 			}
 			if ( $checked[0] ) {
-				echo '<div class="notice notice-success is-dismissible"><p>' . esc_html__( 'Doorman.ai: the assistant answered the test question. It\'s working.', 'doorman-ai' ) . '</p></div>';
+				echo '<div class="notice notice-success is-dismissible"><p>' . esc_html__( 'drmn.ai: the assistant answered the test question. It\'s working.', 'doorman-ai' ) . '</p></div>';
 			} else {
 				// It failed, but not often enough yet to call it an outage: say what the check found.
 				$words = '' !== $checked[1] ? $checked[1] : __( 'The test question failed.', 'doorman-ai' );
-				echo '<div class="notice notice-warning is-dismissible"><p>' . esc_html( 'Doorman.ai: ' . $words ) . '</p></div>';
+				echo '<div class="notice notice-warning is-dismissible"><p>' . esc_html( 'drmn.ai: ' . $words ) . '</p></div>';
 			}
 			return;
 		}
@@ -1156,7 +1156,7 @@ final class ProviderHealth {
 			'<div class="notice notice-error%1$s" id="doorman-ai-alert" data-nonce="%2$s" data-since="%11$s" data-ajax="%12$s"><p><strong>%3$s</strong> %4$s</p><p>%5$s</p><p>%6$s</p><p><a class="button button-primary" href="%7$s">%8$s</a> <a class="button" href="%9$s">%10$s</a></p></div>',
 			$settings ? '' : ' is-dismissible',
 			esc_attr( wp_create_nonce( 'doorman_ai_dismiss_alert' ) ),
-			esc_html__( 'Doorman.ai: your website assistant isn\'t answering visitors.', 'doorman-ai' ),
+			esc_html__( 'drmn.ai: your website assistant isn\'t answering visitors.', 'doorman-ai' ),
 			/* translators: %s: time since */
 			esc_html( sprintf( __( 'Since %s ago.', 'doorman-ai' ), human_time_diff( $state['since'] ) ) . ( $still ? ' ' . __( 'Checked again just now: still failing.', 'doorman-ai' ) : '' ) ),
 			esc_html( self::describe( $state['kind'], $state['status'], $state['channel'], $state['host'] ) ),
@@ -1164,7 +1164,7 @@ final class ProviderHealth {
 			esc_url( $recheck ),
 			esc_html__( 'Check again', 'doorman-ai' ),
 			esc_url( admin_url( 'options-general.php?page=doorman-ai' ) ),
-			esc_html__( 'Open Doorman.ai settings', 'doorman-ai' ),
+			esc_html__( 'Open drmn.ai settings', 'doorman-ai' ),
 			esc_attr( (string) $state['since'] ),
 			esc_url( admin_url( 'admin-ajax.php' ) )
 		);

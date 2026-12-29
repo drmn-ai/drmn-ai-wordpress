@@ -169,7 +169,7 @@ final class Inbox {
 		}
 		$counts = $this->counts();
 		if ( null === $counts ) {
-			echo '<p>' . esc_html__( 'Inbox unavailable. Check the database status in Doorman.ai settings.', 'doorman-ai' ) . '</p>';
+			echo '<p>' . esc_html__( 'Inbox unavailable. Check the database status in drmn.ai settings.', 'doorman-ai' ) . '</p>';
 			return;
 		}
 		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- view selection only.

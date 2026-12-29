@@ -300,7 +300,7 @@ check( false === $modal_updater->onPluginsApi( false, 'query_plugins', (object) 
 check( 'leave' === $modal_updater->onPluginsApi( 'leave', 'plugin_information', (object) array( 'slug' => 'woocommerce' ) ) && 0 === $modal_http->calls, 'another slug is ignored' );
 $info = $modal_updater->onPluginsApi( false, 'plugin_information', (object) array( 'slug' => GithubUpdater::SLUG ) );
 check( is_object( $info ), 'our slug returns plugin information' );
-check( is_object( $info ) && 'Doorman.ai' === $info->name && '0.3.11' === $info->version, 'the modal names the release' );
+check( is_object( $info ) && 'drmn.ai' === $info->name && '0.3.11' === $info->version, 'the modal names the release' );
 check( is_object( $info ) && 'https://github.com/drmn-ai/drmn-ai-wordpress/' === $info->homepage, 'the modal links to the repository' );
 check( is_object( $info ) && isset( $info->download_link ) && $zip === $info->download_link, 'the modal download is the zip asset' );
 check( is_object( $info ) && str_contains( (string) $info->author, 'Arnaud Budkiewicz' ), 'the modal names the author' );
@@ -322,7 +322,7 @@ check( isset( $fresh_cache->values[ GithubUpdater::TRANSIENT ] ), 'updating anot
 $fresh->onUpgraded( null, array( 'action' => 'install', 'type' => 'plugin', 'plugin' => GithubUpdater::PLUGIN_FILE ) );
 check( isset( $fresh_cache->values[ GithubUpdater::TRANSIENT ] ), 'installing does not clear the update cache' );
 $fresh->onUpgraded( null, array( 'action' => 'update', 'type' => 'plugin', 'plugins' => array( GithubUpdater::PLUGIN_FILE ) ) );
-check( ! isset( $fresh_cache->values[ GithubUpdater::TRANSIENT ] ), 'upgrading Doorman.ai clears the release cache' );
+check( ! isset( $fresh_cache->values[ GithubUpdater::TRANSIENT ] ), 'upgrading drmn.ai clears the release cache' );
 $fresh->onUpdate( false, github_updater_installed(), GithubUpdater::PLUGIN_FILE );
 check( 2 === $fresh_http->calls, 'the next check after an upgrade asks GitHub again' );
 

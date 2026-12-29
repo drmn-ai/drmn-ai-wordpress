@@ -1,4 +1,4 @@
-# Contributing to Doorman.ai for WordPress
+# Contributing to drmn.ai for WordPress
 
 Thank you for helping. Bug reports, fixes and new features are all welcome.
 

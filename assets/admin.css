@@ -1,4 +1,4 @@
-/* Doorman.ai settings page. */
+/* drmn.ai settings page. */
 .doorman-ai-js .doorman-ai-panel{display:none}
 html[data-doorman-tab="assistant"] .doorman-ai-panel-assistant,
 html[data-doorman-tab="chat"] .doorman-ai-panel-chat,

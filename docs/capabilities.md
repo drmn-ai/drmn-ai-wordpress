@@ -2,7 +2,7 @@
 
 A capability is one self-contained module: a title, an on/off switch, its own settings, the lines it adds to the assistant's instructions, the tools it offers, any REST routes, anything it adds to the chat widget, and an entry in `/.well-known/poppy.json`.
 
-Doorman.ai ships four:
+drmn.ai ships four:
 
 | Id | What it does |
 |---|---|
@@ -13,22 +13,22 @@ Doorman.ai ships four:
 
 Settings for every capability are stored in the `doorman_ai_settings` option, under `capabilities[<id>]`. A missing row means the capability's default. Saving the settings page writes the toggle and the fields.
 
-The same interface is what an add-on uses. Hook `doorman_ai_register_capabilities` and nothing in core has to change for a new capability to show up under **Settings → Doorman.ai → Integrations → Capabilities**.
+The same interface is what an add-on uses. Hook `doorman_ai_register_capabilities` and nothing in core has to change for a new capability to show up under **Settings → drmn.ai → Integrations → Capabilities**.
 
-Tools whose `channels` include `voice` are offered on every voice provider: xAI, OpenAI, Gemini, and Deepgram. The widget runs them on any call. Lead capture on a call uses the `capture_lead` tool so the assistant does not read a markup tag aloud. Deeper WooCommerce's guest order, product, and add-to-cart tools are included the same way. Public site search (`search_site`) is added to every voice session, separate from these capabilities. Deepgram setup, including `DOORMAN_AI_DEEPGRAM_API_KEY` and the regional Voice Agent sockets, is in [Installing Doorman.ai](install.md).
+Tools whose `channels` include `voice` are offered on every voice provider: xAI, OpenAI, Gemini, and Deepgram. The widget runs them on any call. Lead capture on a call uses the `capture_lead` tool so the assistant does not read a markup tag aloud. Deeper WooCommerce's guest order, product, and add-to-cart tools are included the same way. Public site search (`search_site`) is added to every voice session, separate from these capabilities. Deepgram setup, including `DOORMAN_AI_DEEPGRAM_API_KEY` and the regional Voice Agent sockets, is in [Installing drmn.ai](install.md).
 
 ## Registering a capability from an add-on
 
-Add the hook from the add-on's main file. WordPress loads every active plugin before `plugins_loaded`, and Doorman.ai fires the hook at priority 20 of that action, so the hook is in place in time.
+Add the hook from the add-on's main file. WordPress loads every active plugin before `plugins_loaded`, and drmn.ai fires the hook at priority 20 of that action, so the hook is in place in time.
 
 ```php
 <?php
 /**
- * Plugin Name: Hours for Doorman.ai
+ * Plugin Name: Hours for drmn.ai
  */
 
 // The class is created inside the hook. Declaring it here would fatal if this add-on
-// loads before Doorman.ai, or while Doorman.ai is inactive.
+// loads before drmn.ai, or while drmn.ai is inactive.
 add_action( 'doorman_ai_register_capabilities', function ( $registry ) {
 	$registry->register( new class( \DoormanAi\WordPress\Plugin::instance() ) extends \DoormanAi\WordPress\Capabilities\PluginCapability {
 
@@ -143,7 +143,7 @@ Voice uses the `capture_lead` tool instead, so the assistant never reads the bra
 
 Limits: 5 leads per visitor and 50 for the site, each UTC day.
 
-After a lead row is saved, Doorman.ai fires `doorman_ai_lead_captured` with the lead array (`name`, `email`, `summary`, `page`, `channel`, `id`). The action does not fire when the row could not be stored. Return false from `doorman_ai_lead_email` to skip the email.
+After a lead row is saved, drmn.ai fires `doorman_ai_lead_captured` with the lead array (`name`, `email`, `summary`, `page`, `channel`, `id`). The action does not fire when the row could not be stored. Return false from `doorman_ai_lead_email` to skip the email.
 
 A webhook, when set, is an `https` URL. The JSON body is filterable with `doorman_ai_lead_webhook_payload`. Private and loopback addresses are refused.
 
@@ -184,7 +184,7 @@ Signed-in agents still cannot see guest orders. That lookup is only the order wh
 
 ## Booking in the chat
 
-The `calendar-booking` capability books a time on the site owner's Google Calendar during the conversation. Setup is in [Installing Doorman.ai](install.md#9-book-appointments-in-the-chat-optional).
+The `calendar-booking` capability books a time on the site owner's Google Calendar during the conversation. Setup is in [Installing drmn.ai](install.md#9-book-appointments-in-the-chat-optional).
 
 Two tools, for the website chat and personal agents:
 
@@ -203,7 +203,7 @@ How a time counts as open:
 
 Bookings are made one at a time. Two visitors who confirm the same time a moment apart can't both get it: the second booking reads the calendar again after the first event is in, and is refused.
 
-The event is titled with the **Appointment name** and the visitor's name, such as "Consultation with Ada". The visitor is the only guest. Google emails them the invitation (`sendUpdates=all`), and the event description says it was booked through the chat, with the topic and the **Details in the invitation**. After a booking, Doorman.ai fires `doorman_ai_booking_created` with one array: `start` (a Unix time), `name`, `email`, `topic`, `event` (Google's event id), and `channel`.
+The event is titled with the **Appointment name** and the visitor's name, such as "Consultation with Ada". The visitor is the only guest. Google emails them the invitation (`sendUpdates=all`), and the event description says it was booked through the chat, with the topic and the **Details in the invitation**. After a booking, drmn.ai fires `doorman_ai_booking_created` with one array: `start` (a Unix time), `name`, `email`, `topic`, `event` (Google's event id), and `channel`.
 
 When Google turns the connection down for good, for example because the owner revoked access in their Google account or the Google Cloud app is still in Testing, the capability stops offering times, the assistant falls back to the **Booking calendar** button or the request form, and the admin email gets one message saying to connect again. A timeout or a Google outage only fails that one search or booking; the next one tries again.
 

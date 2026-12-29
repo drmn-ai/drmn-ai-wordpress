@@ -1,6 +1,6 @@
-# Installing Doorman.ai on WordPress
+# Installing drmn.ai on WordPress
 
-Doorman.ai puts a concierge desk on a WordPress site. Once installed, it gives you:
+drmn.ai puts a concierge desk on a WordPress site. Once installed, it gives you:
 
 - **Chat** for your visitors, answered from your own pages, posts, and products.
 - **Voice** for your visitors. **Voice provider** is `xai` (the default), `openai`, `gemini` or `deepgram`. Chat stays on the provider you set either way, and a call picks up what the visitor typed.
@@ -29,7 +29,7 @@ You need:
 
 ## 1. Get the plugin zip
 
-Doorman.ai isn't on WordPress.org. Download the current release:
+drmn.ai isn't on WordPress.org. Download the current release:
 
 https://github.com/drmn-ai/drmn-ai-wordpress/releases/latest/download/doorman-ai.zip
 
@@ -41,17 +41,17 @@ The zip contains a single folder named `doorman-ai`, with `doorman-ai.php` insid
 2. Choose the zip and click **Install Now**.
 3. Click **Activate Plugin**.
 
-WordPress then opens **Settings → Doorman.ai**. You can also reach that page from the **Settings** link under Doorman.ai on the Plugins page.
+WordPress then opens **Settings → drmn.ai**. You can also reach that page from the **Settings** link under drmn.ai on the Plugins page.
 
 On activation the plugin creates its database tables and schedules a daily cleanup job.
 
-**Updating.** A copy installed before this updater cannot check GitHub Releases, so it will not show an update notice. Upload one zip that includes the updater: **Plugins → Add New Plugin → Upload Plugin**, then **Replace current with uploaded**. After that copy is installed, WordPress checks GitHub Releases for a newer `doorman-ai.zip` on its own. A new version appears on Plugins and on Dashboard → Updates. Update there with one click, or turn on **Enable auto-updates** for Doorman.ai. That uses WordPress's background updates, which run during WP-Cron, including when nobody is in the dashboard. Uploading a newer zip yourself still works, and WordPress keeps your settings, tables, and connected agents. The plugin repairs or updates its tables on its own after an update.
+**Updating.** A copy installed before this updater cannot check GitHub Releases, so it will not show an update notice. Upload one zip that includes the updater: **Plugins → Add New Plugin → Upload Plugin**, then **Replace current with uploaded**. After that copy is installed, WordPress checks GitHub Releases for a newer `doorman-ai.zip` on its own. A new version appears on Plugins and on Dashboard → Updates. Update there with one click, or turn on **Enable auto-updates** for drmn.ai. That uses WordPress's background updates, which run during WP-Cron, including when nobody is in the dashboard. Uploading a newer zip yourself still works, and WordPress keeps your settings, tables, and connected agents. The plugin repairs or updates its tables on its own after an update.
 
-**Coming from Open Concierge.** Doorman.ai is the new name of Open Concierge. The chat, voice, and personal-agent features stay idle while Open Concierge is active. The update check still runs, so a newer Doorman.ai can be offered from GitHub Releases. Deactivate Open Concierge, and Doorman.ai copies its settings and takes over its conversation log. Then check **Settings → Doorman.ai** and delete Open Concierge.
+**Coming from Open Concierge.** drmn.ai is the new name of Open Concierge. The chat, voice, and personal-agent features stay idle while Open Concierge is active. The update check still runs, so a newer drmn.ai can be offered from GitHub Releases. Deactivate Open Concierge, and drmn.ai copies its settings and takes over its conversation log. Then check **Settings → drmn.ai** and delete Open Concierge.
 
 ## 3. Add your API key
 
-In **Settings → Doorman.ai**, open the **Chat & Voice** tab. Under **Text Chat**:
+In **Settings → drmn.ai**, open the **Chat & Voice** tab. Under **Text Chat**:
 
 1. Leave **Chat provider** on **xAI (Grok)** and paste your xAI key in **API key**.
 2. Leave **Chat model** (`grok-4.7`) as it is. **API address** (`https://api.x.ai/v1`) is under **Advanced**.
@@ -95,7 +95,7 @@ When that constant is defined, the settings page hides the Deepgram key field. T
 
 ## 4. Read the Status checklist
 
-The top of **Settings → Doorman.ai** is a checklist. A green check means that part is ready. A red mark comes with what to do.
+The top of **Settings → drmn.ai** is a checklist. A green check means that part is ready. A red mark comes with what to do.
 
 ![Settings page of a fresh install, before the key is added](screenshots/0.3.3-settings.png)
 
@@ -149,7 +149,7 @@ The widget appears on every page of the public site. Its header says it's an AI 
 
 **What the assistant knows.** It answers from your site's name, tagline, home page, list of published pages, and a keyword search of your published, public content (pages, posts, products, and other public post types). Password-protected content is left out. It doesn't browse other websites. It is told to say it doesn't know, and point to a relevant page or your contact page, rather than invent prices, policies, or availability.
 
-**Capabilities.** Under **Settings → Doorman.ai → Integrations → Capabilities**, each extra behavior is its own module with its own switch. The plugin includes signed-in order lookup, lead capture and human handoff, Deeper WooCommerce, and Google Calendar booking. An add-on plugin registers another one on `doorman_ai_register_capabilities` without changing Doorman.ai. See [Capabilities](capabilities.md).
+**Capabilities.** Under **Settings → drmn.ai → Integrations → Capabilities**, each extra behavior is its own module with its own switch. The plugin includes signed-in order lookup, lead capture and human handoff, Deeper WooCommerce, and Google Calendar booking. An add-on plugin registers another one on `doorman_ai_register_capabilities` without changing drmn.ai. See [Capabilities](capabilities.md).
 
 **What it still can't do.** It cannot place, change, or cancel an order on its own, and it cannot hand a conversation to a live person. Lead capture can take a confirmed follow-up. With WooCommerce, Deeper WooCommerce can check one order, look up a live price, and show an add-to-cart button the visitor clicks.
 
@@ -198,7 +198,7 @@ When the endpoint is on and the site meets the requirements (HTTPS, pretty perma
 
 The discovery file is served only on the host in your WordPress address. If your site is `https://www.example.com`, a request to `https://example.com/.well-known/poppy.json` is redirected to the `www` address, because the protocol requires the file to come from the domain it names.
 
-Every agent conversation shows up at the bottom of **Settings → Doorman.ai**, under **Recent conversations with personal agents**, with the agent's name, its domain, and the messages.
+Every agent conversation shows up at the bottom of **Settings → drmn.ai**, under **Recent conversations with personal agents**, with the agent's name, its domain, and the messages.
 
 ## 7. Set spending limits
 
@@ -231,7 +231,7 @@ The plugin also slows down any single visitor who sends many messages in a short
 
    Run the check on your `www` and bare domain if you have both. Failures need fixing. Skipped checks are features the site doesn't offer, such as MCP or live handoff, and are expected.
 
-   The validator starts real conversations with the text "Validator test message. Please ignore." and closes them at the end. Doorman.ai answers those messages with a fixed line and doesn't call the AI, so a run costs no AI credit and doesn't count toward the daily replies. See [TESTING.md](TESTING.md) for local test setups.
+   The validator starts real conversations with the text "Validator test message. Please ignore." and closes them at the end. drmn.ai answers those messages with a fixed line and doesn't call the AI, so a run costs no AI credit and doesn't count toward the daily replies. See [TESTING.md](TESTING.md) for local test setups.
 
 ## 9. Book appointments in the chat (optional)
 
@@ -244,10 +244,10 @@ With this on, the assistant offers two or three open times from your Google Cale
 3. Under **APIs & Services → OAuth consent screen** (Google Auth Platform), choose **External**, and give the app a name and your email.
 4. Under **Data access**, add the scopes `.../auth/calendar.freebusy` and `.../auth/calendar.events`.
 5. Under **Audience**, press **Publish app** so the status reads **In production**. While it says **Testing**, Google ends the connection after 7 days. You don't need Google's verification for your own calendar: Google shows "Google hasn't verified this app" when you connect, and you go on with **Advanced → Go to (your app)**.
-6. Under **Clients**, create an **OAuth client ID** of type **Web application**. Under **Authorized redirect URIs**, paste the address shown on the Doorman.ai settings page (step below). It looks like `https://your-domain/wp-admin/admin-post.php?action=doorman_ai_google_callback`.
+6. Under **Clients**, create an **OAuth client ID** of type **Web application**. Under **Authorized redirect URIs**, paste the address shown on the drmn.ai settings page (step below). It looks like `https://your-domain/wp-admin/admin-post.php?action=doorman_ai_google_callback`.
 7. Copy the client ID and client secret.
 
-**In WordPress**, under **Settings → Doorman.ai → Integrations**, find **Book appointments in the chat (Google Calendar)**:
+**In WordPress**, under **Settings → drmn.ai → Integrations**, find **Book appointments in the chat (Google Calendar)**:
 
 | Setting | Default | What it does |
 |---|---|---|
@@ -283,7 +283,7 @@ Nothing about visitors who haven't connected an agent is sent beyond the convers
 
 ## Follow up on requests
 
-**Settings → Doorman.ai → Open inbox** lists the latest 50 visitor forms with chat and voice leads. Mark a request resolved once you have replied, or reopen it. **Data & privacy** exports a record as JSON or deletes it, can require visitors to agree to a notice before they chat, and can clean up resolved requests after a set time (off by default). See the [README](../README.md#visitor-inbox) for details.
+**Settings → drmn.ai → Open inbox** lists the latest 50 visitor forms with chat and voice leads. Mark a request resolved once you have replied, or reopen it. **Data & privacy** exports a record as JSON or deletes it, can require visitors to agree to a notice before they chat, and can clean up resolved requests after a set time (off by default). See the [README](../README.md#visitor-inbox) for details.
 
 ## Housekeeping
 
@@ -329,13 +329,13 @@ Copyright (C) 2026 Arnaud Budkiewicz.
 
 ### Check integrations
 
-In **Settings → Doorman.ai → Integrations**, review the saved setup by type. WooCommerce must be active for product, cart and guest order tools. Personal agent order access has its own switch and also needs a working agent endpoint and account sign-in. Choose capabilities below the checks, then save to refresh the summary. The checks never read a customer order, send a lead or spend provider credit.
+In **Settings → drmn.ai → Integrations**, review the saved setup by type. WooCommerce must be active for product, cart and guest order tools. Personal agent order access has its own switch and also needs a working agent endpoint and account sign-in. Choose capabilities below the checks, then save to refresh the summary. The checks never read a customer order, send a lead or spend provider credit.
 
 **Configured** describes local settings. Confirm delivery or provider access separately. Shopify uses the [separate Shopify install](https://drmn.ai/docs/shopify). Planned connectors do not run or request access.
 
 ### Optional Doorman Admin preview
 
-Install 0.3.18 or later on HTTPS. Save your chat provider key before testing. Choose **Settings → Doorman.ai → Open Doorman Admin**. Keep the WordPress tab open. Choose **Continue with GitHub** if prompted, then return to the Admin tab WordPress opened. Check your site address before continuing. The plugin still works without a drmn.ai account. If your browser or site policy blocks the new tab, use the existing local controls.
+Install 0.3.18 or later on HTTPS. Save your chat provider key before testing. Choose **Settings → drmn.ai → Open Doorman Admin**. Keep the WordPress tab open. Choose **Continue with GitHub** if prompted, then return to the Admin tab WordPress opened. Check your site address before continuing. The plugin still works without a drmn.ai account. If your browser or site policy blocks the new tab, use the existing local controls.
 
 1. Check your site, provider, integration status and usage for the last 30 days.
 2. Choose **House rules** to edit channels and instructions. Use **Knowledge** for the greeting, name and business facts.

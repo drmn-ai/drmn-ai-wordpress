@@ -1,4 +1,4 @@
-=== Doorman.ai ===
+=== drmn.ai ===
 Contributors: arnaudbud
 Tags: chatbot, voice, ai, agents, assistant
 Requires at least: 6.5
@@ -23,12 +23,12 @@ WordPress runs the plugin. Standard features need no Doorman account or subscrip
 
 == Installation ==
 
-1. Install and activate Doorman.ai under Plugins.
-2. Open Settings → Doorman.ai → Chat & Voice. Choose a provider, enter its API key or configure the key in wp-config.php, and save. Status tests the connection.
+1. Install and activate drmn.ai under Plugins.
+2. Open Settings → drmn.ai → Chat & Voice. Choose a provider, enter its API key or configure the key in wp-config.php, and save. Status tests the connection.
 3. Under Assistant & Widget, add your greeting and business facts. Save and try the chat button on a public page.
 4. Enable voice, requests or integrations only if you need them. Review your visitor notice in Data & privacy first.
 
-Use HTTPS for Admin, voice and personal agents. Agents also need pretty permalinks and PHP OpenSSL. Upgrading from Open Concierge? Back up first. Activate Doorman.ai, deactivate Open Concierge, then check the migrated settings and conversations before removing the old plugin.
+Use HTTPS for Admin, voice and personal agents. Agents also need pretty permalinks and PHP OpenSSL. Upgrading from Open Concierge? Back up first. Activate drmn.ai, deactivate Open Concierge, then check the migrated settings and conversations before removing the old plugin.
 
 [Setup guide](https://drmn.ai/docs/wordpress)
 
@@ -36,7 +36,7 @@ Use HTTPS for Admin, voice and personal agents. Agents also need pretty permalin
 
 = Can I test a draft without changing my site? =
 
-Yes. From Settings → Doorman.ai choose Open Doorman Admin. Leave WordPress open. Continue with GitHub when prompted and check the site address. Edit House rules or Knowledge and test one text reply as a Human visitor or Personal agent in the Playground. Use fictional examples. Choose Review → Send draft to WordPress. Apply draft to form fills the fields. Only Save Changes in WordPress publishes the draft. Reload before saving to discard edits.
+Yes. From Settings → drmn.ai choose Open Doorman Admin. Leave WordPress open. Continue with GitHub when prompted and check the site address. Edit House rules or Knowledge and test one text reply as a Human visitor or Personal agent in the Playground. Use fictional examples. Choose Review → Send draft to WordPress. Apply draft to form fills the fields. Only Save Changes in WordPress publishes the draft. Reload before saving to discard edits.
 
 = What does Mystery shopper do? =
 
@@ -92,6 +92,7 @@ To look for a new version of this plugin, the site asks https://api.github.com/r
 == Changelog ==
 
 = 0.4.0 =
+* The plugin is now named drmn.ai, after its domain. Its slug, settings and data stay the same.
 * Added Vapi as an optional voice provider.
 * Added a separate directory package that uses WordPress.org updates.
 * Moved settings scripts and styles into local assets and switched personal-agent verification to PHP OpenSSL.

@@ -1,6 +1,6 @@
 <?php
 /**
- * Keeps the model and voice lists in Settings → Doorman.ai current, and plays voice samples there.
+ * Keeps the model and voice lists in Settings → drmn.ai current, and plays voice samples there.
  *
  * Once a day WP-Cron asks each provider whose key is saved for its models and voices (see
  * Core\CatalogFeed). New ones show up after the bundled entries the next time the settings page

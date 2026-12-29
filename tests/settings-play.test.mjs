@@ -1,4 +1,4 @@
-// The Play buttons next to the voice lists in Settings → Doorman.ai: node tests/settings-play.test.mjs
+// The Play buttons next to the voice lists in Settings → drmn.ai: node tests/settings-play.test.mjs
 // Runs the settings script, assets/admin.js, against a small stand-in page, with the
 // provider's answer and the browser's audio player faked.
 import { readFileSync } from 'node:fs';

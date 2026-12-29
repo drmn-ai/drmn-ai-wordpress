@@ -279,7 +279,7 @@ final class LeadCapture extends PluginCapability {
 			} catch ( \Throwable $e ) {
 				// The row is already stored. A listener must not skip forwarding or the success result.
 				// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
-				error_log( 'Doorman.ai: a doorman_ai_lead_captured listener failed: ' . $e->getMessage() );
+				error_log( 'drmn.ai: a doorman_ai_lead_captured listener failed: ' . $e->getMessage() );
 			}
 			$forward = $clean;
 			$this->plugin->defer( function () use ( $forward ): void {

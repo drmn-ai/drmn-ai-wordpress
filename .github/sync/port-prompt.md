@@ -1,6 +1,6 @@
 You are porting one merged change from {{SOURCE}} to {{TARGET}}, the repository in your working directory.
 
-Both repositories implement the same Doorman.ai assistant: the visitor chat and voice widget, the assistant's
+Both repositories implement the same drmn.ai assistant: the visitor chat and voice widget, the assistant's
 instructions (Eve's prompt), finding answers in the site's pages, conversations, and PACT, the Personal Agent
 Protocol for personal agents. The plugin's PHP lives in src/Core (shared logic) and src/WordPress (WordPress
 glue). The server's TypeScript lives in src/core (shared logic) and src (HTTP, store, sites). Files like

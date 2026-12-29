@@ -1,6 +1,6 @@
 <?php
 /**
- * A capability that reads its toggle and fields from the Doorman.ai settings.
+ * A capability that reads its toggle and fields from the drmn.ai settings.
  *
  * Copyright (C) 2026 Arnaud Budkiewicz
  *

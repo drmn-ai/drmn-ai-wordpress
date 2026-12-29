@@ -1,18 +1,18 @@
 <?php
-/** Data & privacy in Settings → Doorman.ai. */
+/** Data & privacy in Settings → drmn.ai. */
 namespace DoormanAi\WordPress;
 defined( 'ABSPATH' ) || exit;
 ?>
 <div class="wrap doorman-privacy" style="max-width:900px;overflow-wrap:anywhere">
 	<h1><?php esc_html_e( 'Data & privacy', 'doorman-ai' ); ?></h1>
-	<p><a href="<?php echo esc_url( admin_url( 'options-general.php?page=' . Admin::PAGE ) ); ?>"><?php esc_html_e( 'Back to Doorman.ai settings', 'doorman-ai' ); ?></a>
+	<p><a href="<?php echo esc_url( admin_url( 'options-general.php?page=' . Admin::PAGE ) ); ?>"><?php esc_html_e( 'Back to drmn.ai settings', 'doorman-ai' ); ?></a>
 		· <a href="<?php echo esc_url( Inbox::url() ); ?>"><?php esc_html_e( 'Open inbox', 'doorman-ai' ); ?></a></p>
 	<?php if ( 'settings' === $saved || 'deleted' === $saved ) : ?>
 		<div class="notice notice-success"><p><?php echo esc_html( 'deleted' === $saved ? __( 'Record deleted from this site.', 'doorman-ai' ) : __( 'Privacy settings saved.', 'doorman-ai' ) ); ?></p></div>
 	<?php endif; ?>
 	<h2><?php esc_html_e( 'Visitor data', 'doorman-ai' ); ?></h2>
 	<?php if ( $legacy ) : ?>
-		<p role="alert"><?php esc_html_e( 'The lead table needs repair. Check the database status in Doorman.ai settings before changing follow-up status.', 'doorman-ai' ); ?></p>
+		<p role="alert"><?php esc_html_e( 'The lead table needs repair. Check the database status in drmn.ai settings before changing follow-up status.', 'doorman-ai' ); ?></p>
 	<?php endif; ?>
 	<p><?php esc_html_e( 'Export or permanently delete records on this WordPress site. Deleting a request removes it from the Inbox. Email, backups and connected services can keep separate copies.', 'doorman-ai' ); ?></p>
 	<?php if ( $linked ) : ?>

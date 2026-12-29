@@ -1,6 +1,6 @@
 <?php
 /**
- * Settings → Doorman.ai: a status checklist, tabbed settings, and a log of agent conversations.
+ * Settings → drmn.ai: a status checklist, tabbed settings, and a log of agent conversations.
  *
  * @package DoormanAi
  */
@@ -42,7 +42,7 @@ final class Admin {
 	}
 
 	/**
-	 * Styles and scripts for Settings → Doorman.ai. The tab picker runs in the head; the settings
+	 * Styles and scripts for Settings → drmn.ai. The tab picker runs in the head; the settings
 	 * script runs in the footer with the provider catalog it needs. The Inbox and Privacy views use neither.
 	 */
 	public function enqueue( string $hook ): void {
@@ -70,7 +70,7 @@ final class Admin {
 	}
 
 	public function menu(): void {
-		add_options_page( 'Doorman.ai', 'Doorman.ai', 'manage_options', self::PAGE, array( $this, 'page' ) );
+		add_options_page( 'drmn.ai', 'drmn.ai', 'manage_options', self::PAGE, array( $this, 'page' ) );
 	}
 
 	/** @param array<int,string> $links */
@@ -410,7 +410,7 @@ final class Admin {
 		echo '<form method="post" action="options.php">';
 		settings_fields( self::PAGE );
 		echo '<input type="hidden" name="doorman_ai_tab" id="doorman-ai-tab-input" value="' . esc_attr( $tab ) . '">';
-		echo '<nav class="nav-tab-wrapper" id="doorman-ai-tabs" aria-label="' . esc_attr__( 'Doorman.ai settings', 'doorman-ai' ) . '">';
+		echo '<nav class="nav-tab-wrapper" id="doorman-ai-tabs" aria-label="' . esc_attr__( 'drmn.ai settings', 'doorman-ai' ) . '">';
 		foreach ( self::TAB_IDS as $id ) {
 			$class = 'nav-tab' . ( $id === $tab ? ' nav-tab-active' : '' );
 			echo '<a href="#' . esc_attr( $id ) . '" class="' . esc_attr( $class ) . '" data-tab="' . esc_attr( $id ) . '">' . esc_html( $this->tabLabel( $id ) ) . '</a>';
@@ -760,7 +760,7 @@ final class Admin {
 		$this->plugin->lists()->maybeRefreshSoon();
 		?>
 		<div class="wrap doorman-ai-settings">
-			<h1>Doorman.ai</h1>
+			<h1>drmn.ai</h1>
 			<p><?php esc_html_e( 'A chat and voice assistant for your visitors, and a Personal Agent Protocol endpoint for their AI agents.', 'doorman-ai' ); ?></p>
 
 			<?php ( new ConnectedAdmin( $this->plugin ) )->panel(); ?>
@@ -951,7 +951,7 @@ final class Admin {
 			return;
 		}
 		echo '<h2>' . esc_html__( 'Capabilities', 'doorman-ai' ) . '</h2>';
-		echo '<p>' . esc_html__( 'Each capability is its own module. Turn off any you do not want. An add-on plugin can add its own here, using the same interface, without changing Doorman.ai.', 'doorman-ai' ) . '</p>';
+		echo '<p>' . esc_html__( 'Each capability is its own module. Turn off any you do not want. An add-on plugin can add its own here, using the same interface, without changing drmn.ai.', 'doorman-ai' ) . '</p>';
 		$stored = $this->plugin->setting( 'capabilities' );
 		$stored = is_array( $stored ) ? $stored : array();
 		foreach ( $registry->all() as $capability ) {

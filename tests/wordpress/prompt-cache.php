@@ -1,6 +1,6 @@
 <?php
 /**
- * Checks prompt caching end to end on a throwaway WordPress with Doorman.ai active:
+ * Checks prompt caching end to end on a throwaway WordPress with drmn.ai active:
  * php tests/wordpress/prompt-cache.php /path/to/wordpress
  *
  * The AI provider is faked with pre_http_request, so no API key or credit is used. The test sets an
@@ -19,7 +19,7 @@ if ( ! is_file( $wp_dir . '/wp-load.php' ) ) {
 }
 require $wp_dir . '/wp-load.php';
 if ( ! class_exists( Usage::class ) ) {
-	fwrite( STDERR, "Activate Doorman.ai 0.3.7 or later in that WordPress first.\n" );
+	fwrite( STDERR, "Activate drmn.ai 0.3.7 or later in that WordPress first.\n" );
 	exit( 2 );
 }
 

@@ -1,4 +1,4 @@
-/* Doorman.ai settings page. The page passes the provider catalog in doormanAiCatalog. */
+/* drmn.ai settings page. The page passes the provider catalog in doormanAiCatalog. */
 // Mark the tab that the head script picked from the address (#chat or ?tab=chat) as the open one.
 ( function () {
 	var root = document.documentElement;
