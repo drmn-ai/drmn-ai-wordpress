@@ -478,6 +478,18 @@ if ( ! function_exists( 'esc_html__' ) ) {
 final class DoormanTestWpdb {
 	public string $options = 'wp_options';
 	public string $prefix  = 'wp_';
+
+	public function suppress_errors( bool $suppress ): bool {
+		return false;
+	}
+
+	public function get_results( string $query, string $output ): array {
+		if ( ! str_contains( $query, 'AS pending' ) || ! str_contains( $query, 'doormanai_leads' ) ) {
+			throw new RuntimeException( 'Unexpected query in Inbox fixture' );
+		}
+		return array( array( 'pending' => 2, 'unsent' => 1, 'resolved' => 1 ) );
+	}
+
 	/** @var array<string,string> Lock and counter rows, which the plugin reads only through SQL. */
 	public array $rows = array();
 	/** @var array<string,array<int,string>> The arguments of each prepared statement, unescaped. */

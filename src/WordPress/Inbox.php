@@ -137,28 +137,28 @@ final class Inbox {
 
 	public function summary(): void {
 		$counts = $this->counts();
-		if ( null === $counts ) {
-			echo '<p>' . esc_html__( 'Inbox unavailable. Check the database status below.', 'drmn-ai' ) . '</p>';
-			return;
-		}
 		?>
-		<div class="card" style="max-width:900px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;padding:16px 20px">
-			<div>
-				<strong><?php
-					/* translators: %s: open requests */
-					echo esc_html( sprintf( _n( '%s open request', '%s open requests', $counts['open'], 'drmn-ai' ), number_format_i18n( $counts['open'] ) ) );
-				?></strong>
+		<div class="drmn-actions">
+			<?php if ( null === $counts ) : ?>
+				<span class="drmn-issues"><?php esc_html_e( 'Inbox unavailable. Check the database status below.', 'drmn-ai' ); ?></span>
+			<?php else : ?>
 				<?php if ( $counts['unsent'] ) : ?>
-					<span> · <?php
+					<span class="drmn-issues"><?php
 						/* translators: %s: requests without a sent email */
 						echo esc_html( sprintf( __( '%s without email confirmation', 'drmn-ai' ), number_format_i18n( $counts['unsent'] ) ) );
 					?></span>
 				<?php endif; ?>
-			</div>
-			<div>
-				<a class="button button-primary" href="<?php echo esc_url( self::url() ); ?>"><?php esc_html_e( 'Open inbox', 'drmn-ai' ); ?></a>
-				<a class="button" href="<?php echo esc_url( Privacy::url() ); ?>"><?php esc_html_e( 'Data & privacy', 'drmn-ai' ); ?></a>
-			</div>
+				<a class="button drmn-inbox" href="<?php echo esc_url( self::url() ); ?>">
+					<span class="dashicons dashicons-email-alt" aria-hidden="true"></span>
+					<?php esc_html_e( 'Inbox', 'drmn-ai' ); ?>
+					<span class="drmn-count" aria-hidden="true"><?php echo esc_html( number_format_i18n( $counts['open'] ) ); ?></span>
+					<span class="screen-reader-text"><?php
+						/* translators: %s: open requests */
+						echo esc_html( sprintf( _n( '%s open request', '%s open requests', $counts['open'], 'drmn-ai' ), number_format_i18n( $counts['open'] ) ) );
+					?></span>
+				</a>
+			<?php endif; ?>
+			<a class="button" href="<?php echo esc_url( Privacy::url() ); ?>"><span class="dashicons dashicons-shield" aria-hidden="true"></span><?php esc_html_e( 'Data & privacy', 'drmn-ai' ); ?></a>
 		</div>
 		<?php
 	}

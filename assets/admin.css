@@ -6,7 +6,7 @@ html[data-doorman-tab="requests"] .doorman-ai-panel-requests,
 html[data-doorman-tab="integrations"] .doorman-ai-panel-integrations,
 html[data-doorman-tab="alerts"] .doorman-ai-panel-alerts,
 html[data-doorman-tab="shopper"] .doorman-ai-panel-shopper{display:block}
-html[data-doorman-tab="shopper"] #doorman-ai-tabs ~ .submit{display:none}
+html[data-doorman-tab="shopper"] .drmn-content > form{display:none}
 .doorman-ai-js tr[data-voice-for]{display:none}
 .doorman-ai-js .doorman-voice.is-xai tr[data-voice-for="xai"],
 .doorman-ai-js .doorman-voice.is-openai tr[data-voice-for="openai"],
@@ -26,12 +26,181 @@ html[data-doorman-tab="shopper"] #doorman-ai-tabs ~ .submit{display:none}
 .doorman-inventory{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));align-items:start;max-width:960px}
 .doorman-inventory caption{text-align:left;margin-bottom:6px}
 .doorman-inventory td{text-align:right}
-.doorman-ai-settings .nav-tab-wrapper{margin-top:1.2em}
 .doorman-ai-settings details.doorman-advanced{margin:0 0 1em}
 .doorman-ai-settings details.doorman-advanced summary{cursor:pointer}
-.doorman-ai-settings .drmn-status td:nth-child(2){width:220px}
-.doorman-ai-settings .drmn-status td:last-child{overflow-wrap:anywhere}
-@media(max-width:600px){
-	.doorman-ai-settings .drmn-status td:nth-child(2){width:28%}
-}
 .doorman-ai-settings :is(#drmn-settings,#doorman-ai-tabs,#doorman-voice-calls,#doorman-connected){scroll-margin-top:calc(var(--wp-admin--admin-bar--height,32px) + 12px)}
+
+/* The toolbar, notices and other WordPress screens keep their own styles. */
+.doorman-ai-settings {
+	--drmn-ink:#19223b;
+	--drmn-line:#d8deea;
+	--drmn-subtle:#505d72;
+	max-width:1240px;
+	color:var(--drmn-ink);
+	container-type:inline-size;
+}
+.drmn-heading, .drmn-actions, .drmn-card-title, .drmn-preview-actions {
+	display:flex;
+	flex-wrap:wrap;
+	align-items:center;
+	gap:10px;
+}
+.drmn-heading, .drmn-card-title {justify-content:space-between}
+.drmn-heading {margin:18px 0}
+.drmn-heading #drmn-settings {
+	display:flex;
+	align-items:center;
+	padding:0;
+	color:var(--drmn-ink);
+	font:700 30px/1.2 Georgia,serif;
+	letter-spacing:-.04em;
+}
+.drmn-heading img {margin-inline-end:9px}
+.drmn-heading h1 em {color:#95691f;font-style:normal}
+.drmn-actions .button {
+	display:inline-flex;
+	align-items:center;
+	gap:7px;
+	padding:4px 12px;
+	border:1px solid #c6cedc;
+	border-radius:8px;
+	background:white;
+	color:var(--drmn-ink);
+	font-weight:500;
+}
+.drmn-actions .button:hover {background:#f5f7fb;color:var(--drmn-ink);border-color:#8d98af}
+/* Core gives button icons a taller line box than their glyph. Center the glyph itself. */
+.doorman-ai-settings .drmn-actions .button .dashicons {
+	display:inline-flex;
+	align-items:center;
+	justify-content:center;
+	flex:none;
+	width:18px;
+	height:18px;
+	margin:0;
+	padding:0;
+	font-size:18px;
+	line-height:1;
+}
+.drmn-actions .button .dashicons::before {line-height:1}
+.drmn-count {font-size:12px;font-weight:600;line-height:20px;min-width:20px;border-radius:20px;text-align:center;background:var(--drmn-ink);color:#fff}
+.drmn-overview, .drmn-editor {display:grid;gap:16px}
+.drmn-overview {grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:18px}
+.drmn-overview > *, .drmn-content > form, #doorman-ai-tabs {
+	box-sizing:border-box;
+	min-width:0;
+	background:white;
+	border:1px solid var(--drmn-line);
+	border-radius:12px;
+	box-shadow:0 2px 4px #19223b05;
+}
+.drmn-overview > *, .drmn-content > form {padding:18px 22px;overflow-wrap:anywhere}
+.drmn-overview #doorman-connected, .drmn-content #dai-shop {margin:0;max-width:none}
+.drmn-overview .drmn-card-title h2, #doorman-connected .drmn-card-title h2, .drmn-content .doorman-ai-panel > h2 {
+	color:var(--drmn-ink);
+	font:600 22px/1.25 Georgia,serif;
+	margin:0;
+}
+.drmn-card-title {gap:6px}
+.drmn-badge {
+	display:inline-flex;
+	align-items:center;
+	gap:5px;
+	background:#e6f6ee;
+	color:#146443;
+	font-size:12px;
+	font-weight:600;
+	border-radius:20px;
+	line-height:1.5;
+	padding:3px 9px;
+}
+.drmn-badge .dashicons {width:15px;height:15px;font-size:15px}
+.drmn-badge.is-optional {background:#fbf3e1;color:#795310}
+.drmn-badge.is-warning {background:#feebdf;color:#913d0a}
+.drmn-issues {color:#973b0d;font-weight:600}
+.drmn-overview > * > p, .drmn-overview #doorman-connected p {font-size:14px;line-height:1.5;margin:9px 0 12px}
+.drmn-overview .drmn-issues + p {margin-top:-6px}
+.drmn-overview #doorman-connected [role=status]:empty {margin:0}
+.drmn-overview summary {cursor:pointer;color:#18588a;width:fit-content;font-size:13px;line-height:2}
+.drmn-overview summary:hover {text-decoration:underline}
+.drmn-overview #doorman-connected details {margin:0}
+.drmn-preview-actions details[open] {flex-basis:100%}
+.drmn-overview #doorman-connected .button {font-size:13px;line-height:1.5;padding:7px 12px;min-height:36px}
+.drmn-overview .drmn-status {margin-top:10px;border:0;box-shadow:none;table-layout:fixed}
+.drmn-status th {width:30%;font-weight:600}
+.drmn-status .dashicons {font-size:16px;vertical-align:middle;color:#14734a}
+.drmn-status .dashicons-warning {color:#ac430c}
+.drmn-status :is(th,td,code) {font-size:13px;overflow-wrap:anywhere}
+.drmn-editor {grid-template-columns:208px minmax(0,1fr);align-items:start}
+.drmn-content {min-width:0}
+#doorman-ai-tabs {
+	display:grid;
+	align-content:start;
+	padding:8px;
+	gap:4px;
+	margin:0;
+	position:sticky;
+	top:calc(var(--wp-admin--admin-bar--height,32px) + 12px);
+}
+#doorman-ai-tabs:after {display:none}
+#doorman-ai-tabs .nav-tab {
+	float:none;
+	display:flex;
+	align-items:center;
+	gap:10px;
+	padding:12px 10px;
+	margin:0;
+	border:0;
+	border-radius:7px;
+	background:none;
+	color:var(--drmn-subtle);
+	font-size:14px;
+	font-weight:500;
+	line-height:1.45;
+	white-space:normal;
+	overflow-wrap:anywhere;
+}
+#doorman-ai-tabs .nav-tab:hover {background:#eff2f8;color:var(--drmn-ink)}
+#doorman-ai-tabs .nav-tab-active, #doorman-ai-tabs .nav-tab-active:hover {background:var(--drmn-ink);color:#fff;font-weight:600}
+#doorman-ai-tabs .nav-tab-active .dashicons {color:#e3c480}
+#doorman-ai-tabs .nav-tab:focus-visible, .drmn-overview summary:focus-visible {outline:2px solid #2271b1;outline-offset:1px;box-shadow:none}
+.drmn-content form {margin:0}
+.drmn-content .doorman-ai-panel > h2 {margin-bottom:14px}
+.drmn-content .doorman-ai-panel > h2:not(:first-child) {margin-top:1.4em}
+.drmn-content .form-table th {width:170px;color:var(--drmn-ink)}
+.drmn-content .form-table :is(th,td) {padding-block:14px}
+.drmn-content .form-table td {padding-inline:0}
+.drmn-content .form-table .description {color:var(--drmn-subtle);font-size:13px;font-style:normal;line-height:1.55;margin-top:6px}
+.drmn-content .form-table :is(input.regular-text,textarea.large-text) {width:100%;border-radius:6px;padding:6px 10px;border-color:#9aa6bb}
+.drmn-content .form-table :is(input,textarea,select) {max-width:100%;box-sizing:border-box}
+.drmn-content .submit {margin:10px 0 0;border-top:1px solid var(--drmn-line);padding:16px 0 0}
+.drmn-content .submit .button-primary {background:var(--drmn-ink);border-color:var(--drmn-ink);border-radius:6px;padding:3px 18px}
+@container (max-width:920px) {
+	.drmn-editor {grid-template-columns:minmax(0,1fr);gap:12px}
+	#doorman-ai-tabs {position:static;grid-template-columns:repeat(3,minmax(0,1fr));padding:5px}
+	#doorman-ai-tabs .nav-tab {padding:9px}
+	.drmn-overview {gap:12px;margin-bottom:12px}
+	.drmn-overview > *, .drmn-content > form {padding:15px}
+}
+@container (max-width:690px) {
+	.drmn-overview {grid-template-columns:minmax(0,1fr)}
+	.drmn-overview > * {padding:12px 14px}
+	.drmn-heading {margin:12px 0}
+	.drmn-actions {gap:6px}
+	.drmn-preview-actions {gap:5px 10px}
+	.drmn-overview #doorman-connected .button {min-height:36px;padding:6px 10px}
+	.drmn-overview summary {line-height:1.7}
+	.drmn-actions .button {font-size:13px;padding:3px 9px;line-height:1.5}
+	#doorman-ai-tabs {grid-template-columns:repeat(2,minmax(0,1fr))}
+	#doorman-ai-tabs .nav-tab {font-size:13px;gap:6px;padding:9px 6px}
+	.drmn-content .form-table th {width:auto;padding-bottom:4px}
+	.drmn-content .form-table td {padding-top:0}
+	.drmn-overview .drmn-status :is(th,td) {padding:7px}
+}
+@container (max-width:360px) {
+	#doorman-ai-tabs .dashicons {display:none}
+	.drmn-actions .button {padding-inline:7px}
+}
+@media (max-height:480px) {
+	#doorman-ai-tabs {position:static}
+}
