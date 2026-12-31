@@ -11,18 +11,12 @@ php -l drmn-ai.php
 php tests/run.php
 composer install
 vendor/bin/phpunit
-node tests/widget-links.test.mjs
-node tests/widget-cart.test.mjs
-node tests/widget-window.test.mjs
-node tests/widget-voice.test.mjs
-node tests/widget-hangup.test.mjs
-node tests/widget-composer.test.mjs
-node tests/widget-page-actions.test.mjs
-node tests/widget-pages.test.mjs
-node tests/widget-request-form.test.mjs
-node tests/widget-invite.test.mjs
-node tests/settings-play.test.mjs
-scripts/build-zip.sh
+php tests/connected-admin.php
+# Use Node 24 and install jsdom so the browser checks run too.
+npm install --no-save --no-package-lock --ignore-scripts --no-fund --no-audit jsdom@31.3.0
+node --test tests/*.test.mjs
+bash scripts/build-zip.sh
+bash scripts/build-zip.sh --wporg
 ```
 
 `php tests/wordpress/run.php /path/to/wordpress` runs the database tests against a throwaway WordPress with drmn.ai active.
