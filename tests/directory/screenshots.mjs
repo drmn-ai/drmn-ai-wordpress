@@ -19,16 +19,25 @@ try {
   assert.equal(login.status(),302);
   assert.ok((await page.context().cookies()).some(c=>c.name.startsWith('wordpress_logged_in_')));
   // Walk the toolbar from both wp-admin and a front-end page with the toolbar visible.
-  const root = page.locator('#wp-admin-bar-drmn-ai');
+  const root = page.locator('#wpadminbar:not(.nojs) #wp-admin-bar-drmn-ai');
+  const submenu = root.locator('.ab-sub-wrapper').first();
   const shortcut = async (name) => {
+    // WordPress installs hover handlers at DOMContentLoaded and delays closing on mouseout.
+    // Finish the prior transition before re-entering the menu, including after a page load.
+    await page.waitForLoadState('domcontentloaded');
+    await root.waitFor({state:'visible'});
+    await page.mouse.move(2,490);
+    await submenu.waitFor({state:'hidden'});
     await root.hover();
+    await submenu.waitFor({state:'visible'});
     await page.locator('#wp-admin-bar-drmn-ai-' + name + ' > a').click();
+    await page.waitForLoadState('domcontentloaded');
     await page.mouse.move(2,490);
   };
   await page.setViewportSize({width:1250,height:860});
   await page.goto(origin+'/wp-admin/plugins.php');
   await root.hover();
-  await root.locator('.ab-sub-wrapper').first().waitFor({state:'visible'});
+  await submenu.waitFor({state:'visible'});
   const toolbarRect = await root.boundingBox();
   const x = Math.max(0, Math.min(1250-840, toolbarRect.x-310));
   await page.screenshot({path:'screenshots/toolbar.png',clip:{x,y:0,width:840,height:448}});
@@ -47,7 +56,6 @@ try {
     assert.equal(await nameField.inputValue(),'Local unsaved draft');
   }
   // The native toolbar opens with Enter. A same-page jump must close it again.
-  const submenu = root.locator('.ab-sub-wrapper').first();
   await submenu.waitFor({state:'hidden'});
   await root.locator(':scope > a').focus();
   await page.keyboard.press('Enter');
