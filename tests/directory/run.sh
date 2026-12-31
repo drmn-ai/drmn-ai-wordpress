@@ -108,7 +108,10 @@ for attempt in {1..20}; do
 done
 curl -fsS --retry 3 --retry-all-errors --cacert cert.pem "$url/.well-known/poppy.json" >/dev/null
 npm install --no-save --ignore-scripts --no-audit --no-fund playwright-core@1.56.1
-cp "$src/tests/directory/screenshots.mjs" "$src/docs/wordpress-org/assets/icon.svg" .
+cp "$src/tests/directory/screenshots.mjs" .
+mkdir -p listing/assets
+cp "$src/docs/wordpress-org/banner.html" listing/
+cp "$src/docs/wordpress-org/assets/icon.svg" listing/assets/
 mkdir screenshots
 export QA_PASSWORD="$(openssl rand -hex 16)"
 wp eval 'wp_set_password(getenv("QA_PASSWORD"), 1);'

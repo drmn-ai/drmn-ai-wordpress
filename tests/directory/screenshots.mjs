@@ -2,6 +2,7 @@
 import { chromium } from 'playwright-core';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {pathToFileURL} from 'node:url';
 const browser = await chromium.launch({executablePath: '/usr/bin/google-chrome'});
 try {
   const page = await browser.newPage({viewport:{width:1190,height:2360},ignoreHTTPSErrors:true});
@@ -37,14 +38,25 @@ try {
     assert.ok(clip.x+clip.width<=page.viewportSize().width && clip.y+clip.height<=page.viewportSize().height);
     await page.screenshot({path:'screenshots/screenshot-'+id+'.png', clip, animations:'disabled'});
   };
-  await capture(1,page.locator('.doorman-ai-settings'),page.locator('.doorman-ai-settings > table.widefat'),true);
+  const preview = page.locator('#doorman-connected');
+  assert.equal(await preview.locator('h2').innerText(), 'Playground');
+  assert.equal(await preview.locator('[data-launch]').innerText(), 'Open preview on drmn.ai');
+  assert.equal(await preview.locator('[data-end]').isVisible(), false);
+  await preview.locator('summary').click();
+  assert.match(await preview.locator('details p').innerText(), /API keys and visitor records/);
+  await preview.locator('summary').click();
+  await page.setViewportSize({width:390,height:844});
+  assert.ok(await preview.evaluate(el => el.scrollWidth <= el.clientWidth && el.getBoundingClientRect().right <= innerWidth));
+  assert.ok(await page.locator('.drmn-status td:last-child').first().evaluate(el => el.clientWidth > 160));
+  await page.setViewportSize({width:1190,height:2360});
+  await capture(2,page.locator('.doorman-ai-settings'),page.locator('.doorman-ai-settings > table.widefat'),true);
   for(const tab of ['integrations','alerts','shopper','assistant','requests','chat']){
     await tabs.locator('[data-tab="'+tab+'"]').click();
     await page.locator('html[data-doorman-tab="'+tab+'"]').waitFor();
-    if(tab==='integrations') await capture(3,tabs,page.locator('#doorman-panel-integrations h2').filter({hasText:'Capabilities'}));
-    if(tab==='shopper') await capture(4,tabs,page.locator('#dai-shop .dai-card').last(),true);
+    if(tab==='integrations') await capture(4,tabs,page.locator('#doorman-panel-integrations h2').filter({hasText:'Capabilities'}));
+    if(tab==='shopper') await capture(5,tabs,page.locator('#dai-shop .dai-card').last(),true);
     if(tab==='chat') {
-      await capture(2,tabs,page.locator('#doorman-panel-chat h3').filter({hasText:'Voice Calls'}));
+      await capture(3,tabs,page.locator('#doorman-panel-chat h3').filter({hasText:'Voice Calls'}));
       const voice = page.locator('#fd-voice_enabled');
       await voice.check();
       await page.selectOption('#fd-voice_provider','vapi');
@@ -53,8 +65,33 @@ try {
       await page.locator('#fd-vapi-key').waitFor({state:'hidden'});
     }
   }
+  // A real, signed-out widget on the fixture site. The test brain supplies both replies.
+  const visitor = await browser.newPage({viewport:{width:390,height:640},deviceScaleFactor:2,ignoreHTTPSErrors:true});
+  visitor.setDefaultTimeout(10000);
+  visitor.on('pageerror', error => errors.push(error.message));
+  await visitor.goto(origin+'/');
+  const widget = visitor.locator('doorman-ai-widget');
+  await widget.locator('.launch').click();
+  const ask = async (question, answer) => {
+    await widget.locator('textarea').fill(question);
+    await widget.locator('button[type=submit]').click();
+    await widget.locator('.bot').filter({hasText:answer}).waitFor();
+  };
+  await ask('Do you offer gift wrapping?', 'wrap your gift');
+  await ask('When can I pick it up?', '9 am to 6 pm');
+  await visitor.mouse.move(1,1);
+  await widget.locator('.panel').screenshot({path:'screenshots/screenshot-1.png', animations:'disabled'});
+  await visitor.close();
   assert.deepEqual(errors,[]);
-  const icon = readFileSync('icon.svg').toString('base64');
+  const source = pathToFileURL('listing/banner.html').href;
+  for (const scale of [1,2]) {
+    const banner = await browser.newPage({viewport:{width:772,height:250},deviceScaleFactor:scale});
+    await banner.goto(source);
+    await banner.locator('img').evaluate(img => img.decode());
+    await banner.screenshot({path:`screenshots/banner-${772*scale}x${250*scale}.png`});
+    await banner.close();
+  }
+  const icon = readFileSync('listing/assets/icon.svg').toString('base64');
   const blank = await browser.newPage();
   for (const size of [128, 256]) {
     await blank.setContent(`<body style="margin:0"><img width="${size}" height="${size}" src="data:image/svg+xml;base64,${icon}">`);

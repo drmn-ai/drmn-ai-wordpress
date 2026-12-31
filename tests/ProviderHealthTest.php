@@ -13,7 +13,6 @@ use DoormanAi\Core\Voice;
 use DoormanAi\WordPress\ProviderHealth;
 
 $isolates = new ReflectionMethod( ProviderHealth::class, 'isolatesProvider' );
-$isolates->setAccessible( true );
 
 $blocked = static function ( string $provider, string $cap, string $host, array $caps ) use ( $isolates ): bool {
 	return (bool) $isolates->invoke( null, $provider, $cap, $host, $caps );
@@ -28,7 +27,6 @@ check( $blocked( Voice::PROVIDER_OPENAI, 'text', 'api.openai.com', array( 'voice
 check( $blocked( Voice::PROVIDER_GEMINI, 'text', 'generativelanguage.googleapis.com', array( 'voice' ) ), 'a chat reply leaves a Gemini voice outage on its own key alone' );
 
 $own = new ReflectionMethod( ProviderHealth::class, 'ownVoiceKey' );
-$own->setAccessible( true );
 check( (bool) $own->invoke( null, Voice::PROVIDER_OPENAI, 'voice-key', 'chat-key' ), 'OpenAI voice with its own key fails on its own' );
 check( (bool) $own->invoke( null, Voice::PROVIDER_GEMINI, 'voice-key', '' ), 'Gemini voice with no chat key fails on its own' );
 check( ! (bool) $own->invoke( null, Voice::PROVIDER_OPENAI, 'chat-key', 'chat-key' ), 'OpenAI voice on the chat key shares chat\'s outages' );
@@ -36,7 +34,6 @@ check( ! (bool) $own->invoke( null, Voice::PROVIDER_XAI, 'voice-key', 'chat-key'
 check( ! (bool) $own->invoke( null, Voice::PROVIDER_DEEPGRAM, 'voice-key', 'chat-key' ), 'Deepgram is scoped by its host instead' );
 
 $only = new ReflectionMethod( ProviderHealth::class, 'voiceOnlyFor' );
-$only->setAccessible( true );
 check( (bool) $only->invoke( null, Voice::PROVIDER_DEEPGRAM, '', true ), 'Check again asks Deepgram voice when chat has no key' );
 check( (bool) $only->invoke( null, Voice::PROVIDER_OPENAI, '', true ), 'Check again and the hourly check ask OpenAI voice when chat has no key' );
 check( (bool) $only->invoke( null, Voice::PROVIDER_GEMINI, '', true ), 'Check again and the hourly check ask Gemini voice when chat has no key' );
@@ -45,14 +42,12 @@ check( ! (bool) $only->invoke( null, Voice::PROVIDER_OPENAI, 'chat-key', true ),
 check( ! (bool) $only->invoke( null, Voice::PROVIDER_GEMINI, '', false ), 'voice that can\'t take calls isn\'t checked' );
 
 $mark = new ReflectionMethod( ProviderHealth::class, 'openaiMark' );
-$mark->setAccessible( true );
 check( $mark->invoke( null, 'gpt-realtime-2.1', 'marin' ) !== $mark->invoke( null, 'gpt-realtime-bad', 'marin' ), 'an OpenAI secret result is tied to its model' );
 check( $mark->invoke( null, 'gpt-realtime-2.1', 'marin' ) !== $mark->invoke( null, 'gpt-realtime-2.1', 'cedar' ), 'an OpenAI secret result is tied to its voice' );
 check( $mark->invoke( null, '', '' ) === $mark->invoke( null, Voice::DEFAULT_OPENAI_MODEL, Voice::DEFAULT_OPENAI_VOICE ), 'an empty model or voice means the default one' );
 check( $mark->invoke( null, 'gpt-realtime-2.1', 'marin' ) !== $mark->invoke( null, 'GPT-Realtime-2.1', 'Marin' ), 'a change of case is a different model and voice, as sent' );
 
 $retires = new ReflectionMethod( ProviderHealth::class, 'voiceOutageRetiresWithoutChat' );
-$retires->setAccessible( true );
 $retired = static function ( bool $ready, string $key, bool $broken, array $caps ) use ( $retires ): bool {
 	return (bool) $retires->invoke( null, $ready, $key, $broken, $caps );
 };
@@ -73,6 +68,5 @@ check( $xai !== ProviderHealth::voiceIdentity( Voice::PROVIDER_XAI, true, 'chat-
 check( ! str_contains( $deepgram, 'dg-key' ) && ! str_contains( $xai, 'chat-key' ), 'a voice identity does not contain the key' );
 
 $applies = new ReflectionMethod( ProviderHealth::class, 'voiceResultApplies' );
-$applies->setAccessible( true );
 check( (bool) $applies->invoke( null, $deepgram, $deepgram ), 'a token result still applies to the configuration that requested it' );
 check( ! (bool) $applies->invoke( null, $deepgram, $xai ), 'a token result does not apply after the voice provider changes' );

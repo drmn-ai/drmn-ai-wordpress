@@ -2,7 +2,6 @@ name: WordPress directory checks
 
 on:
   pull_request:
-    branches: [main]
     paths:
       - '**.php'
       - 'assets/**'

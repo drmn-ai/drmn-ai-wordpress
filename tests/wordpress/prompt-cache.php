@@ -122,7 +122,6 @@ update_option( Usage::OPTION, $days, false );
 $admins = get_users( array( 'role' => 'administrator', 'number' => 1, 'fields' => 'ID' ) );
 wp_set_current_user( (int) ( $admins[0] ?? 1 ) );
 $status = ( new ReflectionMethod( DoormanAi\WordPress\Admin::class, 'usageRow' ) );
-$status->setAccessible( true );
 $row = $status->invoke( new DoormanAi\WordPress\Admin( Plugin::instance() ) );
 check( str_contains( $row[2], '64%' ) && str_contains( $row[2], '2,880' ), 'the Status table shows the share read from the cache' );
 
