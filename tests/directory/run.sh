@@ -27,6 +27,7 @@ wp core install --url="$url" --title="Cedar & Finch" --admin_user=demo --admin_p
 wp rewrite structure '/%postname%/'
 wp plugin install "$src/drmn-ai.zip" --activate
 wp plugin is-active drmn-ai
+cmp "$src/docs/wordpress-org/assets/icon.svg" "$site/wp-content/plugins/drmn-ai/assets/drmn.svg"
 php "$src/tests/directory/toolbar.php" "$site"
 php -d disable_functions=openssl_verify "$src/tests/directory/no-openssl.php" "$site"
 wp plugin install plugin-check --version=2.2.0 --activate

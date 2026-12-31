@@ -21,6 +21,15 @@ try {
   // Walk the toolbar from both wp-admin and a front-end page with the toolbar visible.
   const root = page.locator('#wpadminbar:not(.nojs) #wp-admin-bar-drmn-ai');
   const submenu = root.locator('.ab-sub-wrapper').first();
+  async function checkBrand() {
+    const image = root.locator('img');
+    await image.evaluate(el=>el.decode());
+    const mark = await image.boundingBox();
+    const item = await root.locator(':scope > a').boundingBox();
+    assert.equal(mark.width,22);
+    assert.equal(mark.height,22);
+    assert.ok(Math.abs(mark.y+mark.height/2-item.y-item.height/2)<=1);
+  }
   const shortcut = async (name) => {
     // WordPress installs hover handlers at DOMContentLoaded and delays closing on mouseout.
     // Finish the prior transition before re-entering the menu, including after a page load.
@@ -38,6 +47,7 @@ try {
   await page.goto(origin+'/wp-admin/plugins.php');
   await root.hover();
   await submenu.waitFor({state:'visible'});
+  await checkBrand();
   const toolbarRect = await root.boundingBox();
   const x = Math.max(0, Math.min(1250-840, toolbarRect.x-310));
   await page.screenshot({path:'screenshots/toolbar.png',clip:{x,y:0,width:840,height:448}});
@@ -71,6 +81,7 @@ try {
   assert.equal(await nameField.inputValue(),'Local unsaved draft');
   // Leave the page without saving. The next visit must read the original name.
   await page.goto(origin+'/');
+  await checkBrand();
   await shortcut('voice');
   await page.locator('html[data-doorman-tab="chat"] #doorman-voice-calls').waitFor({state:'visible'});
   await page.waitForFunction(()=>document.getElementById('doorman-voice-calls').getBoundingClientRect().top < innerHeight);
