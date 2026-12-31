@@ -30,20 +30,21 @@ final class ConnectedAdmin {
 	public function panel(): void {
 		?>
 		<div id="doorman-connected" data-nonce="<?php echo esc_attr( wp_create_nonce( self::ACTION ) ); ?>">
-			<div class="dai-card">
-				<span class="dai-tag"><?php esc_html_e( 'Optional · Free drmn.ai account', 'drmn-ai' ); ?></span>
+			<div class="drmn-card-title">
 				<h2><?php esc_html_e( 'Playground', 'drmn-ai' ); ?></h2>
-				<p><?php esc_html_e( 'Ask a question as a visitor or a personal agent. Change a house rule or a business fact and try again. Your edits go live only when you choose Save Changes in WordPress.', 'drmn-ai' ); ?></p>
-				<p><?php esc_html_e( 'Sign in with GitHub to preview your settings in a new tab. Your AI provider may charge for tests. Chat, voice and local settings work without a drmn.ai account.', 'drmn-ai' ); ?></p>
-				<details>
-					<summary><?php esc_html_e( 'What does drmn.ai see?', 'drmn-ai' ); ?></summary>
-					<p><?php esc_html_e( 'For up to 30 minutes, the tab at app.drmn.ai can display your site address, selected settings, instructions, business facts, model, integration status, usage totals and test conversations. WordPress keeps API keys and visitor records out of the preview. Use fictional examples.', 'drmn-ai' ); ?></p>
-				</details>
+				<span class="drmn-badge is-optional"><?php esc_html_e( 'Optional · Free account', 'drmn-ai' ); ?></span>
+			</div>
+			<p><?php esc_html_e( 'Test replies as a visitor or personal agent. Your AI provider may charge for tests.', 'drmn-ai' ); ?></p>
+			<div class="drmn-preview-actions">
 				<button type="button" class="button button-primary" data-launch><?php esc_html_e( 'Open preview on drmn.ai', 'drmn-ai' ); ?></button>
 				<button type="button" class="button" data-end hidden><?php esc_html_e( 'End session', 'drmn-ai' ); ?></button>
-				<p role="status"></p>
-				<div data-review></div>
+				<details>
+					<summary><?php esc_html_e( 'What’s shared?', 'drmn-ai' ); ?></summary>
+					<p><?php esc_html_e( 'Sign in with GitHub in a new tab. For up to 30 minutes, app.drmn.ai can display your site name and address, selected settings, instructions, business facts, model, integration status, open request count, usage totals, daily limits and test conversations. WordPress keeps API keys and visitor records out of the preview. Use fictional examples. Only Save Changes in WordPress publishes edits. Chat, voice and local settings work without a drmn.ai account.', 'drmn-ai' ); ?></p>
+				</details>
 			</div>
+			<p role="status"></p>
+			<div data-review></div>
 		</div>
 		<?php
 	}
@@ -103,8 +104,19 @@ final class ConnectedAdmin {
 		$op = $input['op'] ?? '';
 		$ready = '' !== trim( (string) $site->setting( 'api_key' ) );
 		if ( 'read' === $op ) {
+			// Aggregate counters only. Contacts and messages stay in the WordPress Inbox.
+			$counts = ( new Inbox( $site ) )->counts();
+			$day    = gmdate( 'Ymd' );
 			return array(
 				'website' => home_url( '/' ),
+				'siteName' => wp_specialchars_decode( wp_strip_all_tags( get_bloginfo( 'name' ) ), ENT_QUOTES ),
+				'openRequests' => $counts['open'] ?? null,
+				'today' => array(
+					'replies' => $site->limits()->used( 'replies_' . $day ),
+					'voice' => $site->limits()->used( 'voice_' . $day ),
+					'dailyReplies' => (int) $site->setting( 'daily_replies' ),
+					'dailyVoice' => (int) $site->setting( 'daily_voice' ),
+				),
 				'settings' => $settings,
 				'ready' => $ready,
 				'model' => (string) $site->setting( 'model' ),

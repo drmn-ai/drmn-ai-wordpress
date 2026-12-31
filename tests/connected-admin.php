@@ -25,12 +25,15 @@ function expect( bool $ok, string $label ): void {
 	}
 }
 
+define( 'ARRAY_A', 'ARRAY_A' );
 $wpdb = new DoormanTestWpdb();
 $settings = array( 'api_key' => 'private-key', 'requests_email' => 'private@example.org', 'business' => 'Live facts', 'booking_url' => 'https://calendar.example.org/reserve', 'chat_enabled' => 1 );
 $GLOBALS['doorman_test_options'][ Plugin::OPTION ] = $settings;
 set_transient( 'dai_overview', 'Saved site cache', 600 );
 $admin = new ConnectedAdmin( Plugin::instance() );
 $data = $admin->dispatch( array( 'op' => 'read' ) );
+expect( 'Test Shop' === $data['siteName'] && 2 === $data['openRequests'], 'Only the open count and public name are added' );
+expect( 0 === $data['today']['replies'] && 0 === $data['today']['voice'], 'Reading usage consumes no credits' );
 expect( ! str_contains( json_encode( $data ), 'private' ), 'No keys or private addresses in the snapshot' );
 expect( ! str_contains( json_encode( $data ), 'calendar.example.org' ), 'Booking URL stays local to WordPress' );
 expect( isset( $data['usage']['requests'], $data['integrations']['Website & commerce']['WooCommerce'] ), 'Usage and capabilities present' );

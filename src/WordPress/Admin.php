@@ -50,7 +50,7 @@ final class Admin {
 			return;
 		}
 		$base = plugins_url( 'assets/', DOORMAN_AI_FILE );
-		wp_enqueue_style( 'doorman-ai-admin', $base . 'admin.css', array(), DOORMAN_AI_VERSION );
+		wp_enqueue_style( 'doorman-ai-admin', $base . 'admin.css', array(), DOORMAN_AI_VERSION . '-2' );
 		wp_register_script( 'doorman-ai-admin-tabs', false, array(), DOORMAN_AI_VERSION, false );
 		wp_enqueue_script( 'doorman-ai-admin-tabs' );
 		wp_add_inline_script( 'doorman-ai-admin-tabs', $this->tabBootScript() );
@@ -447,6 +447,26 @@ final class Admin {
 		return $catalog;
 	}
 
+	private function settingsNav(): void {
+		$tab = $this->requestedTab();
+		$icons = array(
+			'assistant'    => 'admin-customizer',
+			'chat'         => 'format-chat',
+			'requests'     => 'groups',
+			'integrations' => 'admin-plugins',
+			'alerts'       => 'bell',
+			'shopper'      => 'search',
+		);
+		echo '<nav class="nav-tab-wrapper" id="doorman-ai-tabs" aria-label="' . esc_attr__( 'drmn.ai settings', 'drmn-ai' ) . '">';
+		foreach ( self::TAB_IDS as $id ) {
+			$class = 'nav-tab' . ( $id === $tab ? ' nav-tab-active' : '' );
+			echo '<a href="#' . esc_attr( $id ) . '" class="' . esc_attr( $class ) . '" data-tab="' . esc_attr( $id ) . '">';
+			echo '<span class="dashicons dashicons-' . esc_attr( $icons[ $id ] ) . '" aria-hidden="true"></span>';
+			echo esc_html( self::tabLabel( $id ) ) . '</a>';
+		}
+		echo '</nav>';
+	}
+
 	private function settingsForm(): void {
 		$p          = $this->plugin;
 		$base       = (string) $p->setting( 'base_url' );
@@ -462,13 +482,6 @@ final class Admin {
 		echo '<form method="post" action="options.php">';
 		settings_fields( self::PAGE );
 		echo '<input type="hidden" name="doorman_ai_tab" id="doorman-ai-tab-input" value="' . esc_attr( $tab ) . '">';
-		echo '<nav class="nav-tab-wrapper" id="doorman-ai-tabs" aria-label="' . esc_attr__( 'drmn.ai settings', 'drmn-ai' ) . '">';
-		foreach ( self::TAB_IDS as $id ) {
-			$class = 'nav-tab' . ( $id === $tab ? ' nav-tab-active' : '' );
-			echo '<a href="#' . esc_attr( $id ) . '" class="' . esc_attr( $class ) . '" data-tab="' . esc_attr( $id ) . '">' . esc_html( self::tabLabel( $id ) ) . '</a>';
-		}
-		echo '</nav>';
-
 		echo '<div class="doorman-ai-panel doorman-ai-panel-assistant" id="doorman-panel-assistant">';
 		echo '<h2>' . esc_html__( 'Assistant & Widget', 'drmn-ai' ) . '</h2>';
 		echo '<table class="form-table" role="presentation">';
@@ -665,7 +678,7 @@ final class Admin {
 		$this->text( 'booking_label', __( 'Booking button', 'drmn-ai' ), __( 'Optional. The button\'s words. Leave empty for "Pick a time".', 'drmn-ai' ) );
 		$this->checkbox( 'requests_enabled', __( 'Take requests', 'drmn-ai' ), __( 'In the chat, the assistant can take a visitor\'s request, such as a question for you or a time your calendar doesn\'t show, and email it to you. It opens a short form in the chat, filled in with what the visitor already said, and the visitor checks it and taps Send. It never books or promises anything.', 'drmn-ai' ) );
 		/* translators: %s: the site's admin email address */
-		$this->text( 'requests_email', __( 'Send requests to', 'drmn-ai' ), sprintf( __( 'Optional. Leave empty to use the admin email, %s. Choose Open inbox to follow up on requests, including any that could not be emailed. Use Data & privacy for export and deletion.', 'drmn-ai' ), (string) get_option( 'admin_email' ) ) );
+		$this->text( 'requests_email', __( 'Send requests to', 'drmn-ai' ), sprintf( __( 'Optional. Leave empty to use the admin email, %s. Choose Inbox to follow up on requests, including any that could not be emailed. Use Data & privacy for export and deletion.', 'drmn-ai' ), (string) get_option( 'admin_email' ) ) );
 		$this->textarea( 'requests_ask', __( 'What to ask for', 'drmn-ai' ), __( 'Optional. Besides a name and an email or phone, which the form always asks for. For example: what the consultation is for, in person or online, and preferred days and times. The assistant fills these in from the chat, and the form\'s "What it\'s about" box shows this as a hint.', 'drmn-ai' ), 2 );
 		echo '</table>';
 		echo '<h3>' . esc_html__( 'For personal AI agents', 'drmn-ai' ) . '</h3>';
@@ -812,28 +825,21 @@ final class Admin {
 		$this->plugin->lists()->maybeRefreshSoon();
 		?>
 		<div class="wrap doorman-ai-settings">
-			<h1 id="drmn-settings" tabindex="-1">drmn.ai</h1>
-			<p><?php esc_html_e( 'Help visitors by chat or voice, and answer questions from their personal AI agents.', 'drmn-ai' ); ?></p>
-
-			<?php ( new ConnectedAdmin( $this->plugin ) )->panel(); ?>
-			<?php $inbox->summary(); ?>
-			<h2><?php esc_html_e( 'Status', 'drmn-ai' ); ?></h2>
-			<table class="widefat striped drmn-status" style="max-width:900px">
-				<tbody>
-				<?php foreach ( $this->status() as $row ) : ?>
-					<tr>
-						<td style="width:28px"><span class="dashicons dashicons-<?php echo esc_attr( $row[0] ? 'yes-alt' : 'warning' ); ?>" style="color:<?php echo esc_attr( $row[0] ? '#008a20' : '#b32d2e' ); ?>"></span></td>
-						<td><strong><?php echo esc_html( $row[1] ); ?></strong></td>
-						<td><?php echo wp_kses( $row[2], array( 'a' => array( 'href' => array(), 'target' => array() ), 'code' => array() ) ); ?></td>
-					</tr>
-				<?php endforeach; ?>
-				</tbody>
-			</table>
-
-			<?php $this->settingsForm(); ?>
-
-
-
+			<div class="drmn-heading">
+				<h1 id="drmn-settings" tabindex="-1"><img src="<?php echo esc_url( plugins_url( 'assets/drmn.svg', DOORMAN_AI_FILE ) ); ?>" alt="" width="38" height="38"><span>drmn<em>.ai</em></span></h1>
+				<?php $inbox->summary(); ?>
+			</div>
+			<hr class="wp-header-end">
+			<div class="drmn-overview">
+				<?php $this->statusPanel(); ?>
+				<?php ( new ConnectedAdmin( $this->plugin ) )->panel(); ?>
+			</div>
+			<div class="drmn-editor">
+				<?php $this->settingsNav(); ?>
+				<div class="drmn-content">
+					<?php $this->settingsForm(); ?>
+				</div>
+			</div>
 			<?php
 			foreach ( $this->plugin->capabilities()->all() as $capability ) {
 				$capability->adminAfter();
@@ -844,6 +850,50 @@ final class Admin {
 
 
 		</div>
+		<?php
+	}
+
+	/** Keep failures visible even when the full checklist is collapsed. */
+	private function statusPanel(): void {
+		$checks = $this->status();
+		$failed = array_filter( $checks, static fn( $row ) => ! $row[0] );
+		$used   = $this->plugin->limits()->used( 'replies_' . gmdate( 'Ymd' ) );
+		$limit  = (int) $this->plugin->setting( 'daily_replies' );
+		?>
+		<section class="drmn-health" aria-labelledby="drmn-status-heading">
+			<div class="drmn-card-title">
+				<h2 id="drmn-status-heading"><?php esc_html_e( 'Status', 'drmn-ai' ); ?></h2>
+				<?php if ( $failed ) : ?>
+					<span class="drmn-badge is-warning"><span class="dashicons dashicons-warning" aria-hidden="true"></span><?php esc_html_e( 'Needs attention', 'drmn-ai' ); ?></span>
+				<?php else : ?>
+					<span class="drmn-badge"><span class="dashicons dashicons-yes-alt" aria-hidden="true"></span><?php esc_html_e( 'All checks passed', 'drmn-ai' ); ?></span>
+				<?php endif; ?>
+			</div>
+			<?php if ( $failed ) : ?>
+				<p class="drmn-issues"><?php echo esc_html( implode( ' · ', array_column( $failed, 1 ) ) ); ?></p>
+			<?php endif; ?>
+			<p><?php
+				/* translators: 1: replies used, 2: daily limit */
+				echo esc_html( sprintf( __( '%1$s of %2$s replies used today.', 'drmn-ai' ), number_format_i18n( $used ), number_format_i18n( $limit ) ) );
+			?></p>
+			<details>
+				<summary><?php esc_html_e( 'Checks and usage', 'drmn-ai' ); ?></summary>
+				<table class="widefat striped drmn-status">
+					<tbody>
+					<?php foreach ( array_merge( $checks, array( $this->usageRow() ) ) as $row ) : ?>
+						<tr>
+							<th scope="row">
+								<span class="dashicons <?php echo $row[0] ? 'dashicons-yes-alt' : 'dashicons-warning'; ?>" aria-hidden="true"></span>
+								<?php if ( ! $row[0] ) : ?><span class="screen-reader-text"><?php esc_html_e( 'Needs attention', 'drmn-ai' ); ?></span><?php endif; ?>
+								<?php echo esc_html( $row[1] ); ?>
+							</th>
+							<td><?php echo wp_kses( $row[2], array( 'a' => array( 'href' => array(), 'target' => array() ), 'code' => array() ) ); ?></td>
+						</tr>
+					<?php endforeach; ?>
+					</tbody>
+				</table>
+			</details>
+		</section>
 		<?php
 	}
 
@@ -881,9 +931,9 @@ final class Admin {
 
 		$key = '' !== (string) $p->setting( 'api_key' );
 		if ( ! $key ) {
-			$note = __( 'Paste your API key below to turn the assistant on.', 'drmn-ai' );
+			$note = __( 'Enter your API key in Chat & Voice to turn the assistant on.', 'drmn-ai' );
 			if ( Voice::PROVIDER_DEEPGRAM === $p->voiceProvider() && '' !== (string) $p->setting( 'deepgram_api_key' ) ) {
-				$note = __( 'Paste an API key below for chat. Voice uses the Deepgram key.', 'drmn-ai' );
+				$note = __( 'Enter a chat key in Chat & Voice. Voice uses the Deepgram key.', 'drmn-ai' );
 			}
 			$rows[] = array( false, __( 'AI provider', 'drmn-ai' ), $note );
 		} else {
@@ -918,10 +968,6 @@ final class Admin {
 		}
 		$rows[] = $this->tablesRow();
 
-		$used   = $p->limits()->used( 'replies_' . gmdate( 'Ymd' ) );
-		/* translators: 1: replies used, 2: daily limit */
-		$rows[] = array( true, __( 'Today', 'drmn-ai' ), sprintf( __( '%1$d of %2$d replies used.', 'drmn-ai' ), $used, (int) $p->setting( 'daily_replies' ) ) );
-		$rows[] = $this->usageRow();
 		return $rows;
 	}
 

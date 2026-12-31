@@ -106,7 +106,7 @@ try {
     const last = await end.boundingBox();
     assert.ok(rect && last && rect.width > 800);
     const clip = {
-      x:rect.x-16, y:rect.y-12, width:rect.width+32,
+      x:rect.x-16, y:rect.y-8, width:rect.width+32,
       height:last.y-rect.y+(includeEnd ? last.height+28 : 10)
     };
     assert.ok(clip.x+clip.width<=page.viewportSize().width && clip.y+clip.height<=page.viewportSize().height);
@@ -119,18 +119,35 @@ try {
   await preview.locator('summary').click();
   assert.match(await preview.locator('details p').innerText(), /API keys and visitor records/);
   await preview.locator('summary').click();
-  await page.setViewportSize({width:390,height:844});
-  assert.ok(await preview.evaluate(el => el.scrollWidth <= el.clientWidth && el.getBoundingClientRect().right <= innerWidth));
-  assert.ok(await page.locator('.drmn-status td:last-child').first().evaluate(el => el.clientWidth > 160));
+  const editor = page.locator('.drmn-editor');
+  const health = page.locator('.drmn-health');
+  const details = health.locator('summary');
+  assert.ok(await page.locator('.drmn-heading .drmn-inbox').isVisible());
+  assert.ok(await page.locator('.drmn-heading a[href*="view=privacy"]').isVisible());
+  assert.equal(await health.locator('table').isVisible(), false);
+  for (const width of [1440, 972, 390]) {
+    await page.setViewportSize({width,height:844});
+    await page.evaluate(()=>window.scrollTo(0,0));
+    const statusBox = await health.boundingBox(), previewBox = await preview.boundingBox();
+    if(width > 390) assert.equal(statusBox.y, previewBox.y);
+    else assert.ok(statusBox.y + statusBox.height <= previewBox.y);
+    assert.ok(await preview.evaluate(el => el.scrollWidth <= el.clientWidth && el.getBoundingClientRect().right <= innerWidth));
+    assert.ok(await nameField.evaluate(el => el.getBoundingClientRect().bottom < innerHeight));
+    assert.ok(await page.locator('.doorman-ai-settings').evaluate(el => el.scrollWidth <= el.clientWidth + 1));
+  }
+  await details.click();
+  assert.ok(await health.locator('table').isVisible());
+  assert.ok(await health.locator('td').first().evaluate(el => el.clientWidth > 160));
+  await details.click();
   await page.setViewportSize({width:1190,height:2360});
-  await capture(2,page.locator('.doorman-ai-settings'),page.locator('.doorman-ai-settings > table.widefat'),true);
+  await capture(2,page.locator('.doorman-ai-settings'),page.locator('#fd-instructions + .description'),true);
   for(const tab of ['integrations','alerts','shopper','assistant','requests','chat']){
     await tabs.locator('[data-tab="'+tab+'"]').click();
     await page.locator('html[data-doorman-tab="'+tab+'"]').waitFor();
-    if(tab==='integrations') await capture(4,tabs,page.locator('#doorman-panel-integrations h2').filter({hasText:'Capabilities'}));
-    if(tab==='shopper') await capture(5,tabs,page.locator('#dai-shop .dai-card').last(),true);
+    if(tab==='integrations') await capture(4,editor,page.locator('#doorman-panel-integrations h2').filter({hasText:'Capabilities'}));
+    if(tab==='shopper') await capture(5,editor,page.locator('#dai-shop .dai-card').last(),true);
     if(tab==='chat') {
-      await capture(3,tabs,page.locator('#doorman-panel-chat h3').filter({hasText:'Voice Calls'}));
+      await capture(3,editor,page.locator('#doorman-panel-chat h3').filter({hasText:'Voice Calls'}));
       const voice = page.locator('#fd-voice_enabled');
       await voice.check();
       await page.selectOption('#fd-voice_provider','vapi');
