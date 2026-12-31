@@ -69,8 +69,20 @@ html[data-doorman-tab="shopper"] .drmn-content > form{display:none}
 	font-weight:500;
 }
 .drmn-actions .button:hover {background:#f5f7fb;color:var(--drmn-ink);border-color:#8d98af}
-.drmn-actions .dashicons {font-size:18px;line-height:20px}
-.drmn-actions .button .dashicons {margin:0;padding:0;vertical-align:middle}
+/* Core gives button icons a taller line box than their glyph. Center the glyph itself. */
+.doorman-ai-settings .drmn-actions .button .dashicons {
+	display:inline-flex;
+	align-items:center;
+	justify-content:center;
+	flex:none;
+	width:18px;
+	height:18px;
+	margin:0;
+	padding:0;
+	font-size:18px;
+	line-height:1;
+}
+.drmn-actions .button .dashicons::before {line-height:1}
 .drmn-count {font-size:12px;font-weight:600;line-height:20px;min-width:20px;border-radius:20px;text-align:center;background:var(--drmn-ink);color:#fff}
 .drmn-overview, .drmn-editor {display:grid;gap:16px}
 .drmn-overview {grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:18px}

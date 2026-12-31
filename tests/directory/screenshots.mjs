@@ -128,6 +128,19 @@ try {
   for (const width of [1440, 972, 390]) {
     await page.setViewportSize({width,height:844});
     await page.evaluate(()=>window.scrollTo(0,0));
+    for (const button of await page.locator('.drmn-actions .button').all()) {
+      const centered = await button.evaluate(el => {
+        const icon = el.querySelector('.dashicons');
+        const label = document.createRange();
+        label.selectNodeContents([...el.childNodes].find(node => node.nodeType === Node.TEXT_NODE && node.textContent.trim()));
+        const mid = rect => rect.y + rect.height / 2;
+        const box = icon.getBoundingClientRect();
+        return Math.abs(mid(box) - mid(label.getBoundingClientRect())) <= 2 &&
+          Math.abs(mid(box) - mid(el.getBoundingClientRect())) <= 1 &&
+          parseFloat(getComputedStyle(icon, '::before').lineHeight) <= box.height;
+      });
+      assert.ok(centered, 'Header icon and label should align at ' + width + 'px');
+    }
     const statusBox = await health.boundingBox(), previewBox = await preview.boundingBox();
     if(width > 390) assert.equal(statusBox.y, previewBox.y);
     else assert.ok(statusBox.y + statusBox.height <= previewBox.y);
