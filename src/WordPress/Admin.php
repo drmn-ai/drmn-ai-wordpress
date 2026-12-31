@@ -73,6 +73,58 @@ final class Admin {
 		add_options_page( 'drmn.ai', 'drmn.ai', 'manage_options', self::PAGE, array( $this, 'page' ) );
 	}
 
+	/** Site-local shortcuts only. No provider requests, analytics or Inbox queries on page views. */
+	public static function toolbar( \WP_Admin_Bar $bar ): void {
+		if ( is_network_admin() || is_user_admin() || ! current_user_can( 'manage_options' ) ) {
+			return;
+		}
+
+		$url = admin_url( 'options-general.php?page=' . self::PAGE );
+		$bar->add_node(
+			array(
+				'id'    => 'drmn-ai',
+				'title' => '<span class="ab-icon dashicons dashicons-format-chat" aria-hidden="true"></span><span class="ab-label">drmn.ai</span>',
+				'href'  => $url,
+				'meta'  => array( 'menu_title' => esc_attr__( 'drmn.ai shortcuts', 'drmn-ai' ) ),
+			)
+		);
+		$tabs  = '#doorman-ai-tabs';
+		$links = array(
+			'assistant'    => array( self::tabLabel( 'assistant' ), $url . '&tab=assistant' . $tabs ),
+			'chat'         => array( __( 'Chat models', 'drmn-ai' ), $url . '&tab=chat' . $tabs ),
+			'voice'        => array( __( 'Voice calls', 'drmn-ai' ), $url . '&tab=chat#doorman-voice-calls' ),
+			'requests'     => array( self::tabLabel( 'requests' ), $url . '&tab=requests' . $tabs ),
+			'integrations' => array( self::tabLabel( 'integrations' ), $url . '&tab=integrations' . $tabs ),
+			'alerts'       => array( self::tabLabel( 'alerts' ), $url . '&tab=alerts' . $tabs ),
+		);
+		$tools = array(
+			'playground' => array( __( 'Playground', 'drmn-ai' ), $url . '#doorman-connected' ),
+			'shopper'    => array( self::tabLabel( 'shopper' ), $url . '&tab=shopper' . $tabs ),
+			'inbox'      => array( __( 'Inbox', 'drmn-ai' ), Inbox::url() ),
+			'privacy'    => array( __( 'Data & privacy', 'drmn-ai' ), Privacy::url() ),
+		);
+		foreach ( array( 'settings' => $links, 'tools' => $tools ) as $group => $items ) {
+			$parent = 'drmn-ai-' . $group;
+			$bar->add_group(
+				array(
+					'id'     => $parent,
+					'parent' => 'drmn-ai',
+					'meta'   => array( 'class' => 'tools' === $group ? 'ab-sub-secondary' : '' ),
+				)
+			);
+			foreach ( $items as $id => [ $label, $href ] ) {
+				$bar->add_node(
+					array(
+						'id'     => 'drmn-ai-' . $id,
+						'parent' => $parent,
+						'title'  => esc_html( $label ),
+						'href'   => $href,
+					)
+				);
+			}
+		}
+	}
+
 	/** @param array<int,string> $links */
 	public function links( array $links ): array {
 		array_unshift( $links, '<a href="' . esc_url( admin_url( 'options-general.php?page=' . self::PAGE ) ) . '">' . esc_html__( 'Settings', 'drmn-ai' ) . '</a>' );
@@ -321,7 +373,7 @@ final class Admin {
 		return in_array( $tab, self::TAB_IDS, true ) ? $tab : 'assistant';
 	}
 
-	private function tabLabel( string $id ): string {
+	private static function tabLabel( string $id ): string {
 		return match ( $id ) {
 			'assistant' => __( 'Assistant & Widget', 'drmn-ai' ),
 			'chat'      => __( 'Chat & Voice', 'drmn-ai' ),
@@ -413,7 +465,7 @@ final class Admin {
 		echo '<nav class="nav-tab-wrapper" id="doorman-ai-tabs" aria-label="' . esc_attr__( 'drmn.ai settings', 'drmn-ai' ) . '">';
 		foreach ( self::TAB_IDS as $id ) {
 			$class = 'nav-tab' . ( $id === $tab ? ' nav-tab-active' : '' );
-			echo '<a href="#' . esc_attr( $id ) . '" class="' . esc_attr( $class ) . '" data-tab="' . esc_attr( $id ) . '">' . esc_html( $this->tabLabel( $id ) ) . '</a>';
+			echo '<a href="#' . esc_attr( $id ) . '" class="' . esc_attr( $class ) . '" data-tab="' . esc_attr( $id ) . '">' . esc_html( self::tabLabel( $id ) ) . '</a>';
 		}
 		echo '</nav>';
 
@@ -484,7 +536,7 @@ final class Admin {
 		$this->text( 'base_url', __( 'API address', 'drmn-ai' ), __( 'Filled in for xAI, OpenAI, Gemini, Meta Muse and Anthropic Claude. For a custom provider, paste the OpenAI-style base URL. xAI voice needs https://api.x.ai/v1. HTTPS only. An empty address is saved as the xAI default.', 'drmn-ai' ) );
 		echo '</table></details></div>';
 
-		echo '<h3>' . esc_html__( 'Voice Calls', 'drmn-ai' ) . '</h3>';
+		echo '<h3 id="doorman-voice-calls" tabindex="-1">' . esc_html__( 'Voice Calls', 'drmn-ai' ) . '</h3>';
 		echo '<div class="' . esc_attr( $voice_class ) . '">';
 		echo '<table class="form-table" role="presentation"><tbody>';
 		$this->checkbox( 'voice_enabled', __( 'Enable voice', 'drmn-ai' ), __( 'Let visitors talk to the assistant', 'drmn-ai' ) );
@@ -760,7 +812,7 @@ final class Admin {
 		$this->plugin->lists()->maybeRefreshSoon();
 		?>
 		<div class="wrap doorman-ai-settings">
-			<h1>drmn.ai</h1>
+			<h1 id="drmn-settings" tabindex="-1">drmn.ai</h1>
 			<p><?php esc_html_e( 'Help visitors by chat or voice, and answer questions from their personal AI agents.', 'drmn-ai' ); ?></p>
 
 			<?php ( new ConnectedAdmin( $this->plugin ) )->panel(); ?>

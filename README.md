@@ -33,6 +33,10 @@ A copy from before this updater cannot see those releases. Upload one zip that i
 
 WordPress then opens **Settings → drmn.ai**. The **Settings** link on the Plugins screen goes to the same page.
 
+## Toolbar shortcuts
+
+While signed in with permission to manage settings, open **drmn.ai** in the WordPress toolbar on your site or in wp-admin. Choose **Assistant & Widget** to change the greeting and instructions, **Chat models** to choose a provider or model, or **Voice calls** to jump straight to voice settings. Switching between settings tabs keeps unsaved edits in the form. **Playground** takes you to the optional preview. Opening the menu never starts a test or connects your account.
+
 ## Try a draft in the Playground
 
 The optional [Playground](https://app.drmn.ai/connect) uses a free drmn.ai account. On an HTTPS site, save your provider key and choose **Settings → drmn.ai → Open preview on drmn.ai**. Sign in with GitHub if prompted. Keep WordPress open. You can still run the plugin without signing in.

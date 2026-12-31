@@ -51,6 +51,8 @@ WordPress then opens **Settings → drmn.ai**. You can also reach that page from
 
 On activation the plugin creates its database tables and schedules a daily cleanup job.
 
+**Toolbar shortcuts.** Open **drmn.ai** in the WordPress toolbar from the dashboard or while viewing your site. Choose **Assistant & Widget**, **Chat models** or **Voice calls** to go directly to those settings. The menu follows WordPress toolbar visibility and requires permission to manage site settings. You can always use **Settings → drmn.ai**.
+
 **Updating.** A copy installed before this updater cannot check GitHub Releases, so it will not show an update notice. Upload one zip that includes the updater: **Plugins → Add New Plugin → Upload Plugin**, then **Replace current with uploaded**. After that copy is installed, WordPress checks GitHub Releases for a newer `doorman-ai.zip` on its own. A new version appears on Plugins and on Dashboard → Updates. Update there with one click, or turn on **Enable auto-updates** for drmn.ai. That uses WordPress's background updates, which run during WP-Cron, including when nobody is in the dashboard. Uploading a newer zip yourself still works, and WordPress keeps your settings, tables, and connected agents. The plugin repairs or updates its tables on its own after an update.
 
 **Coming from Open Concierge.** drmn.ai is the new name of Open Concierge. The chat, voice, and personal-agent features stay idle while Open Concierge is active. The update check still runs, so a newer drmn.ai can be offered from GitHub Releases. Deactivate Open Concierge, and drmn.ai copies its settings and takes over its conversation log. Then check **Settings → drmn.ai** and delete Open Concierge.

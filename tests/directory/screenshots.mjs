@@ -5,7 +5,7 @@ import {readFileSync} from 'node:fs';
 import {pathToFileURL} from 'node:url';
 const browser = await chromium.launch({executablePath: '/usr/bin/google-chrome'});
 try {
-  const page = await browser.newPage({viewport:{width:1190,height:2360},ignoreHTTPSErrors:true});
+  const page = await browser.newPage({viewport:{width:1190,height:2360},ignoreHTTPSErrors:true,reducedMotion:'reduce'});
   page.setDefaultTimeout(10000);
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
@@ -18,6 +18,49 @@ try {
   });
   assert.equal(login.status(),302);
   assert.ok((await page.context().cookies()).some(c=>c.name.startsWith('wordpress_logged_in_')));
+  // Walk the toolbar from both wp-admin and a front-end page with the toolbar visible.
+  const root = page.locator('#wp-admin-bar-drmn-ai');
+  const shortcut = async (name) => {
+    await root.hover();
+    await page.locator('#wp-admin-bar-drmn-ai-' + name + ' > a').click();
+    await page.mouse.move(2,490);
+  };
+  await page.setViewportSize({width:1250,height:860});
+  await page.goto(origin+'/wp-admin/plugins.php');
+  await root.hover();
+  await root.locator('.ab-sub-wrapper').first().waitFor({state:'visible'});
+  const toolbarRect = await root.boundingBox();
+  const x = Math.max(0, Math.min(1250-840, toolbarRect.x-310));
+  await page.screenshot({path:'screenshots/toolbar.png',clip:{x,y:0,width:840,height:448}});
+  await shortcut('chat');
+  await page.locator('html[data-doorman-tab="chat"] #fd-chat_provider').waitFor({state:'visible'});
+  await page.waitForFunction(()=>document.getElementById('doorman-ai-tabs').getBoundingClientRect().top < innerHeight);
+  await shortcut('assistant');
+  const nameField = page.locator('#fd-assistant_name');
+  const original = await nameField.inputValue();
+  await nameField.fill('Local unsaved draft');
+  for (const id of ['voice','requests','alerts','integrations','shopper','chat','assistant']) {
+    await shortcut(id);
+    const tab = id === 'voice' ? 'chat' : id;
+    assert.equal(await page.locator('html').getAttribute('data-doorman-tab'),tab);
+    assert.equal(await page.locator('#doorman-ai-tab-input').inputValue(),tab);
+    assert.equal(await nameField.inputValue(),'Local unsaved draft');
+  }
+  await shortcut('playground');
+  assert.ok(await page.locator('#doorman-connected [data-launch]').evaluate(el=>document.activeElement===el));
+  assert.equal(await nameField.inputValue(),'Local unsaved draft');
+  await nameField.fill(original);
+  await page.goto(origin+'/');
+  await shortcut('voice');
+  await page.locator('html[data-doorman-tab="chat"] #doorman-voice-calls').waitFor({state:'visible'});
+  await page.waitForFunction(()=>document.getElementById('doorman-voice-calls').getBoundingClientRect().top < innerHeight);
+  assert.equal(await nameField.inputValue(),original);
+  await shortcut('inbox');
+  assert.equal(new URL(page.url()).searchParams.get('view'),'inbox');
+  await shortcut('privacy');
+  assert.equal(new URL(page.url()).searchParams.get('view'),'privacy');
+  await page.setViewportSize({width:1190,height:2360});
+  console.log('PASS toolbar navigation, front-end shortcuts and unsaved tab edits');
   const response = await page.goto(settings);
   assert.equal(response.status(),200);
   await page.locator('#doorman-connected').waitFor();
@@ -70,6 +113,7 @@ try {
   visitor.setDefaultTimeout(10000);
   visitor.on('pageerror', error => errors.push(error.message));
   await visitor.goto(origin+'/');
+  assert.equal(await visitor.locator('#wp-admin-bar-drmn-ai').count(),0);
   const widget = visitor.locator('doorman-ai-widget');
   await widget.locator('.launch').click();
   const ask = async (question, answer) => {

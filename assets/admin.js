@@ -382,6 +382,29 @@
 			showTab( link.getAttribute( 'data-tab' ) || 'assistant', true );
 		} );
 	} );
+	// Switch sections in place when the settings form is already open. Let WordPress
+	// handle other views and modified clicks (for example, opening a new tab).
+	document.getElementById( 'wp-admin-bar-drmn-ai' )?.addEventListener( 'click', function ( event ) {
+		if ( event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey ) { return; }
+		var link = event.target.closest( 'a.ab-item' );
+		if ( ! link ) { return; }
+		var url = new URL( link.href );
+		if ( url.origin !== location.origin || url.pathname !== location.pathname || url.searchParams.has( 'view' ) ) { return; }
+		var tab = url.searchParams.get( 'tab' );
+		var target = document.getElementById( url.hash.slice( 1 ) || 'drmn-settings' );
+		if ( ! target ) { return; }
+		event.preventDefault();
+		if ( tab ) { showTab( tab, false ); }
+		if ( target.id === 'doorman-ai-tabs' ) {
+			target.querySelector( '.nav-tab-active' ).focus( { preventScroll: true } );
+		} else if ( target.id === 'doorman-connected' ) {
+			target.querySelector( '[data-launch]' ).focus( { preventScroll: true } );
+		} else {
+			target.focus( { preventScroll: true } );
+		}
+		target.scrollIntoView( { block: 'start', behavior: 'instant' } );
+		history.replaceState( history.state, '', url.href );
+	} );
 	showTab( document.documentElement.getAttribute( 'data-doorman-tab' ) || 'assistant', false );
 	updateXaiWarning();
 } )();

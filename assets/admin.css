@@ -34,3 +34,4 @@ html[data-doorman-tab="shopper"] #doorman-ai-tabs ~ .submit{display:none}
 @media(max-width:600px){
 	.doorman-ai-settings .drmn-status td:nth-child(2){width:28%}
 }
+.doorman-ai-settings :is(#drmn-settings,#doorman-ai-tabs,#doorman-voice-calls,#doorman-connected){scroll-margin-top:calc(var(--wp-admin--admin-bar--height,32px) + 12px)}

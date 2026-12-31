@@ -109,6 +109,8 @@ final class Plugin {
 		( new Rest( $this ) )->register();
 		( new SignIn( $this ) )->register();
 		( new Widget( $this ) )->register();
+		// WordPress also renders the toolbar while a site manager views the public site.
+		add_action( 'admin_bar_menu', array( Admin::class, 'toolbar' ), 100 );
 		if ( is_admin() ) {
 			$this->lists()->register();
 			( new Admin( $this ) )->register();
