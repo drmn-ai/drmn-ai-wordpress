@@ -1,7 +1,7 @@
 <?php
 /**
  * Plugin Name:       drmn.ai
- * Description:       A chat and voice assistant for your visitors, and a Personal Agent Protocol endpoint for their AI agents. Install, paste an API key, done.
+ * Description:       Answer questions from your pages and products by chat or voice. Help visitors and their personal AI agents with WooCommerce orders and requests.
  * Version:           0.4.0
  * Requires at least: 6.5
  * Requires PHP:      8.1

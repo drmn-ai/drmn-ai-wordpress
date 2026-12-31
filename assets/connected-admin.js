@@ -170,7 +170,7 @@
 	launch.onclick = () => {
 		close();
 		if (location.protocol !== 'https:' || !window.crypto?.randomUUID) {
-			status.textContent = __('Use HTTPS to connect to Admin.', 'drmn-ai');
+			status.textContent = __('Use HTTPS to open the preview on drmn.ai.', 'drmn-ai');
 			return;
 		}
 		const ticket = crypto.randomUUID();
@@ -182,7 +182,7 @@
 		);
 		if (!tab || tab.closed) {
 			status.textContent = __(
-				'Allow a new tab for Admin or use the local settings below.',
+				'Allow a new tab for drmn.ai or use the local settings below.',
 				'drmn-ai',
 			);
 			return;
@@ -197,7 +197,7 @@
 		};
 		end.hidden = false;
 		status.textContent = __(
-			'Finish signing in to Doorman Admin in the new tab. This session lasts up to 30 minutes.',
+			'Keep this page open. Sign in to drmn.ai in the new tab, then choose Playground. This session lasts up to 30 minutes.',
 			'drmn-ai',
 		);
 	};

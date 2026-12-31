@@ -761,17 +761,17 @@ final class Admin {
 		?>
 		<div class="wrap doorman-ai-settings">
 			<h1>drmn.ai</h1>
-			<p><?php esc_html_e( 'A chat and voice assistant for your visitors, and a Personal Agent Protocol endpoint for their AI agents.', 'drmn-ai' ); ?></p>
+			<p><?php esc_html_e( 'Help visitors by chat or voice, and answer questions from their personal AI agents.', 'drmn-ai' ); ?></p>
 
 			<?php ( new ConnectedAdmin( $this->plugin ) )->panel(); ?>
 			<?php $inbox->summary(); ?>
 			<h2><?php esc_html_e( 'Status', 'drmn-ai' ); ?></h2>
-			<table class="widefat striped" style="max-width:900px">
+			<table class="widefat striped drmn-status" style="max-width:900px">
 				<tbody>
 				<?php foreach ( $this->status() as $row ) : ?>
 					<tr>
 						<td style="width:28px"><span class="dashicons dashicons-<?php echo esc_attr( $row[0] ? 'yes-alt' : 'warning' ); ?>" style="color:<?php echo esc_attr( $row[0] ? '#008a20' : '#b32d2e' ); ?>"></span></td>
-						<td style="width:220px"><strong><?php echo esc_html( $row[1] ); ?></strong></td>
+						<td><strong><?php echo esc_html( $row[1] ); ?></strong></td>
 						<td><?php echo wp_kses( $row[2], array( 'a' => array( 'href' => array(), 'target' => array() ), 'code' => array() ) ); ?></td>
 					</tr>
 				<?php endforeach; ?>

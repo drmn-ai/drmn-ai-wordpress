@@ -29,3 +29,8 @@ html[data-doorman-tab="shopper"] #doorman-ai-tabs ~ .submit{display:none}
 .doorman-ai-settings .nav-tab-wrapper{margin-top:1.2em}
 .doorman-ai-settings details.doorman-advanced{margin:0 0 1em}
 .doorman-ai-settings details.doorman-advanced summary{cursor:pointer}
+.doorman-ai-settings .drmn-status td:nth-child(2){width:220px}
+.doorman-ai-settings .drmn-status td:last-child{overflow-wrap:anywhere}
+@media(max-width:600px){
+	.doorman-ai-settings .drmn-status td:nth-child(2){width:28%}
+}

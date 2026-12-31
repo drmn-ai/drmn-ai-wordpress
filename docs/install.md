@@ -277,7 +277,7 @@ Keep **Booking calendar** filled in. When a time can't be booked, the chat shows
 - **To Anthropic, Meta, Google or OpenAI, when that is the chat provider:** the same question, conversation and matching page text, sent with your key for that provider.
 - **To OpenAI or Google, when Voice provider is OpenAI or Gemini:** with OpenAI, your server asks for a short-lived client secret and sends the voice instructions (with your site information) and tools with that request. With Gemini, your server asks only for a single-use token, and the visitor's browser sends the setup, with the same instructions and tools, to Google when the call opens. Either way, the browser then sends microphone audio, and anything typed during the call, straight to the provider.
 - **To the voice provider, at the start of a call:** the last few typed messages and replies, so the call picks up where the chat left off. After a call, its lines go to the chat provider with the next question.
-- **Optional Doorman Admin** uses GitHub sign-in at [app.drmn.ai](https://app.drmn.ai/). The settings and Admin tabs share selected settings, instructions, site facts, integration status, model name, usage totals and draft answers. Your server sends draft tests to your AI provider. See [the connection details](#optional-doorman-admin-preview).
+- **The optional Playground** uses GitHub sign-in at [app.drmn.ai](https://app.drmn.ai/). The settings and Admin tabs share selected settings, instructions, site facts, integration status, model name, usage totals and draft answers. Your server sends draft tests to your AI provider. See [the connection details](#optional-playground).
 - **To drmn.ai for the separate Mystery shopper connection:** a random credential for connection checks and profile requests. No AI key, settings, visitor messages or reports. See the [README](../README.md#optional-mystery-shopper).
 - **To Deepgram, when Voice provider is Deepgram:** your server sends the Deepgram API key only to `https://api.deepgram.com/v1/auth/grant` to mint a short-lived token. The visitor's browser then sends microphone audio, and the voice instructions, to Deepgram's Voice Agent. The chat API key stays on the server. A custom model address, if set, is sent as a URL only.
 - **To Google, when booking in the chat is on:** your calendar's busy times are read for the days the assistant searches, and each booking's time, the visitor's name and email, and the topic are sent to create the event.
@@ -339,9 +339,9 @@ In **Settings → drmn.ai → Integrations**, review the saved setup by type. Wo
 
 **Configured** describes local settings. Confirm delivery or provider access separately. Shopify uses the [separate Shopify install](https://drmn.ai/docs/shopify). Planned connectors do not run or request access.
 
-### Optional Doorman Admin preview
+### Optional Playground
 
-Install 0.3.18 or later on HTTPS. Save your chat provider key before testing. Choose **Settings → drmn.ai → Open Doorman Admin**. Keep the WordPress tab open. Choose **Continue with GitHub** if prompted, then return to the Admin tab WordPress opened. Check your site address before continuing. The plugin still works without a drmn.ai account. If your browser or site policy blocks the new tab, use the existing local controls.
+The Playground uses a free drmn.ai account. Use HTTPS and save your chat provider key before testing. Choose **Settings → drmn.ai → Open preview on drmn.ai**. Earlier versions called this button **Open Doorman Admin**. Keep the WordPress tab open. Choose **Continue with GitHub** if prompted, then return to the Admin tab WordPress opened. Check your site address before continuing. The plugin still works without a drmn.ai account. If your browser or site policy blocks the new tab, use the existing local controls.
 
 1. Check your site, provider, integration status and usage for the last 30 days.
 2. Choose **House rules** to edit channels and instructions. Use **Knowledge** for the greeting, name and business facts.

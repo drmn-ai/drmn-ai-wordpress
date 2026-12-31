@@ -1,6 +1,6 @@
 === drmn.ai ===
 Contributors: arnaudbud
-Tags: chatbot, voice, ai, agents, assistant
+Tags: chatbot, voice, woocommerce, ai agents, customer support
 Requires at least: 6.5
 Tested up to: 7.2
 Requires PHP: 8.1
@@ -8,18 +8,24 @@ Stable tag: 0.4.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Answer visitor questions by chat or voice, take requests, and let customers ask their own AI agents about your site and WooCommerce orders.
+Answer questions from your pages and products by chat or voice. Help visitors and their personal AI agents with WooCommerce orders and requests.
 
 == Description ==
 
-Give your assistant a name, tell it how your business works and choose the public pages it can use. People can type, talk or ask their personal agent to visit for them.
+“Do you offer gift wrapping?” “Can I pick up my order today?” Give your assistant a name, choose the pages it can use and add details such as pickup hours. Visitors can type, talk or send their personal AI agent to ask for them.
 
-* Answer from your pages, product catalog and business facts.
-* Review requests and leads in your WordPress Inbox. Export or delete individual records in Data & privacy.
-* Check integrations, enable WooCommerce order lookup or connect Google Calendar for appointments.
-* Get a dashboard notice and optional email if your AI provider stops answering.
+* Answer questions using your pages, product catalog and business facts.
+* Let customers check their own WooCommerce orders with permission.
+* Take requests in your WordPress Inbox or book appointments with Google Calendar.
+* Check integrations and get alerts if your AI provider stops responding.
 
-WordPress runs the plugin. Standard features need no drmn.ai account or subscription. You supply hosting and a chat provider key. AI, voice and other providers can charge for usage, including tests. See [costs](https://drmn.ai/pricing) and [data handling](https://drmn.ai/docs/data).
+**What does it cost?**
+
+The plugin is free. Chat, voice and local settings work without a drmn.ai account. You supply WordPress hosting and a chat provider API key. AI, voice and other services can charge for usage, including tests. See [pricing](https://drmn.ai/pricing).
+
+**Try changes before visitors see them**
+
+Use the optional Playground to try an answer before and after changing a house rule. Or choose a Mystery shopper profile to test your site and suggest improvements. Both use a free drmn.ai sign-in with GitHub. Your site runs tests through your provider.
 
 == Installation ==
 
@@ -28,19 +34,25 @@ WordPress runs the plugin. Standard features need no drmn.ai account or subscrip
 3. Under Assistant & Widget, add your greeting and business facts. Save and try the chat button on a public page.
 4. Enable voice, requests or integrations only if you need them. Review your visitor notice in Data & privacy first.
 
-Use HTTPS for Admin, voice and personal agents. Agents also need pretty permalinks and PHP OpenSSL. Upgrading from Open Concierge? Back up first. Activate drmn.ai, deactivate Open Concierge, then check the migrated settings and conversations before removing the old plugin.
+Use HTTPS for the Playground, voice and personal agents. Agents also need pretty permalinks and PHP OpenSSL. Upgrading from Open Concierge? Back up first. Activate drmn.ai, deactivate Open Concierge, then check the migrated settings and conversations before removing the old plugin.
 
 [Setup guide](https://drmn.ai/docs/wordpress)
 
 == Frequently Asked Questions ==
 
+= Where do visitor messages go? =
+
+WordPress stores local records in your site database. Use Data & privacy to export or delete records. AI providers receive messages to answer questions. Email and connected services can keep separate copies. See [where your data goes](https://drmn.ai/docs/data).
+
 = Can I test a draft without changing my site? =
 
-Yes. From Settings → drmn.ai choose Open Doorman Admin. Leave WordPress open. Continue with GitHub when prompted and check the site address. Edit House rules or Knowledge and test one text reply as a Human visitor or Personal agent in the Playground. Use fictional examples. Choose Review → Send draft to WordPress. Apply draft to form fills the fields. Only Save Changes in WordPress publishes the draft. Reload before saving to discard edits.
+Yes. Choose Settings → drmn.ai → Open preview on drmn.ai. Leave WordPress open, continue with GitHub and check the site address. Edit House rules or Knowledge. In the Playground, try a fictional question as a visitor or a personal agent.
+
+Choose Review → Send draft to WordPress to bring your changes back. Apply draft to form fills the fields. Only Save Changes in WordPress publishes them. Reload before saving to discard your edits.
 
 = What does Mystery shopper do? =
 
-This separate opt-in uses a free drmn.ai account for its hosted visitor profile library. Connect with GitHub, match the code and approve within ten minutes. Pick a profile and a goal. WordPress runs a two-question visit and makes a report with your AI provider. A complete visit uses five AI steps. Retries can cost extra.
+Mystery shopper connects separately to get visitor profiles. Connect with GitHub, match the code and approve within ten minutes. Pick a profile and a goal. WordPress runs a two-question visit and makes a report with your AI provider. A complete visit uses five AI steps. Retries can cost extra.
 
 = Can a personal agent see my customers' orders? =
 
@@ -52,10 +64,11 @@ Back up your site first. Deactivate the GitHub copy and move its folder outside 
 
 == Screenshots ==
 
-1. Check your setup and open the optional Admin preview from WordPress.
-2. Choose the provider and model for text chat.
-3. Check available integrations and see what needs setup.
-4. See how to connect Mystery shopper and where your data goes.
+1. See how a visitor asks about gift wrapping in the chat widget.
+2. Check your setup and open the optional Playground from WordPress.
+3. Choose the provider and model for text chat.
+4. Check available integrations and see what needs setup.
+5. See how to connect Mystery shopper and where your data goes.
 
 == External services ==
 
@@ -79,7 +92,7 @@ Select only the services you want. Review the applicable terms and privacy infor
 
 = Optional drmn.ai services and GitHub =
 
-[Doorman Admin](https://app.drmn.ai/connect) opens only when requested. GitHub sign-in alone grants no site access. For up to 30 minutes the two tabs share the site address, selected settings, instructions, facts, model, integration status, usage totals and draft questions and replies. WordPress sends tests to your AI provider. API keys and visitor records stay out of Admin. End session disconnects the tabs. A saved shortcut keeps the public site address in that browser until you choose Forget.
+The [Playground preview](https://app.drmn.ai/connect) opens only when requested. GitHub sign-in alone grants no site access. For up to 30 minutes the two tabs share the site address, selected settings, instructions, facts, model, integration status, usage totals and draft questions and replies. WordPress sends tests to your AI provider. API keys and visitor records stay out of the preview. End session disconnects the tabs. A saved shortcut keeps the public site address in that browser until you choose Forget.
 
 [Mystery shopper](https://app.drmn.ai/wordpress) retrieves profile instructions when you start a visit. WordPress sends a random credential to check the connection, fetch profiles or disconnect. The service stores a GitHub ID, connection fingerprint, creation time and confirmation status. It receives no AI keys, visitor messages, goals or reports. Visits expire locally after 15 minutes. Save or clear the report in WordPress. Disconnect before uninstalling to revoke access.
 

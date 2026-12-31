@@ -33,11 +33,11 @@ A copy from before this updater cannot see those releases. Upload one zip that i
 
 WordPress then opens **Settings → drmn.ai**. The **Settings** link on the Plugins screen goes to the same page.
 
-## Try a draft with Doorman Admin
+## Try a draft in the Playground
 
-Version 0.3.18 adds an optional [Doorman Admin](https://app.drmn.ai/) connection. On HTTPS, save your provider key and choose **Settings → drmn.ai → Open Doorman Admin**. Sign in with GitHub if prompted. Keep WordPress open. You can still run the plugin without signing in.
+The optional [Playground](https://app.drmn.ai/connect) uses a free drmn.ai account. On an HTTPS site, save your provider key and choose **Settings → drmn.ai → Open preview on drmn.ai**. Sign in with GitHub if prompted. Keep WordPress open. You can still run the plugin without signing in.
 
-Check your setup, edit House rules or Knowledge, and test one reply at a time as a visitor or a personal agent. WordPress uses your AI provider, which may charge for each test. Use fictional questions. The connection shares selected fields and answers between tabs. Provider keys and visitor records stay out of Admin.
+Check your setup, edit House rules or Knowledge, and test one reply at a time as a visitor or a personal agent. WordPress uses your AI provider, which may charge for each test. Use fictional questions. The connection shares selected fields and answers between tabs. Provider keys and visitor records stay out of the preview.
 
 **Send draft to WordPress** returns the changes for review. **Apply draft to form** fills the fields. Only **Save Changes** in WordPress publishes them. See the [step-by-step guide](https://drmn.ai/docs/wordpress#admin) and [data details](https://drmn.ai/docs/data#wordpress-admin).
 
