@@ -46,10 +46,22 @@ try {
     assert.equal(await page.locator('#doorman-ai-tab-input').inputValue(),tab);
     assert.equal(await nameField.inputValue(),'Local unsaved draft');
   }
+  // The native toolbar opens with Enter. A same-page jump must close it again.
+  const submenu = root.locator('.ab-sub-wrapper').first();
+  await submenu.waitFor({state:'hidden'});
+  await root.locator(':scope > a').focus();
+  await page.keyboard.press('Enter');
+  await submenu.waitFor({state:'visible'});
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Enter');
+  await submenu.waitFor({state:'hidden'});
+  assert.equal(await page.evaluate(()=>document.activeElement.id),'doorman-voice-calls');
   await shortcut('playground');
   assert.ok(await page.locator('#doorman-connected [data-launch]').evaluate(el=>document.activeElement===el));
   assert.equal(await nameField.inputValue(),'Local unsaved draft');
-  await nameField.fill(original);
+  // Leave the page without saving. The next visit must read the original name.
   await page.goto(origin+'/');
   await shortcut('voice');
   await page.locator('html[data-doorman-tab="chat"] #doorman-voice-calls').waitFor({state:'visible'});

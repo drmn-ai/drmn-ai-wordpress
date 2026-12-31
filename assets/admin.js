@@ -402,6 +402,8 @@
 		} else {
 			target.focus( { preventScroll: true } );
 		}
+		// A keyboard-opened WordPress menu otherwise remains over the form until a mouseout.
+		if ( event.detail === 0 ) { event.currentTarget.classList.remove( 'hover' ); }
 		target.scrollIntoView( { block: 'start', behavior: 'instant' } );
 		history.replaceState( history.state, '', url.href );
 	} );
