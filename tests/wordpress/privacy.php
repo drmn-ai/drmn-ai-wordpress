@@ -10,7 +10,7 @@ if ( ! defined( 'DOORMAN_INBOX_TEST' ) ) {
 	exit;
 }
 require_once '/wordpress/wp-load.php';
-require_once WP_PLUGIN_DIR . '/doorman-ai/doorman-ai.php';
+require_once WP_PLUGIN_DIR . '/drmn-ai/drmn-ai.php';
 function check_privacy( bool $ok, string $name ): void {
 	if ( ! $ok ) {
 		throw new RuntimeException( $name . ' ' . $GLOBALS['wpdb']->last_error );

@@ -19,7 +19,7 @@ Give your assistant a name, tell it how your business works and choose the publi
 * Check integrations, enable WooCommerce order lookup or connect Google Calendar for appointments.
 * Get a dashboard notice and optional email if your AI provider stops answering.
 
-WordPress runs the plugin. Standard features need no Doorman account or subscription. You supply hosting and a chat provider key. AI, voice and other providers can charge for usage, including tests. See [costs](https://drmn.ai/pricing) and [data handling](https://drmn.ai/docs/data).
+WordPress runs the plugin. Standard features need no drmn.ai account or subscription. You supply hosting and a chat provider key. AI, voice and other providers can charge for usage, including tests. See [costs](https://drmn.ai/pricing) and [data handling](https://drmn.ai/docs/data).
 
 == Installation ==
 
@@ -45,6 +45,10 @@ This separate opt-in uses a free drmn.ai account for its hosted visitor profile 
 = Can a personal agent see my customers' orders? =
 
 Only with the customer's approval. The customer signs in on your site, sees the agent and permissions requested and can refuse or disconnect later. Account access covers name and email. Order access is read-only and limited to that customer's orders. Guest order lookup is a separate opt-in requiring the order number and billing email.
+
+= Can I switch from the GitHub version? =
+
+Back up your site first. Deactivate the GitHub copy and move its folder outside wp-content/plugins. Then install the WordPress.org copy and check Settings and Inbox. The two builds share data. Using Delete in WordPress erases settings and requests.
 
 == Screenshots ==
 
@@ -73,13 +77,13 @@ Select only the services you want. Review the applicable terms and privacy infor
 * Deepgram (voice) — [terms](https://deepgram.com/terms) and [privacy](https://deepgram.com/privacy).
 * Vapi (voice) — [terms](https://vapi.ai/terms-of-service) and [privacy](https://vapi.ai/privacy).
 
-= Optional Doorman services and GitHub =
+= Optional drmn.ai services and GitHub =
 
 [Doorman Admin](https://app.drmn.ai/connect) opens only when requested. GitHub sign-in alone grants no site access. For up to 30 minutes the two tabs share the site address, selected settings, instructions, facts, model, integration status, usage totals and draft questions and replies. WordPress sends tests to your AI provider. API keys and visitor records stay out of Admin. End session disconnects the tabs. A saved shortcut keeps the public site address in that browser until you choose Forget.
 
 [Mystery shopper](https://app.drmn.ai/wordpress) retrieves profile instructions when you start a visit. WordPress sends a random credential to check the connection, fetch profiles or disconnect. The service stores a GitHub ID, connection fingerprint, creation time and confirmation status. It receives no AI keys, visitor messages, goals or reports. Visits expire locally after 15 minutes. Save or clear the report in WordPress. Disconnect before uninstalling to revoke access.
 
-GitHub handles sign-in when you choose it. Doorman processes the account identifier and routine network metadata such as IP addresses. See [Doorman service details](https://drmn.ai/docs/wordpress#admin), [fees](https://drmn.ai/pricing), [privacy](https://drmn.ai/docs/data#wordpress-admin), [GitHub terms](https://docs.github.com/en/site-policy/github-terms/github-terms-of-service) and [GitHub privacy](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement).
+GitHub handles sign-in when you choose it. drmn.ai processes the account identifier and routine network metadata such as IP addresses. See [drmn.ai service details](https://drmn.ai/docs/wordpress#admin), [fees](https://drmn.ai/pricing), [privacy](https://drmn.ai/docs/data#wordpress-admin), [GitHub terms](https://docs.github.com/en/site-policy/github-terms/github-terms-of-service) and [GitHub privacy](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement).
 
 = Other connections =
 
@@ -92,9 +96,8 @@ To look for a new version of this plugin, the site asks https://api.github.com/r
 == Changelog ==
 
 = 0.4.0 =
-* The plugin is now named drmn.ai, after its domain. Its slug, settings and data stay the same.
+* Prepared the drmn.ai directory package with WordPress.org updates.
 * Added Vapi as an optional voice provider.
-* Added a separate directory package that uses WordPress.org updates.
 * Moved settings scripts and styles into local assets and switched personal-agent verification to PHP OpenSSL.
 * Clarified optional connections, provider checks and where data goes.
 
@@ -103,4 +106,4 @@ See changelog.txt for previous releases.
 == Upgrade Notice ==
 
 = 0.4.0 =
-Personal agents now require PHP OpenSSL. Before upgrading, check that your host enables it. Chat and voice do not require a Doorman account.
+Personal agents now require PHP OpenSSL. Before upgrading, check that your host enables it. Chat and voice do not require a drmn.ai account.

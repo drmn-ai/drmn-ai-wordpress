@@ -23,17 +23,18 @@ final class ConnectedAdmin {
 	public function assets( string $page ): void {
 		if ( 'settings_page_doorman-ai' === $page && current_user_can( 'manage_options' ) ) {
 			wp_enqueue_script( 'doorman-connected', plugins_url( 'assets/connected-admin.js', DOORMAN_AI_FILE ), array( 'wp-i18n' ), DOORMAN_AI_VERSION, true );
+			wp_set_script_translations( 'doorman-connected', 'drmn-ai' );
 		}
 	}
 
 	public function panel(): void {
 		?>
 		<div class="card" style="max-width:854px" id="doorman-connected" data-nonce="<?php echo esc_attr( wp_create_nonce( self::ACTION ) ); ?>">
-			<h2><?php esc_html_e( 'Go further with Doorman Admin', 'doorman-ai' ); ?></h2>
-			<p><?php esc_html_e( 'Try new house rules in the Playground, update knowledge, check integrations and see usage. Optional preview. Sign in with GitHub to connect for up to 30 minutes. Local settings and visitor features work without a Doorman account.', 'doorman-ai' ); ?></p>
-			<p><?php esc_html_e( 'Opening Admin lets app.drmn.ai display this site’s public address, selected settings, instructions, business facts, integration status and usage totals in a new tab. Keep this settings page open. No API keys or visitor records are shared. Tests use your AI provider and may cost money. Only Save Changes here publishes edits.', 'doorman-ai' ); ?></p>
-			<button type="button" class="button button-primary" data-launch><?php esc_html_e( 'Open Doorman Admin', 'doorman-ai' ); ?></button>
-			<button type="button" class="button" data-end hidden><?php esc_html_e( 'End session', 'doorman-ai' ); ?></button>
+			<h2><?php esc_html_e( 'Go further with Doorman Admin', 'drmn-ai' ); ?></h2>
+			<p><?php esc_html_e( 'Try new house rules in the Playground, update knowledge, check integrations and see usage. Optional preview. Sign in with GitHub to connect for up to 30 minutes. Local settings and visitor features work without a drmn.ai account.', 'drmn-ai' ); ?></p>
+			<p><?php esc_html_e( 'Opening Admin lets app.drmn.ai display this site’s public address, selected settings, instructions, business facts, integration status and usage totals in a new tab. Keep this settings page open. No API keys or visitor records are shared. Tests use your AI provider and may cost money. Only Save Changes here publishes edits.', 'drmn-ai' ); ?></p>
+			<button type="button" class="button button-primary" data-launch><?php esc_html_e( 'Open Doorman Admin', 'drmn-ai' ); ?></button>
+			<button type="button" class="button" data-end hidden><?php esc_html_e( 'End session', 'drmn-ai' ); ?></button>
 			<p role="status"></p>
 			<div data-review></div>
 		</div>

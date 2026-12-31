@@ -1,6 +1,6 @@
 # drmn.ai for WordPress
 
-This free plugin runs on your WordPress site. There is no mandatory Doorman fee or account. Your host, AI provider and optional integrations may charge. See [pricing](https://drmn.ai/pricing). Visitors get a chat and voice assistant. Chat uses xAI by default, or OpenAI, Google Gemini, Meta Muse, Anthropic Claude or another OpenAI-style API. Voice uses xAI by default, or OpenAI Realtime, Google Gemini Live, or Deepgram's Voice Agent API when **Voice provider** is `openai`, `gemini` or `deepgram`. Their personal AI agents get a Personal Agent Protocol endpoint on the same site, at `/.well-known/poppy.json`. With WooCommerce, a customer can connect their own agent to their account so it can look up that customer's orders. Lookup is read-only. Extra behavior (lead capture, signed-in orders, guest orders, live price, add to cart) is a capability an add-on can extend with `doorman_ai_register_capabilities`.
+This free plugin runs on your WordPress site. There is no mandatory drmn.ai fee or account. Your host, AI provider and optional integrations may charge. See [pricing](https://drmn.ai/pricing). Visitors get a chat and voice assistant. Chat uses xAI by default, or OpenAI, Google Gemini, Meta Muse, Anthropic Claude or another OpenAI-style API. Voice uses xAI by default, or OpenAI Realtime, Google Gemini Live, or Deepgram's Voice Agent API when **Voice provider** is `openai`, `gemini` or `deepgram`. Their personal AI agents get a Personal Agent Protocol endpoint on the same site, at `/.well-known/poppy.json`. With WooCommerce, a customer can connect their own agent to their account so it can look up that customer's orders. Lookup is read-only. Extra behavior (lead capture, signed-in orders, guest orders, live price, add to cart) is a capability an add-on can extend with `doorman_ai_register_capabilities`.
 
 The assistant runs inside WordPress. It does not ship with a customer hostname, an API key, or a private server URL. Every key and every provider address comes from **Settings → drmn.ai**, or from a constant in `wp-config.php`. The default provider address is xAI's public API (`https://api.x.ai/v1`), which you can change.
 
@@ -27,7 +27,7 @@ drmn.ai is distributed as a GitHub Release. A copy for the wordpress.org plugin 
 2. In WordPress, go to **Plugins → Add New → Upload Plugin**.
 3. Choose the zip, click **Install Now**, then **Activate**.
 
-The zip contains a single folder, `doorman-ai/`. Do not rename it: WordPress uses that folder name to recognize the plugin on later updates.
+The GitHub zip contains a single folder, `doorman-ai/`. Do not rename it: WordPress uses that folder name to recognize the plugin on later updates.
 
 A copy from before this updater cannot see those releases. Upload one zip that includes the updater and choose **Replace current with uploaded**. After that, WordPress checks [GitHub Releases](https://github.com/drmn-ai/drmn-ai-wordpress/releases) for a newer `doorman-ai.zip`. A new version shows the usual notice on the Plugins screen and on Dashboard → Updates, and updates with one click. **Enable auto-updates** on the Plugins screen uses WordPress's own updater. That check also runs during WP-Cron, so an automatic update can install when nobody is in wp-admin. Uploading a newer zip yourself still works. Settings and data are kept.
 
@@ -224,7 +224,7 @@ Both are documented at [https://drmn.ai/docs](https://drmn.ai/docs).
 ## Development
 
 ```sh
-php -l doorman-ai.php          # and the other PHP files
+php -l drmn-ai.php          # and the other PHP files
 php tests/run.php              # core unit tests, no WordPress
 composer install && vendor/bin/phpunit   # settings tabs, provider catalog, Admin sanitizing, and GitHub release updates
 node tests/widget-links.test.mjs  # how the chat widget cuts links out of replies
@@ -242,11 +242,11 @@ node tests/widget-pages.test.mjs # opening another page in the same tab and keep
 
 `scripts/build-zip.sh` writes `doorman-ai.zip` in the repository root. It checks that the plugin header, `DOORMAN_AI_VERSION`, and the readme.txt Stable tag are the same version, and that the zip has a single top-level `doorman-ai/` folder. The zip leaves out `.git`, `.github`, `tests`, `docs`, `scripts`, `node_modules`, `CLA.md`, and `CONTRIBUTING.md`.
 
-`scripts/build-zip.sh --wporg` writes `doorman-ai-wordpress-org.zip`, the copy for the wordpress.org directory. wordpress.org delivers that copy's updates, so it leaves out `src/WordPress/GithubUpdater.php`, the `Update URI` header, the code between the `github-release:start` and `github-release:end` markers in `src/WordPress/Plugin.php`, and the readme paragraph about GitHub updates. It refuses to finish if any of them is left.
+`scripts/build-zip.sh --wporg` writes `drmn-ai.zip`, the WordPress.org package with entry point `drmn-ai/drmn-ai.php`. See [switching builds](docs/install.md#1-choose-one-distribution) before changing update channels. WordPress.org delivers that copy's updates, so it leaves out `src/WordPress/GithubUpdater.php`, the `Update URI` header, the code between the `github-release:start` and `github-release:end` markers in `src/WordPress/Plugin.php`, and the readme paragraph about GitHub updates. It refuses to finish if any of them is left.
 
 ## Releasing
 
-1. Set the same version in three places: the `Version` header in `doorman-ai.php`, the `DOORMAN_AI_VERSION` constant, and `Stable tag` in `readme.txt`.
+1. Set the same version in three places: the `Version` header in `drmn-ai.php`, the `DOORMAN_AI_VERSION` constant, and `Stable tag` in `readme.txt`.
 2. Tag that version and push the tag. The tag must be `v` plus the version, for example `v0.3.11`.
 
 ```sh
@@ -254,7 +254,7 @@ git tag v0.3.11
 git push origin v0.3.11
 ```
 
-The [Release workflow](.github/workflows/release.yml) runs on every tag that starts with `v`. It refuses the tag when it does not match those three version strings, builds `doorman-ai.zip` and `doorman-ai-wordpress-org.zip`, and attaches both to a GitHub Release.
+The [Release workflow](.github/workflows/release.yml) runs on every tag that starts with `v`. It refuses the tag when it does not match those three version strings, builds `doorman-ai.zip` and `drmn-ai.zip`, and attaches both to a GitHub Release.
 
 The stable download URL is:
 

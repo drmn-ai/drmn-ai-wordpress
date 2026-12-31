@@ -9,7 +9,7 @@
  * License:           GPL-2.0-or-later
  * License URI:       https://www.gnu.org/licenses/gpl-2.0.html
  * Update URI:        https://github.com/drmn-ai/drmn-ai-wordpress/
- * Text Domain:       doorman-ai
+ * Text Domain:       drmn-ai
  *
  * Copyright (C) 2026 Arnaud Budkiewicz
  *
@@ -25,7 +25,7 @@ if ( PHP_VERSION_ID < 80100 ) {
 	add_action(
 		'admin_notices',
 		static function () {
-			echo '<div class="notice notice-error"><p>' . esc_html__( 'drmn.ai needs PHP 8.1 or later.', 'doorman-ai' ) . '</p></div>';
+			echo '<div class="notice notice-error"><p>' . esc_html__( 'drmn.ai needs PHP 8.1 or later.', 'drmn-ai' ) . '</p></div>';
 		}
 	);
 	return;

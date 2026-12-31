@@ -23,14 +23,14 @@ final class WpAccounts implements Accounts {
 	public function scopes(): array {
 		$scopes = array(
 			'account:read' => array(
-				'description'   => __( 'See the name and email address of your account on this site. Needed for questions about your account', 'doorman-ai' ),
+				'description'   => __( 'See the name and email address of your account on this site. Needed for questions about your account', 'drmn-ai' ),
 				'changes'       => 'none',
 				'personal_data' => true,
 			),
 		);
 		if ( self::shop() ) {
 			$scopes['orders:read'] = array(
-				'description'   => __( 'See your orders: what you bought, when, their status, totals, shipping, and tracking. Needed to check on an order. Nothing can be changed or cancelled with it', 'doorman-ai' ),
+				'description'   => __( 'See your orders: what you bought, when, their status, totals, shipping, and tracking. Needed to check on an order. Nothing can be changed or cancelled with it', 'drmn-ai' ),
 				'changes'       => 'none',
 				'personal_data' => true,
 			);

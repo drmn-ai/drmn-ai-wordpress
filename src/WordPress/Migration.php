@@ -102,6 +102,6 @@ final class Migration {
 		if ( ! current_user_can( 'activate_plugins' ) ) {
 			return;
 		}
-		echo '<div class="notice notice-warning"><p>' . esc_html__( 'drmn.ai is the new name of Open Concierge. Deactivate Open Concierge to finish the switch: drmn.ai then takes over its settings and conversation log, and starts answering visitors and agents.', 'doorman-ai' ) . '</p></div>';
+		echo '<div class="notice notice-warning"><p>' . esc_html__( 'drmn.ai is the new name of Open Concierge. Deactivate Open Concierge to finish the switch: drmn.ai then takes over its settings and conversation log, and starts answering visitors and agents.', 'drmn-ai' ) . '</p></div>';
 	}
 }

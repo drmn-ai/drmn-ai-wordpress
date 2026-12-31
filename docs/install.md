@@ -27,7 +27,13 @@ You need:
 | Deepgram key | Only for Deepgram voice. A key from [console.deepgram.com](https://console.deepgram.com/), or `DOORMAN_AI_DEEPGRAM_API_KEY` in `wp-config.php`. | Voice calls are billed to that Deepgram account. The key stays on the server. |
 | Database rights | The WordPress database user can create and change tables | The plugin creates its own tables. See [Database](#database) if it can't. |
 
-## 1. Get the plugin zip
+## 1. Choose one distribution
+
+The WordPress.org build uses `drmn-ai/drmn-ai.php`. Its updates come from WordPress.org once the plugin is listed. The GitHub build uses `doorman-ai/doorman-ai.php` and the GitHub updater.
+
+**Switching between builds** requires a backup of the database and plugin files. Deactivate the current copy. Move its folder outside `wp-content/plugins` with your host’s file manager before installing the other package. Both use the same settings and tables. Using **Delete** in WordPress runs the uninstaller and removes stored data. Keep only one copy installed. Verify the settings, Inbox and chat after activation.
+
+### GitHub download
 
 drmn.ai isn't on WordPress.org. Download the current release:
 

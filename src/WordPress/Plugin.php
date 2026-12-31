@@ -454,9 +454,9 @@ final class Plugin {
 			array(
 				'max_wait'       => (int) apply_filters( 'doorman_ai_max_wait', 25 ),
 				'assistant_name' => (string) $this->setting( 'assistant_name' ),
-				'no_person'      => '' !== $no_person ? $no_person : __( 'No one is available to join this conversation right now. I can keep helping here, or you can reach the team through the contact details on the website.', 'doorman-ai' ),
+				'no_person'      => '' !== $no_person ? $no_person : __( 'No one is available to join this conversation right now. I can keep helping here, or you can reach the team through the contact details on the website.', 'drmn-ai' ),
 				'unavailable'    => array( $this, 'unavailable' ), // Asked when needed, so a failure that just opened an outage is told so.
-				'sign_in'        => __( 'To answer that I need to see your account on this site. Please connect it, then ask again.', 'doorman-ai' ),
+				'sign_in'        => __( 'To answer that I need to see your account on this site. Please connect it, then ask again.', 'drmn-ai' ),
 			),
 			$this->accounts()
 		);
@@ -465,8 +465,8 @@ final class Plugin {
 	/** What visitors and agents are told when no reply could be written. */
 	public function unavailable(): string {
 		return $this->health()->broken()
-			? __( 'Sorry, this site\'s assistant is unavailable right now. The site owner has been notified. Please try again later, or use the contact details on the website.', 'doorman-ai' )
-			: __( 'Sorry, I can\'t answer right now. Please try again later.', 'doorman-ai' );
+			? __( 'Sorry, this site\'s assistant is unavailable right now. The site owner has been notified. Please try again later, or use the contact details on the website.', 'drmn-ai' )
+			: __( 'Sorry, I can\'t answer right now. Please try again later.', 'drmn-ai' );
 	}
 
 	/** Runs a job once the response has been sent, when the server can do that, and right away when it can't. */

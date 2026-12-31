@@ -7,7 +7,7 @@ drmn.ai's own repositories are under [https://github.com/drmn-ai/](https://githu
 No WordPress is required for the core checks, including Deepgram settings, the `DOORMAN_AI_DEEPGRAM_API_KEY` override, token grant errors, GitHub release updates, and the widget's xAI and Deepgram voice protocol:
 
 ```sh
-php -l doorman-ai.php
+php -l drmn-ai.php
 php tests/run.php
 composer install
 vendor/bin/phpunit

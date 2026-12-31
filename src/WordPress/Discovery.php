@@ -107,9 +107,9 @@ final class Discovery {
 		if ( '' === $description ) {
 			$description = $this->plugin->authServer()->enabled() && isset( $this->plugin->authServer()->scopes()['orders:read'] )
 				/* translators: %s: site name */
-				? sprintf( __( 'Questions about %s: its content, products, and services, and, once signed in, the status of your orders. It looks things up only and cannot change or place orders.', 'doorman-ai' ), $this->plugin->siteName() )
+				? sprintf( __( 'Questions about %s: its content, products, and services, and, once signed in, the status of your orders. It looks things up only and cannot change or place orders.', 'drmn-ai' ), $this->plugin->siteName() )
 				/* translators: %s: site name */
-				: sprintf( __( 'Questions about %s: its content, products, and services. It gives information only and cannot change accounts or place orders.', 'doorman-ai' ), $this->plugin->siteName() );
+				: sprintf( __( 'Questions about %s: its content, products, and services. It gives information only and cannot change accounts or place orders.', 'drmn-ai' ), $this->plugin->siteName() );
 		}
 		$auth   = $this->plugin->authServer();
 		$scopes = array();

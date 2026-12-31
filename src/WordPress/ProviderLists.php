@@ -263,7 +263,7 @@ final class ProviderLists {
 	/** The Refresh now link on the settings page. */
 	public function refreshNow(): void {
 		if ( ! current_user_can( 'manage_options' ) ) {
-			wp_die( esc_html__( 'Sorry, you are not allowed to do that.', 'doorman-ai' ), '', array( 'response' => 403 ) );
+			wp_die( esc_html__( 'Sorry, you are not allowed to do that.', 'drmn-ai' ), '', array( 'response' => 403 ) );
 		}
 		check_admin_referer( self::REFRESH );
 		$this->refresh();
@@ -276,11 +276,11 @@ final class ProviderLists {
 		$stored = self::stored();
 		if ( 0 === $stored['updated'] ) {
 			return array() === $this->keys()
-				? __( 'Model and voice lists refresh from the providers once a day after you save a key.', 'doorman-ai' )
-				: __( 'Model and voice lists will refresh from the providers shortly, then once a day.', 'doorman-ai' );
+				? __( 'Model and voice lists refresh from the providers once a day after you save a key.', 'drmn-ai' )
+				: __( 'Model and voice lists will refresh from the providers shortly, then once a day.', 'drmn-ai' );
 		}
 		/* translators: %s: how long ago, such as "3 hours" */
-		$line   = sprintf( __( 'Model and voice lists were refreshed from the providers %s ago. They refresh once a day.', 'doorman-ai' ), human_time_diff( $stored['updated'] ) );
+		$line   = sprintf( __( 'Model and voice lists were refreshed from the providers %s ago. They refresh once a day.', 'drmn-ai' ), human_time_diff( $stored['updated'] ) );
 		$failed = array();
 		foreach ( $stored['providers'] as $provider => $state ) {
 			if ( is_array( $state ) && empty( $state['ok'] ) ) {
@@ -289,12 +289,12 @@ final class ProviderLists {
 		}
 		if ( $failed ) {
 			/* translators: %s: provider names and what went wrong */
-			$line .= ' ' . sprintf( __( 'These couldn\'t be read last time, so their lists are the ones from before: %s', 'doorman-ai' ), implode( '; ', $failed ) );
+			$line .= ' ' . sprintf( __( 'These couldn\'t be read last time, so their lists are the ones from before: %s', 'drmn-ai' ), implode( '; ', $failed ) );
 		}
 		$chat = $this->chatCatalogIdentity( $this->keys() );
 		if ( $chat && ( $stored['chat_catalog']['identity'] ?? '' ) === $chat['identity'] && ( $stored['chat_catalog']['state'] ?? '' ) === 'missing' ) {
 			/* translators: %1$s: selected model ID; %2$s: provider name. */
-			$line .= ' ' . sprintf( __( 'Model warning: %1$s appeared in an earlier catalog from %2$s but is missing from the latest complete list for this key. This is not proof of retirement. Test the selected model before changing it.', 'doorman-ai' ), $chat['model'], $this->providerName( $chat['provider'] ) );
+			$line .= ' ' . sprintf( __( 'Model warning: %1$s appeared in an earlier catalog from %2$s but is missing from the latest complete list for this key. This is not proof of retirement. Test the selected model before changing it.', 'drmn-ai' ), $chat['model'], $this->providerName( $chat['provider'] ) );
 		}
 		return $line;
 	}
@@ -311,13 +311,13 @@ final class ProviderLists {
 
 	/** The sentence a sample reads. */
 	public function sampleText(): string {
-		return __( 'Hi there! Thanks for stopping by. How can I help you today?', 'doorman-ai' );
+		return __( 'Hi there! Thanks for stopping by. How can I help you today?', 'drmn-ai' );
 	}
 
 	/** admin-ajax: plays a voice. Answers {url} or {audio, type}, or an error message. */
 	public function preview(): void {
 		if ( ! current_user_can( 'manage_options' ) ) {
-			wp_send_json_error( array( 'message' => __( 'Sorry, you are not allowed to do that.', 'doorman-ai' ) ), 403 );
+			wp_send_json_error( array( 'message' => __( 'Sorry, you are not allowed to do that.', 'drmn-ai' ) ), 403 );
 		}
 		check_ajax_referer( self::PREVIEW );
 		// phpcs:disable WordPress.Security.NonceVerification.Missing -- checked above.
@@ -325,7 +325,7 @@ final class ProviderLists {
 		$voice    = isset( $_POST['voice'] ) ? trim( sanitize_text_field( wp_unslash( (string) $_POST['voice'] ) ) ) : '';
 		// phpcs:enable
 		if ( ( 'openai' !== $provider && ! in_array( $provider, VoicePreview::PROVIDERS, true ) ) || ! VoicePreview::validVoice( $voice ) ) {
-			wp_send_json_error( array( 'message' => __( 'Pick a voice first.', 'doorman-ai' ) ), 400 );
+			wp_send_json_error( array( 'message' => __( 'Pick a voice first.', 'drmn-ai' ) ), 400 );
 		}
 		self::apply();
 		if ( 'deepgram' === $provider ) {
@@ -370,7 +370,7 @@ final class ProviderLists {
 		$bucket = 'doorman_ai_openai_sample_' . substr( hash( 'sha256', $key . '|' . $window ), 0, 32 );
 		$count  = (int) get_transient( $bucket );
 		if ( $count >= 12 ) {
-			wp_send_json_error( array( 'message' => __( 'Too many OpenAI voice samples. Try again in a few minutes.', 'doorman-ai' ) ), 429 );
+			wp_send_json_error( array( 'message' => __( 'Too many OpenAI voice samples. Try again in a few minutes.', 'drmn-ai' ) ), 429 );
 		}
 		set_transient( $bucket, $count + 1, 300 );
 
@@ -389,7 +389,7 @@ final class ProviderLists {
 			? VoicePreview::openaiSampleToken( (string) wp_remote_retrieve_body( $response ), $key )
 			: '';
 		if ( '' === $token ) {
-			wp_send_json_error( array( 'message' => __( 'OpenAI could not start the voice sample. Check your voice key and usage limits, then try again.', 'doorman-ai' ) ), 502 );
+			wp_send_json_error( array( 'message' => __( 'OpenAI could not start the voice sample. Check your voice key and usage limits, then try again.', 'drmn-ai' ) ), 502 );
 		}
 		nocache_headers();
 		wp_send_json_success(
@@ -430,10 +430,10 @@ final class ProviderLists {
 
 	private function noKey( string $provider ): string {
 		return match ( $provider ) {
-			'xai'      => __( 'Save an xAI key in Text Chat first, with Chat provider set to xAI.', 'doorman-ai' ),
-			'openai'   => __( 'Save an OpenAI key first.', 'doorman-ai' ),
-			'gemini'   => __( 'Save a Gemini key first.', 'doorman-ai' ),
-			default    => __( 'Save a Deepgram key first.', 'doorman-ai' ),
+			'xai'      => __( 'Save an xAI key in Text Chat first, with Chat provider set to xAI.', 'drmn-ai' ),
+			'openai'   => __( 'Save an OpenAI key first.', 'drmn-ai' ),
+			'gemini'   => __( 'Save a Gemini key first.', 'drmn-ai' ),
+			default    => __( 'Save a Deepgram key first.', 'drmn-ai' ),
 		};
 	}
 }
