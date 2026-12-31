@@ -9,14 +9,14 @@
 	const status = panel.querySelector('[role=status]');
 	const review = panel.querySelector('[data-review]');
 	const labels = {
-		assistant_name: __('Assistant name', 'doorman-ai'),
-		greeting: __('Greeting', 'doorman-ai'),
-		business: __('Business facts', 'doorman-ai'),
-		instructions: __('Instructions', 'doorman-ai'),
-		chat_enabled: __('Chat', 'doorman-ai'),
-		voice_enabled: __('Voice', 'doorman-ai'),
-		agents_enabled: __('Personal agents', 'doorman-ai'),
-		requests_enabled: __('Take requests', 'doorman-ai'),
+		assistant_name: __('Assistant name', 'drmn-ai'),
+		greeting: __('Greeting', 'drmn-ai'),
+		business: __('Business facts', 'drmn-ai'),
+		instructions: __('Instructions', 'drmn-ai'),
+		chat_enabled: __('Chat', 'drmn-ai'),
+		voice_enabled: __('Voice', 'drmn-ai'),
+		agents_enabled: __('Personal agents', 'drmn-ai'),
+		requests_enabled: __('Take requests', 'drmn-ai'),
 	};
 	const fields = Object.keys(labels);
 	let session;
@@ -43,7 +43,7 @@
 		session = undefined;
 		end.hidden = true;
 		review.replaceChildren();
-		status.textContent = __('Session ended.', 'doorman-ai');
+		status.textContent = __('Session ended.', 'drmn-ai');
 	}
 	function stage(connection, base, changes) {
 		const keys = Object.keys(changes);
@@ -57,8 +57,8 @@
 		const show = (value) =>
 			typeof value === 'boolean'
 				? value
-					? __('On', 'doorman-ai')
-					: __('Off', 'doorman-ai')
+					? __('On', 'drmn-ai')
+					: __('Off', 'drmn-ai')
 				: value;
 		for (const key of keys) {
 			const row = document.createElement('p');
@@ -71,13 +71,13 @@
 		const apply = document.createElement('button');
 		apply.type = 'button';
 		apply.className = 'button button-primary';
-		apply.textContent = __('Apply draft to form', 'doorman-ai');
+		apply.textContent = __('Apply draft to form', 'drmn-ai');
 		apply.onclick = () => {
 			if (session !== connection || !unchanged(base)) {
 				close();
 				status.textContent = __(
 					'Settings changed. Save or reload before connecting again.',
-					'doorman-ai',
+					'drmn-ai',
 				);
 				return;
 			}
@@ -90,13 +90,13 @@
 			close();
 			status.textContent = __(
 				'Draft applied. Check your settings and choose Save Changes to publish, or reload to discard.',
-				'doorman-ai',
+				'drmn-ai',
 			);
 		};
 		review.append(apply);
 		status.textContent = __(
 			'Review proposed changes. Nothing has been saved.',
-			'doorman-ai',
+			'drmn-ai',
 		);
 		panel.scrollIntoView({ block: 'start' });
 		return true;
@@ -164,13 +164,13 @@
 		);
 		status.textContent = __(
 			'Connected for this session. Keep this page open.',
-			'doorman-ai',
+			'drmn-ai',
 		);
 	});
 	launch.onclick = () => {
 		close();
 		if (location.protocol !== 'https:' || !window.crypto?.randomUUID) {
-			status.textContent = __('Use HTTPS to connect to Admin.', 'doorman-ai');
+			status.textContent = __('Use HTTPS to open the preview on drmn.ai.', 'drmn-ai');
 			return;
 		}
 		const ticket = crypto.randomUUID();
@@ -182,8 +182,8 @@
 		);
 		if (!tab || tab.closed) {
 			status.textContent = __(
-				'Allow a new tab for Admin or use the local settings below.',
-				'doorman-ai',
+				'Allow a new tab for drmn.ai or use the local settings below.',
+				'drmn-ai',
 			);
 			return;
 		}
@@ -197,8 +197,8 @@
 		};
 		end.hidden = false;
 		status.textContent = __(
-			'Finish signing in to Doorman Admin in the new tab. This session lasts up to 30 minutes.',
-			'doorman-ai',
+			'Keep this page open. Sign in to drmn.ai in the new tab, then choose Playground. This session lasts up to 30 minutes.',
+			'drmn-ai',
 		);
 	};
 	end.onclick = close;

@@ -46,11 +46,11 @@ final class CalendarBooking extends PluginCapability {
 	}
 
 	public function title(): string {
-		return __( 'Book appointments in the chat (Google Calendar)', 'doorman-ai' );
+		return __( 'Book appointments in the chat (Google Calendar)', 'drmn-ai' );
 	}
 
 	public function description(): string {
-		return __( 'The assistant checks your Google Calendar for open times within your hours, offers two or three, and books the one the visitor confirms. Google emails them the invitation. It reads only free and busy times, never what your events are. Connect your Google account below this form once you have saved a client ID and secret.', 'doorman-ai' );
+		return __( 'The assistant checks your Google Calendar for open times within your hours, offers two or three, and books the one the visitor confirms. Google emails them the invitation. It reads only free and busy times, never what your events are. Connect your Google account below this form once you have saved a client ID and secret.', 'drmn-ai' );
 	}
 
 	public function meta(): array {
@@ -69,66 +69,66 @@ final class CalendarBooking extends PluginCapability {
 			array(
 				'key'   => 'client_id',
 				'type'  => 'text',
-				'label' => __( 'Google client ID', 'doorman-ai' ),
-				'help'  => __( 'From an OAuth client of type Web application in Google Cloud, with the Google Calendar API turned on. See the redirect address below this form.', 'doorman-ai' ),
+				'label' => __( 'Google client ID', 'drmn-ai' ),
+				'help'  => __( 'From an OAuth client of type Web application in Google Cloud, with the Google Calendar API turned on. See the redirect address below this form.', 'drmn-ai' ),
 			),
 			array(
 				'key'   => 'client_secret',
 				'type'  => 'secret',
-				'label' => __( 'Google client secret', 'doorman-ai' ),
-				'help'  => __( 'Stored in this site\'s database and never sent to the browser.', 'doorman-ai' ),
+				'label' => __( 'Google client secret', 'drmn-ai' ),
+				'help'  => __( 'Stored in this site\'s database and never sent to the browser.', 'drmn-ai' ),
 			),
 			array(
 				'key'         => 'calendar',
 				'type'        => 'text',
-				'label'       => __( 'Calendar', 'doorman-ai' ),
+				'label'       => __( 'Calendar', 'drmn-ai' ),
 				'placeholder' => 'primary',
-				'help'        => __( 'Optional. Leave empty for the main calendar of the connected account, or paste another calendar\'s ID.', 'doorman-ai' ),
+				'help'        => __( 'Optional. Leave empty for the main calendar of the connected account, or paste another calendar\'s ID.', 'drmn-ai' ),
 			),
 			array(
 				'key'         => 'hours',
 				'type'        => 'textarea',
-				'label'       => __( 'Hours you can be booked', 'doorman-ai' ),
+				'label'       => __( 'Hours you can be booked', 'drmn-ai' ),
 				'placeholder' => "Mon-Fri 10:00-18:00\nSat 10:00-14:00",
 				/* translators: %s: the site's time zone, such as America/Los_Angeles */
-				'help'        => sprintf( __( 'One rule a line, such as "Mon-Fri 10:00-18:00" or "Tue, Thu 9:00-12:00, 14:00-18:00". In the site\'s time zone, %s. Empty means Mon-Fri 10:00-18:00.', 'doorman-ai' ), wp_timezone_string() ),
+				'help'        => sprintf( __( 'One rule a line, such as "Mon-Fri 10:00-18:00" or "Tue, Thu 9:00-12:00, 14:00-18:00". In the site\'s time zone, %s. Empty means Mon-Fri 10:00-18:00.', 'drmn-ai' ), wp_timezone_string() ),
 			),
 			array(
 				'key'   => 'length',
 				'type'  => 'number',
-				'label' => __( 'Appointment length (minutes)', 'doorman-ai' ),
-				'help'  => __( 'Empty means 60.', 'doorman-ai' ),
+				'label' => __( 'Appointment length (minutes)', 'drmn-ai' ),
+				'help'  => __( 'Empty means 60.', 'drmn-ai' ),
 			),
 			array(
 				'key'   => 'buffer',
 				'type'  => 'number',
-				'label' => __( 'Free time around each appointment (minutes)', 'doorman-ai' ),
-				'help'  => __( 'Kept clear before and after. Empty means none.', 'doorman-ai' ),
+				'label' => __( 'Free time around each appointment (minutes)', 'drmn-ai' ),
+				'help'  => __( 'Kept clear before and after. Empty means none.', 'drmn-ai' ),
 			),
 			array(
 				'key'   => 'notice',
 				'type'  => 'number',
-				'label' => __( 'Minimum notice (hours)', 'doorman-ai' ),
-				'help'  => __( 'How soon the earliest time can be. Empty means 24. 0 allows any later time today.', 'doorman-ai' ),
+				'label' => __( 'Minimum notice (hours)', 'drmn-ai' ),
+				'help'  => __( 'How soon the earliest time can be. Empty means 24. 0 allows any later time today.', 'drmn-ai' ),
 			),
 			array(
 				'key'   => 'days',
 				'type'  => 'number',
-				'label' => __( 'How far ahead (days)', 'doorman-ai' ),
-				'help'  => __( 'Empty means 21. At most 60.', 'doorman-ai' ),
+				'label' => __( 'How far ahead (days)', 'drmn-ai' ),
+				'help'  => __( 'Empty means 21. At most 60.', 'drmn-ai' ),
 			),
 			array(
 				'key'         => 'title',
 				'type'        => 'text',
-				'label'       => __( 'Appointment name', 'doorman-ai' ),
-				'placeholder' => __( 'Consultation', 'doorman-ai' ),
-				'help'        => __( 'Used in the event title, such as "Consultation with Ada".', 'doorman-ai' ),
+				'label'       => __( 'Appointment name', 'drmn-ai' ),
+				'placeholder' => __( 'Consultation', 'drmn-ai' ),
+				'help'        => __( 'Used in the event title, such as "Consultation with Ada".', 'drmn-ai' ),
 			),
 			array(
 				'key'   => 'details',
 				'type'  => 'textarea',
-				'label' => __( 'Details in the invitation', 'doorman-ai' ),
-				'help'  => __( 'Optional. Where you meet or how to join, and anything to bring. Added to every invitation and told to the visitor.', 'doorman-ai' ),
+				'label' => __( 'Details in the invitation', 'drmn-ai' ),
+				'help'  => __( 'Optional. Where you meet or how to join, and anything to bring. Added to every invitation and told to the visitor.', 'drmn-ai' ),
 			),
 		);
 	}
@@ -238,9 +238,9 @@ final class CalendarBooking extends PluginCapability {
 		wp_mail(
 			(string) get_option( 'admin_email' ),
 			/* translators: %s: site name */
-			sprintf( __( '[%s] Chat booking is paused: connect Google Calendar again', 'doorman-ai' ), $this->plugin->siteName() ),
+			sprintf( __( '[%s] Chat booking is paused: connect Google Calendar again', 'drmn-ai' ), $this->plugin->siteName() ),
 			/* translators: %s: settings page address */
-			sprintf( __( "Google no longer accepts the assistant's connection to your calendar, so it has stopped offering to book times. This happens when access is removed in your Google account, or every 7 days while the Google Cloud app is still in Testing.\n\nConnect again here: %s", 'doorman-ai' ), $settings )
+			sprintf( __( "Google no longer accepts the assistant's connection to your calendar, so it has stopped offering to book times. This happens when access is removed in your Google account, or every 7 days while the Google Cloud app is still in Testing.\n\nConnect again here: %s", 'drmn-ai' ), $settings )
 		);
 	}
 
@@ -607,7 +607,7 @@ final class CalendarBooking extends PluginCapability {
 		}
 		return array(
 			'title'       => $this->title(),
-			'description' => __( 'The assistant can offer open appointment times and book one after the person confirms it.', 'doorman-ai' ),
+			'description' => __( 'The assistant can offer open appointment times and book one after the person confirms it.', 'drmn-ai' ),
 			'source'      => 'bundled',
 			'tier'        => 'core',
 		);
@@ -629,12 +629,12 @@ final class CalendarBooking extends PluginCapability {
 
 	public function connect(): void {
 		if ( ! current_user_can( 'manage_options' ) ) {
-			wp_die( esc_html__( 'You are not allowed to do that.', 'doorman-ai' ), '', array( 'response' => 403 ) );
+			wp_die( esc_html__( 'You are not allowed to do that.', 'drmn-ai' ), '', array( 'response' => 403 ) );
 		}
 		check_admin_referer( 'doorman_ai_google_connect' );
 		$google = $this->google();
 		if ( ! $google->ready() ) {
-			self::back( __( 'Save a Google client ID and secret first.', 'doorman-ai' ) );
+			self::back( __( 'Save a Google client ID and secret first.', 'drmn-ai' ) );
 		}
 		$state = wp_generate_password( 32, false );
 		set_transient( 'doorman_ai_google_state_' . get_current_user_id(), $state, 15 * MINUTE_IN_SECONDS );
@@ -645,7 +645,7 @@ final class CalendarBooking extends PluginCapability {
 
 	public function callback(): void {
 		if ( ! current_user_can( 'manage_options' ) ) {
-			wp_die( esc_html__( 'You are not allowed to do that.', 'doorman-ai' ), '', array( 'response' => 403 ) );
+			wp_die( esc_html__( 'You are not allowed to do that.', 'drmn-ai' ), '', array( 'response' => 403 ) );
 		}
 		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- the state value checks this request.
 		$state = isset( $_GET['state'] ) ? sanitize_text_field( wp_unslash( $_GET['state'] ) ) : '';
@@ -656,18 +656,18 @@ final class CalendarBooking extends PluginCapability {
 		$expected = get_transient( $key );
 		delete_transient( $key );
 		if ( ! is_string( $expected ) || '' === $state || ! hash_equals( $expected, $state ) ) {
-			self::back( __( 'That sign-in link had expired. Try Connect again.', 'doorman-ai' ) );
+			self::back( __( 'That sign-in link had expired. Try Connect again.', 'drmn-ai' ) );
 		}
 		if ( '' !== $error || '' === $code ) {
-			self::back( __( 'Google Calendar was not connected.', 'doorman-ai' ) );
+			self::back( __( 'Google Calendar was not connected.', 'drmn-ai' ) );
 		}
 		$tokens = $this->google()->exchange( $code );
 		if ( null === $tokens ) {
-			self::back( __( 'Google did not complete the connection. Check the client ID, the secret, and the redirect address, then try again.', 'doorman-ai' ) );
+			self::back( __( 'Google did not complete the connection. Check the client ID, the secret, and the redirect address, then try again.', 'drmn-ai' ) );
 		}
 		if ( ! str_contains( $tokens['scopes'], 'calendar.events' ) || ! str_contains( $tokens['scopes'], 'calendar.freebusy' ) ) {
 			$this->google()->revoke( $tokens['refresh'] );
-			self::back( __( 'Google Calendar was not connected, because not every permission was allowed. Try again and tick both calendar permissions.', 'doorman-ai' ) );
+			self::back( __( 'Google Calendar was not connected, because not every permission was allowed. Try again and tick both calendar permissions.', 'drmn-ai' ) );
 		}
 		update_option(
 			self::TOKENS,
@@ -683,12 +683,12 @@ final class CalendarBooking extends PluginCapability {
 		} else {
 			delete_transient( self::ACCESS );
 		}
-		self::back( __( 'Google Calendar is connected.', 'doorman-ai' ) );
+		self::back( __( 'Google Calendar is connected.', 'drmn-ai' ) );
 	}
 
 	public function disconnect(): void {
 		if ( ! current_user_can( 'manage_options' ) ) {
-			wp_die( esc_html__( 'You are not allowed to do that.', 'doorman-ai' ), '', array( 'response' => 403 ) );
+			wp_die( esc_html__( 'You are not allowed to do that.', 'drmn-ai' ), '', array( 'response' => 403 ) );
 		}
 		check_admin_referer( 'doorman_ai_google_disconnect' );
 		$tokens = $this->tokens();
@@ -697,7 +697,7 @@ final class CalendarBooking extends PluginCapability {
 		}
 		delete_option( self::TOKENS );
 		delete_transient( self::ACCESS );
-		self::back( __( 'Google Calendar is disconnected.', 'doorman-ai' ) );
+		self::back( __( 'Google Calendar is disconnected.', 'drmn-ai' ) );
 	}
 
 	public function adminAfter(): void {
@@ -709,33 +709,33 @@ final class CalendarBooking extends PluginCapability {
 		if ( ! $this->wantsEnabled() && '' === (string) ( $tokens['refresh'] ?? '' ) && ! is_string( $note ) ) {
 			return;
 		}
-		echo '<h2 id="doorman-google">' . esc_html__( 'Google Calendar for chat booking', 'doorman-ai' ) . '</h2>';
+		echo '<h2 id="doorman-google">' . esc_html__( 'Google Calendar for chat booking', 'drmn-ai' ) . '</h2>';
 		if ( is_string( $note ) ) {
 			delete_transient( 'doorman_ai_google_note_' . get_current_user_id() );
 			echo '<div class="notice notice-info inline"><p>' . esc_html( $note ) . '</p></div>';
 		}
-		echo '<p>' . esc_html__( 'Redirect address to add to your Google OAuth client:', 'doorman-ai' ) . ' <code>' . esc_html( self::redirectUri() ) . '</code></p>';
+		echo '<p>' . esc_html__( 'Redirect address to add to your Google OAuth client:', 'drmn-ai' ) . ' <code>' . esc_html( self::redirectUri() ) . '</code></p>';
 		if ( '' !== (string) ( $tokens['refresh'] ?? '' ) ) {
 			$who = (string) ( $tokens['email'] ?? '' );
 			if ( ! empty( $tokens['broken'] ) ) {
-				echo '<p><strong>' . esc_html__( 'Google stopped accepting the connection, so the assistant is not offering to book. Connect again.', 'doorman-ai' ) . '</strong></p>';
+				echo '<p><strong>' . esc_html__( 'Google stopped accepting the connection, so the assistant is not offering to book. Connect again.', 'drmn-ai' ) . '</strong></p>';
 			} else {
 				/* translators: %s: Google account email, or "your Google account" */
-				echo '<p>' . esc_html( sprintf( __( 'Connected to %s.', 'doorman-ai' ), '' !== $who ? $who : __( 'your Google account', 'doorman-ai' ) ) ) . ( $this->enabled() ? '' : ' ' . esc_html__( 'Turn the capability on above for the assistant to book.', 'doorman-ai' ) ) . '</p>';
+				echo '<p>' . esc_html( sprintf( __( 'Connected to %s.', 'drmn-ai' ), '' !== $who ? $who : __( 'your Google account', 'drmn-ai' ) ) ) . ( $this->enabled() ? '' : ' ' . esc_html__( 'Turn the capability on above for the assistant to book.', 'drmn-ai' ) ) . '</p>';
 			}
 		} else {
-			echo '<p>' . esc_html__( 'Not connected.', 'doorman-ai' ) . '</p>';
+			echo '<p>' . esc_html__( 'Not connected.', 'drmn-ai' ) . '</p>';
 		}
 		echo '<p>';
 		if ( $this->google()->ready() ) {
 			$connect = wp_nonce_url( admin_url( 'admin-post.php?action=doorman_ai_google_connect' ), 'doorman_ai_google_connect' );
-			echo '<a class="button button-primary" href="' . esc_url( $connect ) . '">' . esc_html( '' !== (string) ( $tokens['refresh'] ?? '' ) ? __( 'Connect again', 'doorman-ai' ) : __( 'Connect Google Calendar', 'doorman-ai' ) ) . '</a> ';
+			echo '<a class="button button-primary" href="' . esc_url( $connect ) . '">' . esc_html( '' !== (string) ( $tokens['refresh'] ?? '' ) ? __( 'Connect again', 'drmn-ai' ) : __( 'Connect Google Calendar', 'drmn-ai' ) ) . '</a> ';
 		} else {
-			echo esc_html__( 'Save a Google client ID and secret above, then connect here.', 'doorman-ai' ) . ' ';
+			echo esc_html__( 'Save a Google client ID and secret above, then connect here.', 'drmn-ai' ) . ' ';
 		}
 		if ( '' !== (string) ( $tokens['refresh'] ?? '' ) ) {
 			$drop = wp_nonce_url( admin_url( 'admin-post.php?action=doorman_ai_google_disconnect' ), 'doorman_ai_google_disconnect' );
-			echo '<a class="button" href="' . esc_url( $drop ) . '">' . esc_html__( 'Disconnect', 'doorman-ai' ) . '</a>';
+			echo '<a class="button" href="' . esc_url( $drop ) . '">' . esc_html__( 'Disconnect', 'drmn-ai' ) . '</a>';
 		}
 		echo '</p>';
 	}

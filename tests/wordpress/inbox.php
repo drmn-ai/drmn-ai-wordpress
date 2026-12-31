@@ -1,5 +1,5 @@
 <?php
-/** Run only in a fresh, disposable WordPress Playground with the plugin mounted as doorman-ai. */
+/** Run only in a fresh, disposable WordPress Playground with the plugin mounted as drmn-ai. */
 declare(strict_types=1);
 use DoormanAi\WordPress\Admin;
 use DoormanAi\WordPress\Plugin;
@@ -11,7 +11,7 @@ if ( ! defined( 'DOORMAN_INBOX_TEST' ) ) {
 	exit;
 }
 require_once '/wordpress/wp-load.php';
-require_once WP_PLUGIN_DIR . '/doorman-ai/doorman-ai.php';
+require_once WP_PLUGIN_DIR . '/drmn-ai/drmn-ai.php';
 function verify_inbox( bool $ok, string $label ): void {
 	if ( ! $ok ) {
 		throw new RuntimeException( $label . ' ' . $GLOBALS['wpdb']->last_error );

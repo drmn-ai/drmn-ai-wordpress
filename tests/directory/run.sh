@@ -25,12 +25,14 @@ define( 'AUTOMATIC_UPDATER_DISABLED', true );
 PHP
 wp core install --url="$url" --title="Cedar & Finch" --admin_user=demo --admin_password="$(openssl rand -hex 16)" --admin_email=demo@example.test --skip-email
 wp rewrite structure '/%postname%/'
-wp plugin install "$src/doorman-ai-wordpress-org.zip" --activate
-wp plugin is-active doorman-ai
+wp plugin install "$src/drmn-ai.zip" --activate
+wp plugin is-active drmn-ai
+cmp "$src/docs/wordpress-org/assets/icon.svg" "$site/wp-content/plugins/drmn-ai/assets/drmn.svg"
+php "$src/tests/directory/toolbar.php" "$site"
 php -d disable_functions=openssl_verify "$src/tests/directory/no-openssl.php" "$site"
 wp plugin install plugin-check --version=2.2.0 --activate
 # Plugin Check 2.2 prints a FILE header and a JSON array per file, even in JSON mode.
-wp plugin check doorman-ai --format=json >plugin-check.log
+wp plugin check drmn-ai --format=json >plugin-check.log
 python3 - <<'PYCHECK'
 import json, pathlib
 findings = []
@@ -46,6 +48,8 @@ errors = [item for item in findings if item['type'] == 'ERROR']
 print('Plugin Check:', len(errors), 'errors,', len(findings)-len(errors), 'warnings')
 for error in errors:
     print(error['file'], error['line'], error['code'], error['message'][:160])
+if any("textdomain" in item["code"].lower() for item in findings):
+    raise SystemExit("The package slug and text domain must agree")
 if errors or (not findings and 'Success:' not in pathlib.Path('plugin-check.log').read_text()):
     raise SystemExit(1)
 PYCHECK
@@ -54,12 +58,12 @@ failed=0
 php "$src/tests/wordpress/run.php" "$site" || failed=1
 php "$src/tests/wordpress/prompt-cache.php" "$site" || failed=1
 php "$src/tests/directory/retention.php" "$site" || failed=1
-wp plugin deactivate doorman-ai
-if wp plugin is-active doorman-ai; then
+wp plugin deactivate drmn-ai
+if wp plugin is-active drmn-ai; then
   echo "Plugin remained active after deactivation"
   exit 1
 fi
-wp plugin uninstall doorman-ai
+wp plugin uninstall drmn-ai
 wp eval '
 global $wpdb;
 foreach ( array( "settings", "privacy", "visitor_requests", "table_repairs", "table_error", "tables_lock", "db_version" ) as $key ) {
@@ -79,10 +83,13 @@ echo '572950e95f37a39a309f84b457195b707de7575279fd7cf809df900f330d9523  old.zip'
 wp plugin install "$base/old.zip" --activate
 wp option update doorman_ai_settings '{"business":"Open weekdays","assistant_name":"Cam"}' --format=json
 wp option update doorman_ai_visitor_requests '[{"name":"Avery","email":"avery@example.test","message":"Is there gift wrapping?"}]' --format=json
-# Do not load the old updater while replacing the installed plugin files.
-wp plugin install "$src/doorman-ai-wordpress-org.zip" --force --skip-plugins=doorman-ai
-wp plugin activate doorman-ai
-test ! -e "$site/wp-content/plugins/doorman-ai/src/WordPress/GithubUpdater.php"
+# Model a private test site switching channels. Deleting via wp-admin invokes uninstall and erases data.
+wp plugin deactivate doorman-ai
+mv "$site/wp-content/plugins/doorman-ai" "$base/previous-plugin"
+wp plugin install "$src/drmn-ai.zip" --activate
+wp plugin is-active drmn-ai
+test -f "$site/wp-content/plugins/drmn-ai/drmn-ai.php"
+test ! -e "$site/wp-content/plugins/drmn-ai/src/WordPress/GithubUpdater.php"
 wp eval 'if ("Open weekdays" !== get_option("doorman_ai_settings")["business"] || "Avery" !== get_option("doorman_ai_visitor_requests")[0]["name"]) throw new Exception("Lost settings or inbox");'
 wp option delete doorman_ai_visitor_requests
 wp plugin install woocommerce --version=11.4.1 --activate
@@ -103,7 +110,10 @@ for attempt in {1..20}; do
 done
 curl -fsS --retry 3 --retry-all-errors --cacert cert.pem "$url/.well-known/poppy.json" >/dev/null
 npm install --no-save --ignore-scripts --no-audit --no-fund playwright-core@1.56.1
-cp "$src/tests/directory/screenshots.mjs" "$src/docs/wordpress-org/assets/icon.svg" .
+cp "$src/tests/directory/screenshots.mjs" .
+mkdir -p listing/assets
+cp "$src/docs/wordpress-org/banner.html" listing/
+cp "$src/docs/wordpress-org/assets/icon.svg" listing/assets/
 mkdir screenshots
 export QA_PASSWORD="$(openssl rand -hex 16)"
 wp eval 'wp_set_password(getenv("QA_PASSWORD"), 1);'

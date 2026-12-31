@@ -8,7 +8,7 @@ if ( ! defined( 'DOORMAN_CONNECT_TEST' ) ) {
 }
 define( 'DOING_AJAX', true );
 require '/wordpress/wp-load.php';
-require WP_PLUGIN_DIR . '/doorman-ai/doorman-ai.php';
+require WP_PLUGIN_DIR . '/drmn-ai/drmn-ai.php';
 $admin = new ConnectedAdmin( Plugin::instance() );
 $expect = static function ( bool $ok, string $label ) {
 	if ( ! $ok ) {

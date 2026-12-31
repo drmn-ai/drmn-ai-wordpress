@@ -32,7 +32,7 @@ final class Inbox {
 		return array(
 			'key'     => 'form-' . VisitorRequests::token( $row ),
 			'at'      => (int) strtotime( (string) ( $row['at'] ?? '' ) ),
-			'channel' => __( 'Chat form', 'doorman-ai' ),
+			'channel' => __( 'Chat form', 'drmn-ai' ),
 			'contact' => $row['contact'] ?? '',
 			'summary' => trim( ( $row['topic'] ?? '' ) . "\n" . ( $row['notes'] ?? '' ) ),
 		) + $row;
@@ -42,7 +42,7 @@ final class Inbox {
 		return array(
 			'key'     => 'lead-' . $row['id'] . '-' . $row['inbox_version'],
 			'at'      => (int) $row['created_at'],
-			'channel' => 'voice' === $row['channel'] ? __( 'Voice', 'doorman-ai' ) : __( 'Chat', 'doorman-ai' ),
+			'channel' => 'voice' === $row['channel'] ? __( 'Voice', 'drmn-ai' ) : __( 'Chat', 'drmn-ai' ),
 			'contact' => $row['email'],
 		) + $row;
 	}
@@ -102,7 +102,7 @@ final class Inbox {
 
 	public function handle(): void {
 		if ( 'POST' !== Request::method() || ! current_user_can( 'manage_options' ) ) {
-			wp_die( esc_html__( 'Not allowed.', 'doorman-ai' ), '', array( 'response' => 403 ) );
+			wp_die( esc_html__( 'Not allowed.', 'drmn-ai' ), '', array( 'response' => 403 ) );
 		}
 		// The nonce is checked below, once the record and operation it was made for are known.
 		// phpcs:disable WordPress.Security.NonceVerification.Missing
@@ -110,7 +110,7 @@ final class Inbox {
 		$op  = isset( $_POST['operation'] ) && is_string( $_POST['operation'] ) ? sanitize_key( wp_unslash( $_POST['operation'] ) ) : '';
 		// phpcs:enable WordPress.Security.NonceVerification.Missing
 		if ( ! in_array( $op, array( 'resolve', 'reopen' ), true ) || strlen( $key ) > 100 ) {
-			wp_die( esc_html__( 'Unknown inbox action.', 'doorman-ai' ), '', array( 'response' => 400 ) );
+			wp_die( esc_html__( 'Unknown inbox action.', 'drmn-ai' ), '', array( 'response' => 400 ) );
 		}
 		check_admin_referer( self::nonceAction( $key, $op ) );
 		$resolve = 'resolve' === $op;
@@ -126,7 +126,7 @@ final class Inbox {
 			);
 		}
 		if ( ! $updated ) {
-			wp_die( esc_html__( 'The inbox changed or could not be saved. Reload it before trying again.', 'doorman-ai' ), '', array( 'response' => 409, 'back_link' => true ) );
+			wp_die( esc_html__( 'The inbox changed or could not be saved. Reload it before trying again.', 'drmn-ai' ), '', array( 'response' => 409, 'back_link' => true ) );
 		}
 		$queue  = isset( $_POST['queue'] ) && is_string( $_POST['queue'] ) ? sanitize_key( wp_unslash( $_POST['queue'] ) ) : '';
 		$filter = isset( self::FILTERS[ $queue ] ) ? $queue : 'open';
@@ -138,7 +138,7 @@ final class Inbox {
 	public function summary(): void {
 		$counts = $this->counts();
 		if ( null === $counts ) {
-			echo '<p>' . esc_html__( 'Inbox unavailable. Check the database status below.', 'doorman-ai' ) . '</p>';
+			echo '<p>' . esc_html__( 'Inbox unavailable. Check the database status below.', 'drmn-ai' ) . '</p>';
 			return;
 		}
 		?>
@@ -146,18 +146,18 @@ final class Inbox {
 			<div>
 				<strong><?php
 					/* translators: %s: open requests */
-					echo esc_html( sprintf( _n( '%s open request', '%s open requests', $counts['open'], 'doorman-ai' ), number_format_i18n( $counts['open'] ) ) );
+					echo esc_html( sprintf( _n( '%s open request', '%s open requests', $counts['open'], 'drmn-ai' ), number_format_i18n( $counts['open'] ) ) );
 				?></strong>
 				<?php if ( $counts['unsent'] ) : ?>
 					<span> · <?php
 						/* translators: %s: requests without a sent email */
-						echo esc_html( sprintf( __( '%s without email confirmation', 'doorman-ai' ), number_format_i18n( $counts['unsent'] ) ) );
+						echo esc_html( sprintf( __( '%s without email confirmation', 'drmn-ai' ), number_format_i18n( $counts['unsent'] ) ) );
 					?></span>
 				<?php endif; ?>
 			</div>
 			<div>
-				<a class="button button-primary" href="<?php echo esc_url( self::url() ); ?>"><?php esc_html_e( 'Open inbox', 'doorman-ai' ); ?></a>
-				<a class="button" href="<?php echo esc_url( Privacy::url() ); ?>"><?php esc_html_e( 'Data & privacy', 'doorman-ai' ); ?></a>
+				<a class="button button-primary" href="<?php echo esc_url( self::url() ); ?>"><?php esc_html_e( 'Open inbox', 'drmn-ai' ); ?></a>
+				<a class="button" href="<?php echo esc_url( Privacy::url() ); ?>"><?php esc_html_e( 'Data & privacy', 'drmn-ai' ); ?></a>
 			</div>
 		</div>
 		<?php
@@ -169,7 +169,7 @@ final class Inbox {
 		}
 		$counts = $this->counts();
 		if ( null === $counts ) {
-			echo '<p>' . esc_html__( 'Inbox unavailable. Check the database status in Doorman.ai settings.', 'doorman-ai' ) . '</p>';
+			echo '<p>' . esc_html__( 'Inbox unavailable. Check the database status in drmn.ai settings.', 'drmn-ai' ) . '</p>';
 			return;
 		}
 		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- view selection only.
@@ -179,7 +179,7 @@ final class Inbox {
 		$page    = min( $pages, max( 1, isset( $_GET['paged'] ) ? absint( wp_unslash( $_GET['paged'] ) ) : 1 ) );
 		$updated = isset( $_GET['updated_request'] ) && is_string( $_GET['updated_request'] ) ? sanitize_key( wp_unslash( $_GET['updated_request'] ) ) : '';
 		// phpcs:enable WordPress.Security.NonceVerification.Recommended
-		$labels = array( 'open' => __( 'Open', 'doorman-ai' ), 'unsent' => __( 'No email', 'doorman-ai' ), 'resolved' => __( 'Resolved', 'doorman-ai' ) );
+		$labels = array( 'open' => __( 'Open', 'drmn-ai' ), 'unsent' => __( 'No email', 'drmn-ai' ), 'resolved' => __( 'Resolved', 'drmn-ai' ) );
 		$linked = isset( $_GET['record'] ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only link to one request.
 		if ( $linked ) {
 			$key   = is_string( $_GET['record'] ) ? sanitize_text_field( wp_unslash( $_GET['record'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only link to one request.

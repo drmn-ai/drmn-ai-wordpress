@@ -3,8 +3,8 @@
  * Integration tests for the move from Open Concierge, the table repair, the provider check on activation and the alert emails, against a real
  * WordPress and MySQL or MariaDB: php tests/wordpress/run.php /path/to/wordpress
  *
- * Use a throwaway WordPress with Doorman.ai active and Open Concierge inactive. The tests drop and
- * recreate Doorman.ai's and Open Concierge's tables there.
+ * Use a throwaway WordPress with drmn.ai active and Open Concierge inactive. The tests drop and
+ * recreate drmn.ai's and Open Concierge's tables there.
  */
 
 declare(strict_types=1);
@@ -22,7 +22,7 @@ if ( ! is_file( $wp_dir . '/wp-load.php' ) ) {
 }
 require $wp_dir . '/wp-load.php';
 if ( ! class_exists( Tables::class ) || defined( 'OPEN_CONCIERGE_VERSION' ) ) {
-	fwrite( STDERR, "Activate Doorman.ai and deactivate Open Concierge in that WordPress first.\n" );
+	fwrite( STDERR, "Activate drmn.ai and deactivate Open Concierge in that WordPress first.\n" );
 	exit( 2 );
 }
 
@@ -114,7 +114,7 @@ for ( $round = 1; $round <= 5; $round++ ) {
 	drop_all();
 	create( $legacy );
 	$rows = seed_legacy( $legacy );
-	create( $new ); // Doorman.ai's activation created empty tables while Open Concierge was still active.
+	create( $new ); // drmn.ai's activation created empty tables while Open Concierge was still active.
 	set_option( 'doorman_ai_migrated', null );
 	set_option( 'doorman_ai_db_version', '1' );
 	page_loads( 16 );

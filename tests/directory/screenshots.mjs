@@ -2,9 +2,10 @@
 import { chromium } from 'playwright-core';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {pathToFileURL} from 'node:url';
 const browser = await chromium.launch({executablePath: '/usr/bin/google-chrome'});
 try {
-  const page = await browser.newPage({viewport:{width:1190,height:2360},ignoreHTTPSErrors:true});
+  const page = await browser.newPage({viewport:{width:1190,height:2360},ignoreHTTPSErrors:true,reducedMotion:'reduce'});
   page.setDefaultTimeout(10000);
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
@@ -17,6 +18,80 @@ try {
   });
   assert.equal(login.status(),302);
   assert.ok((await page.context().cookies()).some(c=>c.name.startsWith('wordpress_logged_in_')));
+  // Walk the toolbar from both wp-admin and a front-end page with the toolbar visible.
+  const root = page.locator('#wpadminbar:not(.nojs) #wp-admin-bar-drmn-ai');
+  const submenu = root.locator('.ab-sub-wrapper').first();
+  async function checkBrand() {
+    const image = root.locator('img');
+    await image.evaluate(el=>el.decode());
+    const mark = await image.boundingBox();
+    const item = await root.locator(':scope > a').boundingBox();
+    assert.equal(mark.width,22);
+    assert.equal(mark.height,22);
+    assert.ok(Math.abs(mark.y+mark.height/2-item.y-item.height/2)<=1);
+  }
+  const shortcut = async (name) => {
+    // WordPress installs hover handlers at DOMContentLoaded and delays closing on mouseout.
+    // Finish the prior transition before re-entering the menu, including after a page load.
+    await page.waitForLoadState('domcontentloaded');
+    await root.waitFor({state:'visible'});
+    await page.mouse.move(2,490);
+    await submenu.waitFor({state:'hidden'});
+    await root.hover();
+    await submenu.waitFor({state:'visible'});
+    await page.locator('#wp-admin-bar-drmn-ai-' + name + ' > a').click();
+    await page.waitForLoadState('domcontentloaded');
+    await page.mouse.move(2,490);
+  };
+  await page.setViewportSize({width:1250,height:860});
+  await page.goto(origin+'/wp-admin/plugins.php');
+  await root.hover();
+  await submenu.waitFor({state:'visible'});
+  await checkBrand();
+  const toolbarRect = await root.boundingBox();
+  const x = Math.max(0, Math.min(1250-840, toolbarRect.x-310));
+  await page.screenshot({path:'screenshots/toolbar.png',clip:{x,y:0,width:840,height:448}});
+  await shortcut('chat');
+  await page.locator('html[data-doorman-tab="chat"] #fd-chat_provider').waitFor({state:'visible'});
+  await page.waitForFunction(()=>document.getElementById('doorman-ai-tabs').getBoundingClientRect().top < innerHeight);
+  await shortcut('assistant');
+  const nameField = page.locator('#fd-assistant_name');
+  const original = await nameField.inputValue();
+  await nameField.fill('Local unsaved draft');
+  for (const id of ['voice','requests','alerts','integrations','shopper','chat','assistant']) {
+    await shortcut(id);
+    const tab = id === 'voice' ? 'chat' : id;
+    assert.equal(await page.locator('html').getAttribute('data-doorman-tab'),tab);
+    assert.equal(await page.locator('#doorman-ai-tab-input').inputValue(),tab);
+    assert.equal(await nameField.inputValue(),'Local unsaved draft');
+  }
+  // The native toolbar opens with Enter. A same-page jump must close it again.
+  await submenu.waitFor({state:'hidden'});
+  await root.locator(':scope > a').focus();
+  await page.keyboard.press('Enter');
+  await submenu.waitFor({state:'visible'});
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Enter');
+  await submenu.waitFor({state:'hidden'});
+  assert.equal(await page.evaluate(()=>document.activeElement.id),'doorman-voice-calls');
+  await shortcut('playground');
+  assert.ok(await page.locator('#doorman-connected [data-launch]').evaluate(el=>document.activeElement===el));
+  assert.equal(await nameField.inputValue(),'Local unsaved draft');
+  // Leave the page without saving. The next visit must read the original name.
+  await page.goto(origin+'/');
+  await checkBrand();
+  await shortcut('voice');
+  await page.locator('html[data-doorman-tab="chat"] #doorman-voice-calls').waitFor({state:'visible'});
+  await page.waitForFunction(()=>document.getElementById('doorman-voice-calls').getBoundingClientRect().top < innerHeight);
+  assert.equal(await nameField.inputValue(),original);
+  await shortcut('inbox');
+  assert.equal(new URL(page.url()).searchParams.get('view'),'inbox');
+  await shortcut('privacy');
+  assert.equal(new URL(page.url()).searchParams.get('view'),'privacy');
+  await page.setViewportSize({width:1190,height:2360});
+  console.log('PASS toolbar navigation, front-end shortcuts and unsaved tab edits');
   const response = await page.goto(settings);
   assert.equal(response.status(),200);
   await page.locator('#doorman-connected').waitFor();
@@ -37,14 +112,25 @@ try {
     assert.ok(clip.x+clip.width<=page.viewportSize().width && clip.y+clip.height<=page.viewportSize().height);
     await page.screenshot({path:'screenshots/screenshot-'+id+'.png', clip, animations:'disabled'});
   };
-  await capture(1,page.locator('.doorman-ai-settings'),page.locator('.doorman-ai-settings > table.widefat'),true);
+  const preview = page.locator('#doorman-connected');
+  assert.equal(await preview.locator('h2').innerText(), 'Playground');
+  assert.equal(await preview.locator('[data-launch]').innerText(), 'Open preview on drmn.ai');
+  assert.equal(await preview.locator('[data-end]').isVisible(), false);
+  await preview.locator('summary').click();
+  assert.match(await preview.locator('details p').innerText(), /API keys and visitor records/);
+  await preview.locator('summary').click();
+  await page.setViewportSize({width:390,height:844});
+  assert.ok(await preview.evaluate(el => el.scrollWidth <= el.clientWidth && el.getBoundingClientRect().right <= innerWidth));
+  assert.ok(await page.locator('.drmn-status td:last-child').first().evaluate(el => el.clientWidth > 160));
+  await page.setViewportSize({width:1190,height:2360});
+  await capture(2,page.locator('.doorman-ai-settings'),page.locator('.doorman-ai-settings > table.widefat'),true);
   for(const tab of ['integrations','alerts','shopper','assistant','requests','chat']){
     await tabs.locator('[data-tab="'+tab+'"]').click();
     await page.locator('html[data-doorman-tab="'+tab+'"]').waitFor();
-    if(tab==='integrations') await capture(3,tabs,page.locator('#doorman-panel-integrations h2').filter({hasText:'Capabilities'}));
-    if(tab==='shopper') await capture(4,tabs,page.locator('#dai-shop .dai-card').last(),true);
+    if(tab==='integrations') await capture(4,tabs,page.locator('#doorman-panel-integrations h2').filter({hasText:'Capabilities'}));
+    if(tab==='shopper') await capture(5,tabs,page.locator('#dai-shop .dai-card').last(),true);
     if(tab==='chat') {
-      await capture(2,tabs,page.locator('#doorman-panel-chat h3').filter({hasText:'Voice Calls'}));
+      await capture(3,tabs,page.locator('#doorman-panel-chat h3').filter({hasText:'Voice Calls'}));
       const voice = page.locator('#fd-voice_enabled');
       await voice.check();
       await page.selectOption('#fd-voice_provider','vapi');
@@ -53,8 +139,34 @@ try {
       await page.locator('#fd-vapi-key').waitFor({state:'hidden'});
     }
   }
+  // A real, signed-out widget on the fixture site. The test brain supplies both replies.
+  const visitor = await browser.newPage({viewport:{width:390,height:640},deviceScaleFactor:2,ignoreHTTPSErrors:true});
+  visitor.setDefaultTimeout(10000);
+  visitor.on('pageerror', error => errors.push(error.message));
+  await visitor.goto(origin+'/');
+  assert.equal(await visitor.locator('#wp-admin-bar-drmn-ai').count(),0);
+  const widget = visitor.locator('doorman-ai-widget');
+  await widget.locator('.launch').click();
+  const ask = async (question, answer) => {
+    await widget.locator('textarea').fill(question);
+    await widget.locator('button[type=submit]').click();
+    await widget.locator('.bot').filter({hasText:answer}).waitFor();
+  };
+  await ask('Do you offer gift wrapping?', 'wrap your gift');
+  await ask('When can I pick it up?', '9 am to 6 pm');
+  await visitor.mouse.move(1,1);
+  await widget.locator('.panel').screenshot({path:'screenshots/screenshot-1.png', animations:'disabled'});
+  await visitor.close();
   assert.deepEqual(errors,[]);
-  const icon = readFileSync('icon.svg').toString('base64');
+  const source = pathToFileURL('listing/banner.html').href;
+  for (const scale of [1,2]) {
+    const banner = await browser.newPage({viewport:{width:772,height:250},deviceScaleFactor:scale});
+    await banner.goto(source);
+    await banner.locator('img').evaluate(img => img.decode());
+    await banner.screenshot({path:`screenshots/banner-${772*scale}x${250*scale}.png`});
+    await banner.close();
+  }
+  const icon = readFileSync('listing/assets/icon.svg').toString('base64');
   const blank = await browser.newPage();
   for (const size of [128, 256]) {
     await blank.setContent(`<body style="margin:0"><img width="${size}" height="${size}" src="data:image/svg+xml;base64,${icon}">`);

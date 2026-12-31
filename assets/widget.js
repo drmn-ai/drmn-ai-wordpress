@@ -1,4 +1,4 @@
-/* Doorman.ai widget: chat and voice for website visitors. No dependencies. */
+/* drmn.ai widget: chat and voice for website visitors. No dependencies. */
 ( function () {
 	'use strict';
 	const cfg = window.DoormanAi;

@@ -2,7 +2,6 @@ name: WordPress directory checks
 
 on:
   pull_request:
-    branches: [main]
     paths:
       - '**.php'
       - 'assets/**'
@@ -29,7 +28,7 @@ jobs:
           git fetch --depth=1 "https://github.com/${GITHUB_REPOSITORY}.git" "refs/pull/$PR/head"
           test "$(git rev-parse FETCH_HEAD)" = "$HEAD_SHA"
           git checkout --detach FETCH_HEAD
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7.2.0
         with:
           node-version: 24
       - name: Core, settings, widget and both ZIPs
@@ -39,7 +38,12 @@ jobs:
           php tests/run.php
           php tests/connected-admin.php
           vendor/bin/phpunit
-          node --test tests/*.test.mjs
+          # Some widget tests opt out on machines without a DOM. Require it on the runner.
+          npm install --no-save --no-package-lock --ignore-scripts --no-fund --no-audit jsdom@31.3.0
+          node --input-type=module -e "import { JSDOM } from 'jsdom'; new JSDOM().window.close()"
+          set -o pipefail
+          node --test --test-reporter=tap tests/*.test.mjs | tee "$RUNNER_TEMP/widget-tests.tap"
+          grep -qx '# skipped 0' "$RUNNER_TEMP/widget-tests.tap"
           bash scripts/build-zip.sh
           bash scripts/build-zip.sh --wporg
       - name: Test directory package on an ephemeral WordPress and MySQL
@@ -48,7 +52,7 @@ jobs:
         run: bash tests/directory/run.sh
       - name: Retain only public listing images and Plugin Check results
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: wordpress-directory-review
           path: |

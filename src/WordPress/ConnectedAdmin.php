@@ -23,19 +23,27 @@ final class ConnectedAdmin {
 	public function assets( string $page ): void {
 		if ( 'settings_page_doorman-ai' === $page && current_user_can( 'manage_options' ) ) {
 			wp_enqueue_script( 'doorman-connected', plugins_url( 'assets/connected-admin.js', DOORMAN_AI_FILE ), array( 'wp-i18n' ), DOORMAN_AI_VERSION, true );
+			wp_set_script_translations( 'doorman-connected', 'drmn-ai' );
 		}
 	}
 
 	public function panel(): void {
 		?>
-		<div class="card" style="max-width:854px" id="doorman-connected" data-nonce="<?php echo esc_attr( wp_create_nonce( self::ACTION ) ); ?>">
-			<h2><?php esc_html_e( 'Go further with Doorman Admin', 'doorman-ai' ); ?></h2>
-			<p><?php esc_html_e( 'Try new house rules in the Playground, update knowledge, check integrations and see usage. Optional preview. Sign in with GitHub to connect for up to 30 minutes. Local settings and visitor features work without a Doorman account.', 'doorman-ai' ); ?></p>
-			<p><?php esc_html_e( 'Opening Admin lets app.drmn.ai display this site’s public address, selected settings, instructions, business facts, integration status and usage totals in a new tab. Keep this settings page open. No API keys or visitor records are shared. Tests use your AI provider and may cost money. Only Save Changes here publishes edits.', 'doorman-ai' ); ?></p>
-			<button type="button" class="button button-primary" data-launch><?php esc_html_e( 'Open Doorman Admin', 'doorman-ai' ); ?></button>
-			<button type="button" class="button" data-end hidden><?php esc_html_e( 'End session', 'doorman-ai' ); ?></button>
-			<p role="status"></p>
-			<div data-review></div>
+		<div id="doorman-connected" data-nonce="<?php echo esc_attr( wp_create_nonce( self::ACTION ) ); ?>">
+			<div class="dai-card">
+				<span class="dai-tag"><?php esc_html_e( 'Optional · Free drmn.ai account', 'drmn-ai' ); ?></span>
+				<h2><?php esc_html_e( 'Playground', 'drmn-ai' ); ?></h2>
+				<p><?php esc_html_e( 'Ask a question as a visitor or a personal agent. Change a house rule or a business fact and try again. Your edits go live only when you choose Save Changes in WordPress.', 'drmn-ai' ); ?></p>
+				<p><?php esc_html_e( 'Sign in with GitHub to preview your settings in a new tab. Your AI provider may charge for tests. Chat, voice and local settings work without a drmn.ai account.', 'drmn-ai' ); ?></p>
+				<details>
+					<summary><?php esc_html_e( 'What does drmn.ai see?', 'drmn-ai' ); ?></summary>
+					<p><?php esc_html_e( 'For up to 30 minutes, the tab at app.drmn.ai can display your site address, selected settings, instructions, business facts, model, integration status, usage totals and test conversations. WordPress keeps API keys and visitor records out of the preview. Use fictional examples.', 'drmn-ai' ); ?></p>
+				</details>
+				<button type="button" class="button button-primary" data-launch><?php esc_html_e( 'Open preview on drmn.ai', 'drmn-ai' ); ?></button>
+				<button type="button" class="button" data-end hidden><?php esc_html_e( 'End session', 'drmn-ai' ); ?></button>
+				<p role="status"></p>
+				<div data-review></div>
+			</div>
 		</div>
 		<?php
 	}

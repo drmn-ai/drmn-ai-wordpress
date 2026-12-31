@@ -30,11 +30,11 @@ final class LeadCapture extends PluginCapability {
 	}
 
 	public function title(): string {
-		return __( 'Lead capture and human handoff', 'doorman-ai' );
+		return __( 'Lead capture and human handoff', 'drmn-ai' );
 	}
 
 	public function description(): string {
-		return __( 'When the assistant cannot answer, or a visitor asks for a person, a quote, or a follow-up, it offers to take their name, email, and a short summary. It sends the lead only after they confirm. Nothing is booked or promised.', 'doorman-ai' );
+		return __( 'When the assistant cannot answer, or a visitor asks for a person, a quote, or a follow-up, it offers to take their name, email, and a short summary. It sends the lead only after they confirm. Nothing is booked or promised.', 'drmn-ai' );
 	}
 
 	public function meta(): array {
@@ -53,42 +53,42 @@ final class LeadCapture extends PluginCapability {
 			array(
 				'key'   => 'recipient',
 				'type'  => 'email',
-				'label' => __( 'Send leads to', 'doorman-ai' ),
+				'label' => __( 'Send leads to', 'drmn-ai' ),
 				/* translators: %s: the site's admin email address */
-				'help'  => sprintf( __( 'Optional. Leave empty to use the admin email, %s.', 'doorman-ai' ), (string) get_option( 'admin_email' ) ),
+				'help'  => sprintf( __( 'Optional. Leave empty to use the admin email, %s.', 'drmn-ai' ), (string) get_option( 'admin_email' ) ),
 			),
 			array(
 				'key'   => 'webhook',
 				'type'  => 'url',
-				'label' => __( 'Webhook', 'doorman-ai' ),
-				'help'  => __( 'Optional. An https address. Each lead is posted there as JSON after it is saved.', 'doorman-ai' ),
+				'label' => __( 'Webhook', 'drmn-ai' ),
+				'help'  => __( 'Optional. An https address. Each lead is posted there as JSON after it is saved.', 'drmn-ai' ),
 			),
 			array(
 				'key'         => 'cf7',
 				'type'        => 'text',
-				'label'       => __( 'Contact Form 7 form', 'doorman-ai' ),
+				'label'       => __( 'Contact Form 7 form', 'drmn-ai' ),
 				'placeholder' => '4a448d5',
 				'width'       => 9,
 				'blank_zero'  => true,
-				'help'        => __( 'Optional. Hash ids such as 4a448d5 and numeric ids both work. Fires doorman_ai_lead_forward_contact_form_7 with the lead. With Flamingo, the lead is also stored as an inbound message.', 'doorman-ai' ),
+				'help'        => __( 'Optional. Hash ids such as 4a448d5 and numeric ids both work. Fires doorman_ai_lead_forward_contact_form_7 with the lead. With Flamingo, the lead is also stored as an inbound message.', 'drmn-ai' ),
 			),
 			array(
 				'key'   => 'wpforms',
 				'type'  => 'number',
-				'label' => __( 'WPForms form', 'doorman-ai' ),
-				'help'  => __( 'Optional form id. Fires doorman_ai_lead_forward_wpforms. Map fields with the doorman_ai_lead_wpforms_fields filter to store an entry.', 'doorman-ai' ),
+				'label' => __( 'WPForms form', 'drmn-ai' ),
+				'help'  => __( 'Optional form id. Fires doorman_ai_lead_forward_wpforms. Map fields with the doorman_ai_lead_wpforms_fields filter to store an entry.', 'drmn-ai' ),
 			),
 			array(
 				'key'   => 'gravity',
 				'type'  => 'number',
-				'label' => __( 'Gravity Forms form', 'doorman-ai' ),
-				'help'  => __( 'Optional form id. Fires doorman_ai_lead_forward_gravity_forms. Map fields with doorman_ai_lead_gravity_entry to store an entry.', 'doorman-ai' ),
+				'label' => __( 'Gravity Forms form', 'drmn-ai' ),
+				'help'  => __( 'Optional form id. Fires doorman_ai_lead_forward_gravity_forms. Map fields with doorman_ai_lead_gravity_entry to store an entry.', 'drmn-ai' ),
 			),
 			array(
 				'key'   => 'fluent',
 				'type'  => 'number',
-				'label' => __( 'Fluent Forms form', 'doorman-ai' ),
-				'help'  => __( 'Optional form id. Fires doorman_ai_lead_forward_fluent_forms. Map fields with doorman_ai_lead_fluent_response to store an entry.', 'doorman-ai' ),
+				'label' => __( 'Fluent Forms form', 'drmn-ai' ),
+				'help'  => __( 'Optional form id. Fires doorman_ai_lead_forward_fluent_forms. Map fields with doorman_ai_lead_fluent_response to store an entry.', 'drmn-ai' ),
 			),
 		);
 	}
@@ -209,7 +209,7 @@ final class LeadCapture extends PluginCapability {
 	public function discovery(): array {
 		return array(
 			'title'       => $this->title(),
-			'description' => __( 'Visitors can ask the assistant to pass their name, email, and a short summary of what they need to the site.', 'doorman-ai' ),
+			'description' => __( 'Visitors can ask the assistant to pass their name, email, and a short summary of what they need to the site.', 'drmn-ai' ),
 			'source'      => 'bundled',
 			'tier'        => 'core',
 		);
@@ -279,7 +279,7 @@ final class LeadCapture extends PluginCapability {
 			} catch ( \Throwable $e ) {
 				// The row is already stored. A listener must not skip forwarding or the success result.
 				// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
-				error_log( 'Doorman.ai: a doorman_ai_lead_captured listener failed: ' . $e->getMessage() );
+				error_log( 'drmn.ai: a doorman_ai_lead_captured listener failed: ' . $e->getMessage() );
 			}
 			$forward = $clean;
 			$this->plugin->defer( function () use ( $forward ): void {
@@ -339,7 +339,7 @@ final class LeadCapture extends PluginCapability {
 
 	public function exportLeads(): void {
 		if ( ! current_user_can( 'manage_options' ) ) {
-			wp_die( esc_html__( 'Sorry, you are not allowed to do that.', 'doorman-ai' ) );
+			wp_die( esc_html__( 'Sorry, you are not allowed to do that.', 'drmn-ai' ) );
 		}
 		check_admin_referer( 'doorman_ai_leads_export' );
 		nocache_headers();
@@ -393,19 +393,19 @@ final class LeadCapture extends PluginCapability {
 		}
 		$site = $this->plugin->siteName();
 		/* translators: 1: visitor's name, 2: site name */
-		$subject = sprintf( __( 'New lead from %1$s via the %2$s assistant', 'doorman-ai' ), $lead['name'], $site );
+		$subject = sprintf( __( 'New lead from %1$s via the %2$s assistant', 'drmn-ai' ), $lead['name'], $site );
 		$lines   = array(
-			__( 'A visitor asked the website assistant to pass this on to you.', 'doorman-ai' ),
+			__( 'A visitor asked the website assistant to pass this on to you.', 'drmn-ai' ),
 			'',
-			__( 'Name', 'doorman-ai' ) . ': ' . $lead['name'],
-			__( 'Email', 'doorman-ai' ) . ': ' . $lead['email'],
-			__( 'Summary', 'doorman-ai' ) . ': ' . $lead['summary'],
+			__( 'Name', 'drmn-ai' ) . ': ' . $lead['name'],
+			__( 'Email', 'drmn-ai' ) . ': ' . $lead['email'],
+			__( 'Summary', 'drmn-ai' ) . ': ' . $lead['summary'],
 		);
 		if ( '' !== $lead['page'] ) {
-			$lines[] = __( 'Page', 'doorman-ai' ) . ': ' . $lead['page'];
+			$lines[] = __( 'Page', 'drmn-ai' ) . ': ' . $lead['page'];
 		}
 		$lines[] = '';
-		$lines[] = __( 'The visitor typed these details in the chat or on a call; they have not been checked. Reply to them directly.', 'doorman-ai' );
+		$lines[] = __( 'The visitor typed these details in the chat or on a call; they have not been checked. Reply to them directly.', 'drmn-ai' );
 		$name    = str_replace( array( "\r", "\n", '<', '>', '"', ',' ), '', $lead['name'] );
 		return (bool) wp_mail( $this->recipient(), $subject, implode( "\n", $lines ), array( 'Reply-To: ' . $name . ' <' . $lead['email'] . '>' ) );
 	}

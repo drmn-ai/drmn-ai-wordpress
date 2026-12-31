@@ -283,7 +283,7 @@ final class ProviderHealth {
 		$voice_only = $this->voiceOnly( $chat_key );
 		if ( '' === $chat_key && ! $voice_only ) {
 			// With no key the brain answers a canned line without asking anyone, which proves nothing.
-			return array( false, __( 'No API key is set. Add one under AI provider.', 'doorman-ai' ) );
+			return array( false, __( 'No API key is set. Add one under AI provider.', 'drmn-ai' ) );
 		}
 		if ( $voice_only ) {
 			$provider = $this->plugin->voiceProvider();
@@ -293,13 +293,13 @@ final class ProviderHealth {
 				$state = $this->state();
 				return array( false, sprintf(
 					/* translators: 1: voice provider name, 2: what went wrong with voice calls */
-					__( 'Chat has no API key. %1$s voice still fails. %2$s', 'doorman-ai' ),
+					__( 'Chat has no API key. %1$s voice still fails. %2$s', 'drmn-ai' ),
 					$name,
 					self::describe( $state['kind'], $state['status'], 'voice', Voice::PROVIDER_DEEPGRAM === $provider ? 'api.deepgram.com' : self::voiceHost( $provider, '' ) )
 				) );
 			}
 			/* translators: %s: voice provider name */
-			return array( true, sprintf( __( '%s granted a voice token. Chat still needs an API key under AI provider.', 'doorman-ai' ), $name ) );
+			return array( true, sprintf( __( '%s granted a voice token. Chat still needs an API key under AI provider.', 'drmn-ai' ), $name ) );
 		}
 		$state = $this->state();
 		if ( $state['broken'] && in_array( 'voice', $state['caps'], true ) ) {
@@ -312,24 +312,24 @@ final class ProviderHealth {
 		try {
 			$answer = $this->plugin->chatBrain()->reply( array( array( 'role' => 'user', 'content' => 'Reply with the single word: ready' ) ), array( 'channel' => 'web' ) );
 			if ( '' === trim( $answer ) ) {
-				$result = array( false, __( 'The test question failed: the AI provider answered with no text. Check the model name.', 'doorman-ai' ) );
+				$result = array( false, __( 'The test question failed: the AI provider answered with no text. Check the model name.', 'drmn-ai' ) );
 				set_transient( 'doorman_ai_provider_check', $result, 10 * MINUTE_IN_SECONDS );
 				return $result;
 			}
 			$this->succeeded( $channel );
 			$state  = $this->state();
-			$result = array( true, __( 'Connected. The assistant answered a test question.', 'doorman-ai' ) );
+			$result = array( true, __( 'Connected. The assistant answered a test question.', 'drmn-ai' ) );
 			if ( $state['broken'] ) {
 				/* translators: %s: what went wrong with voice calls */
-				$result = array( false, sprintf( __( 'Chat answers, but voice calls still fail. %s', 'doorman-ai' ), self::describe( $state['kind'], $state['status'], $state['channel'], $state['host'] ) ) );
+				$result = array( false, sprintf( __( 'Chat answers, but voice calls still fail. %s', 'drmn-ai' ), self::describe( $state['kind'], $state['status'], $state['channel'], $state['host'] ) ) );
 			}
 		} catch ( ProviderError $e ) {
 			$this->failed( $e, $channel );
 			/* translators: 1: error message, 2: what to do */
-			$result = array( false, sprintf( __( 'The test question failed: %1$s %2$s', 'doorman-ai' ), $e->getMessage(), self::todo( $e->kind(), (string) $this->plugin->setting( 'model' ), $e->host() ) ) );
+			$result = array( false, sprintf( __( 'The test question failed: %1$s %2$s', 'drmn-ai' ), $e->getMessage(), self::todo( $e->kind(), (string) $this->plugin->setting( 'model' ), $e->host() ) ) );
 		} catch ( \Throwable $e ) {
 			/* translators: %s: error message */
-			$result = array( false, sprintf( __( 'The test question failed: %s Check the key, the model name, and your provider balance.', 'doorman-ai' ), $e->getMessage() ) );
+			$result = array( false, sprintf( __( 'The test question failed: %s Check the key, the model name, and your provider balance.', 'drmn-ai' ), $e->getMessage() ) );
 		}
 		set_transient( 'doorman_ai_provider_check', $result, 10 * MINUTE_IN_SECONDS );
 		return $result;
@@ -531,7 +531,7 @@ final class ProviderHealth {
 		$key      = trim( (string) $this->plugin->setting( 'deepgram_api_key' ) );
 		if ( '' === $key ) {
 			$this->failed( new ProviderError( 401, 'No Deepgram API key', 'api.deepgram.com' ), 'voice' );
-			$this->rememberVoiceCheck( false, __( 'Deepgram did not grant a voice token. No Deepgram API key is set.', 'doorman-ai' ), $mark );
+			$this->rememberVoiceCheck( false, __( 'Deepgram did not grant a voice token. No Deepgram API key is set.', 'drmn-ai' ), $mark );
 			return null;
 		}
 		$request  = Voice::grantRequest( $key );
@@ -547,7 +547,7 @@ final class ProviderHealth {
 				false,
 				sprintf(
 					/* translators: %s: what went wrong */
-					__( 'Deepgram did not grant a voice token. %s', 'doorman-ai' ),
+					__( 'Deepgram did not grant a voice token. %s', 'drmn-ai' ),
 					self::describe( $state['kind'], $state['status'], 'voice', 'api.deepgram.com' )
 				),
 				$mark
@@ -555,7 +555,7 @@ final class ProviderHealth {
 			return null;
 		}
 		$this->succeeded( 'voice' );
-		$this->rememberVoiceCheck( true, __( 'Deepgram granted a short-lived voice token. Visitors can talk to the assistant.', 'doorman-ai' ), $mark );
+		$this->rememberVoiceCheck( true, __( 'Deepgram granted a short-lived voice token. Visitors can talk to the assistant.', 'drmn-ai' ), $mark );
 		return $token;
 	}
 
@@ -980,19 +980,19 @@ final class ProviderHealth {
 	public static function headline( string $kind ): string {
 		switch ( $kind ) {
 			case 'credit':
-				return __( 'Your AI provider account is out of credit.', 'doorman-ai' );
+				return __( 'Your AI provider account is out of credit.', 'drmn-ai' );
 			case 'key':
-				return __( 'The AI provider refused the API key.', 'doorman-ai' );
+				return __( 'The AI provider refused the API key.', 'drmn-ai' );
 			case 'model':
-				return __( 'The AI provider doesn\'t recognize the chat model.', 'doorman-ai' );
+				return __( 'The AI provider doesn\'t recognize the chat model.', 'drmn-ai' );
 			case 'rate':
-				return __( 'The AI provider keeps refusing requests as too many.', 'doorman-ai' );
+				return __( 'The AI provider keeps refusing requests as too many.', 'drmn-ai' );
 			case 'server':
-				return __( 'The AI provider keeps failing on its side.', 'doorman-ai' );
+				return __( 'The AI provider keeps failing on its side.', 'drmn-ai' );
 			case 'unreachable':
-				return __( 'Your website can\'t reach the AI provider.', 'doorman-ai' );
+				return __( 'Your website can\'t reach the AI provider.', 'drmn-ai' );
 			default:
-				return __( 'The AI provider keeps refusing requests.', 'doorman-ai' );
+				return __( 'The AI provider keeps refusing requests.', 'drmn-ai' );
 		}
 	}
 
@@ -1002,27 +1002,27 @@ final class ProviderHealth {
 		switch ( $kind ) {
 			case 'credit':
 				return $xai
-					? __( 'Add credit, or turn on auto top-up, under Billing at console.x.ai.', 'doorman-ai' )
-					: __( 'Add credit, or raise the spending limit, on your provider\'s billing page.', 'doorman-ai' );
+					? __( 'Add credit, or turn on auto top-up, under Billing at console.x.ai.', 'drmn-ai' )
+					: __( 'Add credit, or raise the spending limit, on your provider\'s billing page.', 'drmn-ai' );
 			case 'key':
-				return __( 'Check the API key in Settings → Doorman.ai. It may have been deleted, disabled, or mistyped.', 'doorman-ai' );
+				return __( 'Check the API key in Settings → drmn.ai. It may have been deleted, disabled, or mistyped.', 'drmn-ai' );
 			case 'model':
 				/* translators: %s: model name */
-				return sprintf( __( 'Check the chat model in Settings → Doorman.ai (now %s). The provider may have renamed or retired it.', 'doorman-ai' ), '' !== $model ? $model : '-' );
+				return sprintf( __( 'Check the chat model in Settings → drmn.ai (now %s). The provider may have renamed or retired it.', 'drmn-ai' ), '' !== $model ? $model : '-' );
 			case 'rate':
-				return __( 'Your provider account\'s rate limit is being hit. Check its usage page, raise the limit, or lower Replies per day.', 'doorman-ai' );
+				return __( 'Your provider account\'s rate limit is being hit. Check its usage page, raise the limit, or lower Replies per day.', 'drmn-ai' );
 			case 'server':
-				return __( 'This usually passes on its own. Check your provider\'s status page if it lasts.', 'doorman-ai' );
+				return __( 'This usually passes on its own. Check your provider\'s status page if it lasts.', 'drmn-ai' );
 			case 'unreachable':
-				return __( 'Check the API address in Settings → Doorman.ai, and ask your host whether outgoing connections are blocked.', 'doorman-ai' );
+				return __( 'Check the API address in Settings → drmn.ai, and ask your host whether outgoing connections are blocked.', 'drmn-ai' );
 			default:
-				return __( 'Check the API address and the chat model in Settings → Doorman.ai.', 'doorman-ai' );
+				return __( 'Check the API address and the chat model in Settings → drmn.ai.', 'drmn-ai' );
 		}
 	}
 
 	private static function statusText( ?int $status ): string {
 		if ( null === $status ) {
-			return __( 'no response', 'doorman-ai' );
+			return __( 'no response', 'drmn-ai' );
 		}
 		$reason = get_status_header_desc( $status );
 		return trim( $status . ' ' . $reason );
@@ -1031,21 +1031,21 @@ final class ProviderHealth {
 	private static function channelText( string $channel ): string {
 		switch ( $channel ) {
 			case 'voice':
-				return __( 'a voice call', 'doorman-ai' );
+				return __( 'a voice call', 'drmn-ai' );
 			case 'agent':
-				return __( 'a reply to a personal agent', 'doorman-ai' );
+				return __( 'a reply to a personal agent', 'drmn-ai' );
 			case 'test':
 			case 'probe':
-				return __( 'a test question', 'doorman-ai' );
+				return __( 'a test question', 'drmn-ai' );
 			default:
-				return __( 'a chat reply', 'doorman-ai' );
+				return __( 'a chat reply', 'drmn-ai' );
 		}
 	}
 
 	/** One line for the notice, the status table, and the log. */
 	public static function describe( string $kind, ?int $status, string $channel, string $host = '' ): string {
 		/* translators: 1: provider host, 2: HTTP status such as "402 Payment Required", 3: what was asked, such as "a chat reply" */
-		return self::headline( $kind ) . ' ' . sprintf( __( '%1$s answered %2$s to %3$s.', 'doorman-ai' ), '' !== $host ? $host : __( 'The provider', 'doorman-ai' ), self::statusText( $status ), self::channelText( $channel ) );
+		return self::headline( $kind ) . ' ' . sprintf( __( '%1$s answered %2$s to %3$s.', 'drmn-ai' ), '' !== $host ? $host : __( 'The provider', 'drmn-ai' ), self::statusText( $status ), self::channelText( $channel ) );
 	}
 
 	// ---------------------------------------------------------------- email
@@ -1073,27 +1073,27 @@ final class ProviderHealth {
 		$kind    = (string) $state['kind'];
 		$subject = sprintf(
 			/* translators: 1: site name, 2: what went wrong */
-			__( '[%1$s] Your website assistant is down: %2$s', 'doorman-ai' ),
+			__( '[%1$s] Your website assistant is down: %2$s', 'drmn-ai' ),
 			$site,
 			lcfirst( rtrim( self::headline( $kind ), '.' ) )
 		);
 		$lines = array(
 			/* translators: %s: site name */
-			sprintf( __( 'Doorman.ai on %s can\'t get answers from its AI provider, so the chat and voice assistant isn\'t answering visitors or personal agents.', 'doorman-ai' ), $site ),
+			sprintf( __( 'drmn.ai on %s can\'t get answers from its AI provider, so the chat and voice assistant isn\'t answering visitors or personal agents.', 'drmn-ai' ), $site ),
 			'',
-			__( 'What happened:', 'doorman-ai' ) . ' ' . self::describe( $kind, $state['status'], (string) $state['channel'], (string) $state['host'] )
+			__( 'What happened:', 'drmn-ai' ) . ' ' . self::describe( $kind, $state['status'], (string) $state['channel'], (string) $state['host'] )
 				/* translators: %s: date and time */
-				. ' ' . sprintf( __( 'First seen %s.', 'doorman-ai' ), wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), (int) $state['since'] ) ),
+				. ' ' . sprintf( __( 'First seen %s.', 'drmn-ai' ), wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), (int) $state['since'] ) ),
 		);
 		if ( '' !== (string) $state['detail'] ) {
-			$lines[] = __( 'The provider said:', 'doorman-ai' ) . ' ' . (string) $state['detail'];
+			$lines[] = __( 'The provider said:', 'drmn-ai' ) . ' ' . (string) $state['detail'];
 		}
-		$lines[] = __( 'What to do:', 'doorman-ai' ) . ' ' . self::todo( $kind, (string) $this->plugin->setting( 'model' ), (string) $state['host'] );
-		$lines[] = __( 'What visitors see meanwhile: a short message that the assistant is unavailable and to try again later.', 'doorman-ai' );
+		$lines[] = __( 'What to do:', 'drmn-ai' ) . ' ' . self::todo( $kind, (string) $this->plugin->setting( 'model' ), (string) $state['host'] );
+		$lines[] = __( 'What visitors see meanwhile: a short message that the assistant is unavailable and to try again later.', 'drmn-ai' );
 		$lines[] = '';
-		$lines[] = __( 'Settings:', 'doorman-ai' ) . ' ' . admin_url( 'options-general.php?page=doorman-ai' );
+		$lines[] = __( 'Settings:', 'drmn-ai' ) . ' ' . admin_url( 'options-general.php?page=doorman-ai' );
 		$lines[] = '';
-		$lines[] = __( 'You\'ll get one more email when the assistant answers again. If it stays down, this reminder comes at most every 6 hours.', 'doorman-ai' );
+		$lines[] = __( 'You\'ll get one more email when the assistant answers again. If it stays down, this reminder comes at most every 6 hours.', 'drmn-ai' );
 		return (bool) wp_mail( $to, $subject, implode( "\n", $lines ) );
 	}
 
@@ -1105,13 +1105,13 @@ final class ProviderHealth {
 		}
 		$site    = $this->plugin->siteName();
 		/* translators: %s: site name */
-		$subject = sprintf( __( '[%s] Your website assistant is answering again', 'doorman-ai' ), $site );
+		$subject = sprintf( __( '[%s] Your website assistant is answering again', 'drmn-ai' ), $site );
 		$lines   = array(
 			/* translators: 1: site name, 2: how long it was down */
-			sprintf( __( 'Doorman.ai on %1$s is getting answers from its AI provider again, after %2$s.', 'doorman-ai' ), $site, human_time_diff( (int) $was['since'] ) ),
+			sprintf( __( 'drmn.ai on %1$s is getting answers from its AI provider again, after %2$s.', 'drmn-ai' ), $site, human_time_diff( (int) $was['since'] ) ),
 			'',
-			__( 'The problem was:', 'doorman-ai' ) . ' ' . self::headline( (string) $was['kind'] ),
-			__( 'Settings:', 'doorman-ai' ) . ' ' . admin_url( 'options-general.php?page=doorman-ai' ),
+			__( 'The problem was:', 'drmn-ai' ) . ' ' . self::headline( (string) $was['kind'] ),
+			__( 'Settings:', 'drmn-ai' ) . ' ' . admin_url( 'options-general.php?page=doorman-ai' ),
 		);
 		return (bool) wp_mail( $to, $subject, implode( "\n", $lines ) );
 	}
@@ -1136,11 +1136,11 @@ final class ProviderHealth {
 				return;
 			}
 			if ( $checked[0] ) {
-				echo '<div class="notice notice-success is-dismissible"><p>' . esc_html__( 'Doorman.ai: the assistant answered the test question. It\'s working.', 'doorman-ai' ) . '</p></div>';
+				echo '<div class="notice notice-success is-dismissible"><p>' . esc_html__( 'drmn.ai: the assistant answered the test question. It\'s working.', 'drmn-ai' ) . '</p></div>';
 			} else {
 				// It failed, but not often enough yet to call it an outage: say what the check found.
-				$words = '' !== $checked[1] ? $checked[1] : __( 'The test question failed.', 'doorman-ai' );
-				echo '<div class="notice notice-warning is-dismissible"><p>' . esc_html( 'Doorman.ai: ' . $words ) . '</p></div>';
+				$words = '' !== $checked[1] ? $checked[1] : __( 'The test question failed.', 'drmn-ai' );
+				echo '<div class="notice notice-warning is-dismissible"><p>' . esc_html( 'drmn.ai: ' . $words ) . '</p></div>';
 			}
 			return;
 		}
@@ -1156,15 +1156,15 @@ final class ProviderHealth {
 			'<div class="notice notice-error%1$s" id="doorman-ai-alert" data-nonce="%2$s" data-since="%11$s" data-ajax="%12$s"><p><strong>%3$s</strong> %4$s</p><p>%5$s</p><p>%6$s</p><p><a class="button button-primary" href="%7$s">%8$s</a> <a class="button" href="%9$s">%10$s</a></p></div>',
 			$settings ? '' : ' is-dismissible',
 			esc_attr( wp_create_nonce( 'doorman_ai_dismiss_alert' ) ),
-			esc_html__( 'Doorman.ai: your website assistant isn\'t answering visitors.', 'doorman-ai' ),
+			esc_html__( 'drmn.ai: your website assistant isn\'t answering visitors.', 'drmn-ai' ),
 			/* translators: %s: time since */
-			esc_html( sprintf( __( 'Since %s ago.', 'doorman-ai' ), human_time_diff( $state['since'] ) ) . ( $still ? ' ' . __( 'Checked again just now: still failing.', 'doorman-ai' ) : '' ) ),
+			esc_html( sprintf( __( 'Since %s ago.', 'drmn-ai' ), human_time_diff( $state['since'] ) ) . ( $still ? ' ' . __( 'Checked again just now: still failing.', 'drmn-ai' ) : '' ) ),
 			esc_html( self::describe( $state['kind'], $state['status'], $state['channel'], $state['host'] ) ),
 			esc_html( self::todo( $state['kind'], (string) $this->plugin->setting( 'model' ), $state['host'] ) ),
 			esc_url( $recheck ),
-			esc_html__( 'Check again', 'doorman-ai' ),
+			esc_html__( 'Check again', 'drmn-ai' ),
 			esc_url( admin_url( 'options-general.php?page=doorman-ai' ) ),
-			esc_html__( 'Open Doorman.ai settings', 'doorman-ai' ),
+			esc_html__( 'Open drmn.ai settings', 'drmn-ai' ),
 			esc_attr( (string) $state['since'] ),
 			esc_url( admin_url( 'admin-ajax.php' ) )
 		);
@@ -1199,7 +1199,7 @@ final class ProviderHealth {
 	/** The Check again button: asks the provider now and goes back to where the admin was. */
 	public function recheck(): void {
 		if ( ! current_user_can( 'manage_options' ) ) {
-			wp_die( esc_html__( 'Sorry, you are not allowed to do that.', 'doorman-ai' ), 403 );
+			wp_die( esc_html__( 'Sorry, you are not allowed to do that.', 'drmn-ai' ), 403 );
 		}
 		check_admin_referer( 'doorman_ai_recheck' );
 		$result = $this->check( 'test' );

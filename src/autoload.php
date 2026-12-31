@@ -1,6 +1,6 @@
 <?php
 /**
- * Minimal PSR-4 autoloader for Doorman.ai.
+ * Minimal PSR-4 autoloader for drmn.ai.
  */
 
 declare(strict_types=1);

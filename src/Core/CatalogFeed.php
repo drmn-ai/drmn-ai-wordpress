@@ -1,6 +1,6 @@
 <?php
 /**
- * Reads the model and voice lists the providers publish, so new ones reach Settings → Doorman.ai
+ * Reads the model and voice lists the providers publish, so new ones reach Settings → drmn.ai
  * without a plugin release.
  *
  * Each method here takes a decoded JSON response and returns lists keyed by catalog list name

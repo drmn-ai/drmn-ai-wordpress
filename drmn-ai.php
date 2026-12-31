@@ -1,7 +1,7 @@
 <?php
 /**
- * Plugin Name:       Doorman.ai
- * Description:       A chat and voice assistant for your visitors, and a Personal Agent Protocol endpoint for their AI agents. Install, paste an API key, done.
+ * Plugin Name:       drmn.ai
+ * Description:       Answer questions from your pages and products by chat or voice. Help visitors and their personal AI agents with WooCommerce orders and requests.
  * Version:           0.4.0
  * Requires at least: 6.5
  * Requires PHP:      8.1
@@ -9,7 +9,7 @@
  * License:           GPL-2.0-or-later
  * License URI:       https://www.gnu.org/licenses/gpl-2.0.html
  * Update URI:        https://github.com/drmn-ai/drmn-ai-wordpress/
- * Text Domain:       doorman-ai
+ * Text Domain:       drmn-ai
  *
  * Copyright (C) 2026 Arnaud Budkiewicz
  *
@@ -25,7 +25,7 @@ if ( PHP_VERSION_ID < 80100 ) {
 	add_action(
 		'admin_notices',
 		static function () {
-			echo '<div class="notice notice-error"><p>' . esc_html__( 'Doorman.ai needs PHP 8.1 or later.', 'doorman-ai' ) . '</p></div>';
+			echo '<div class="notice notice-error"><p>' . esc_html__( 'drmn.ai needs PHP 8.1 or later.', 'drmn-ai' ) . '</p></div>';
 		}
 	);
 	return;

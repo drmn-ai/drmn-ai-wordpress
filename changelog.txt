@@ -1,4 +1,4 @@
-Doorman.ai release history
+drmn.ai release history
 
 = 0.3.18 =
 * Open Doorman Admin from WordPress over HTTPS. Sign in with GitHub to review your setup, try House rules and test a draft as a visitor or a personal agent. The connection is optional.

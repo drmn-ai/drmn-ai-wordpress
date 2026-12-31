@@ -1,35 +1,29 @@
 # Testing
 
-Doorman.ai's own repositories are under [https://github.com/drmn-ai/](https://github.com/drmn-ai/). This plugin is [drmn-ai-wordpress](https://github.com/drmn-ai/drmn-ai-wordpress). The server for a site that does not run the plugin is [drmn-ai-server](https://github.com/drmn-ai/drmn-ai-server).
+drmn.ai's own repositories are under [https://github.com/drmn-ai/](https://github.com/drmn-ai/). This plugin is [drmn-ai-wordpress](https://github.com/drmn-ai/drmn-ai-wordpress). The server for a site that does not run the plugin is [drmn-ai-server](https://github.com/drmn-ai/drmn-ai-server).
 
 ## Unit tests
 
 No WordPress is required for the core checks, including Deepgram settings, the `DOORMAN_AI_DEEPGRAM_API_KEY` override, token grant errors, GitHub release updates, and the widget's xAI and Deepgram voice protocol:
 
 ```sh
-php -l doorman-ai.php
+php -l drmn-ai.php
 php tests/run.php
 composer install
 vendor/bin/phpunit
-node tests/widget-links.test.mjs
-node tests/widget-cart.test.mjs
-node tests/widget-window.test.mjs
-node tests/widget-voice.test.mjs
-node tests/widget-hangup.test.mjs
-node tests/widget-composer.test.mjs
-node tests/widget-page-actions.test.mjs
-node tests/widget-pages.test.mjs
-node tests/widget-request-form.test.mjs
-node tests/widget-invite.test.mjs
-node tests/settings-play.test.mjs
-scripts/build-zip.sh
+php tests/connected-admin.php
+# Use Node 24 and install jsdom so the browser checks run too.
+npm install --no-save --no-package-lock --ignore-scripts --no-fund --no-audit jsdom@31.3.0
+node --test tests/*.test.mjs
+bash scripts/build-zip.sh
+bash scripts/build-zip.sh --wporg
 ```
 
-`php tests/wordpress/run.php /path/to/wordpress` runs the database tests against a throwaway WordPress with Doorman.ai active.
+`php tests/wordpress/run.php /path/to/wordpress` runs the database tests against a throwaway WordPress with drmn.ai active.
 
 ## The Personal Agent Protocol validator
 
-The protocol ships a validator that acts as a test Personal Agent. It needs Node 22.18 or later. The validator lives in the protocol repository, which is not a Doorman.ai repository:
+The protocol ships a validator that acts as a test Personal Agent. It needs Node 22.18 or later. The validator lives in the protocol repository, which is not a drmn.ai repository:
 
 ```sh
 git clone https://github.com/personal-agent-protocol/personal-agent-protocol
@@ -39,7 +33,7 @@ cd personal-agent-protocol
 #    at an HTTPS location you control. The private key stays on your machine.
 node kit/company/validate/index.ts keygen --base-url https://example.org/poppy-test
 
-# 2. Run the checks against a site that has Doorman.ai active.
+# 2. Run the checks against a site that has drmn.ai active.
 node kit/company/validate/index.ts check https://your-site.example
 ```
 
@@ -50,7 +44,7 @@ doesn't count toward the daily reply allowance.
 
 ## What a local run looks like
 
-Doorman.ai is developed against a local WordPress served over HTTPS with a test certificate.
+drmn.ai is developed against a local WordPress served over HTTPS with a test certificate.
 WordPress refuses to fetch from private addresses and unusual ports, which is what you want in
 production, so a local run needs a must-use plugin that relaxes that for the test host only:
 

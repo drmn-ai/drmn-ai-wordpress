@@ -1,4 +1,4 @@
-/* Doorman.ai settings page. */
+/* drmn.ai settings page. */
 .doorman-ai-js .doorman-ai-panel{display:none}
 html[data-doorman-tab="assistant"] .doorman-ai-panel-assistant,
 html[data-doorman-tab="chat"] .doorman-ai-panel-chat,
@@ -29,3 +29,9 @@ html[data-doorman-tab="shopper"] #doorman-ai-tabs ~ .submit{display:none}
 .doorman-ai-settings .nav-tab-wrapper{margin-top:1.2em}
 .doorman-ai-settings details.doorman-advanced{margin:0 0 1em}
 .doorman-ai-settings details.doorman-advanced summary{cursor:pointer}
+.doorman-ai-settings .drmn-status td:nth-child(2){width:220px}
+.doorman-ai-settings .drmn-status td:last-child{overflow-wrap:anywhere}
+@media(max-width:600px){
+	.doorman-ai-settings .drmn-status td:nth-child(2){width:28%}
+}
+.doorman-ai-settings :is(#drmn-settings,#doorman-ai-tabs,#doorman-voice-calls,#doorman-connected){scroll-margin-top:calc(var(--wp-admin--admin-bar--height,32px) + 12px)}

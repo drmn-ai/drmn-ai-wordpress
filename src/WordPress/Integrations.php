@@ -12,11 +12,11 @@ final class Integrations {
 	/** @return array<string,string> */
 	public static function voiceProviders(): array {
 		return array(
-			'xai'      => __( 'xAI (Grok Voice)', 'doorman-ai' ),
-			'openai'   => __( 'OpenAI (Realtime)', 'doorman-ai' ),
-			'gemini'   => __( 'Google Gemini (Live)', 'doorman-ai' ),
-			'deepgram' => __( 'Deepgram', 'doorman-ai' ),
-			'vapi'     => __( 'Vapi', 'doorman-ai' ),
+			'xai'      => __( 'xAI (Grok Voice)', 'drmn-ai' ),
+			'openai'   => __( 'OpenAI (Realtime)', 'drmn-ai' ),
+			'gemini'   => __( 'Google Gemini (Live)', 'drmn-ai' ),
+			'deepgram' => __( 'Deepgram', 'drmn-ai' ),
+			'vapi'     => __( 'Vapi', 'drmn-ai' ),
 		);
 	}
 
@@ -40,36 +40,36 @@ final class Integrations {
 			(bool) $plugin->setting( 'signin_enabled' )
 		);
 		$provider = ProviderCatalog::chatProviderId( (string) $plugin->setting( 'base_url' ) );
-		$label = ProviderCatalog::chatProviders()[ $provider ]['label'] ?? __( 'Custom chat provider', 'doorman-ai' );
+		$label = ProviderCatalog::chatProviders()[ $provider ]['label'] ?? __( 'Custom chat provider', 'drmn-ai' );
 		$voice = $plugin->voiceProvider();
 		$voiceLabel = self::voiceProviders()[ $voice ] ?? $voice;
 		$calendar = $caps->get( 'calendar-booking' );
 		return array(
-			__( 'Website & commerce', 'doorman-ai' ) => array(
+			__( 'Website & commerce', 'drmn-ai' ) => array(
 				'WooCommerce' => $woo['store'],
-				__( 'Products, stock, cart and guest orders', 'doorman-ai' ) => $woo['cart'],
-				__( 'Personal agent orders', 'doorman-ai' ) => $woo['orders'],
+				__( 'Products, stock, cart and guest orders', 'drmn-ai' ) => $woo['cart'],
+				__( 'Personal agent orders', 'drmn-ai' ) => $woo['orders'],
 				'Shopify' => 'separate',
 			),
-			__( 'Bookings', 'doorman-ai' ) => array(
+			__( 'Bookings', 'drmn-ai' ) => array(
 				'Google Calendar' => ! $calendar?->enabled() ? 'off' : ( $plugin->liveBooking() ? 'configured' : 'setup' ),
-				__( 'Booking link', 'doorman-ai' ) => $plugin->setting( 'booking_url' ) ? 'configured' : 'off',
+				__( 'Booking link', 'drmn-ai' ) => $plugin->setting( 'booking_url' ) ? 'configured' : 'off',
 				'Calendly' => 'planned',
 				'Amelia' => 'planned',
 			),
-			__( 'CRM & leads', 'doorman-ai' ) => array(
-				__( 'Take requests', 'doorman-ai' ) => $plugin->setting( 'requests_enabled' ) ? 'enabled' : 'off',
-				__( 'Lead capture', 'doorman-ai' ) => $caps->get( 'lead-capture' )?->enabled() ? 'enabled' : 'off',
+			__( 'CRM & leads', 'drmn-ai' ) => array(
+				__( 'Take requests', 'drmn-ai' ) => $plugin->setting( 'requests_enabled' ) ? 'enabled' : 'off',
+				__( 'Lead capture', 'drmn-ai' ) => $caps->get( 'lead-capture' )?->enabled() ? 'enabled' : 'off',
 				'HubSpot' => 'planned',
 			),
-			__( 'Customer support', 'doorman-ai' ) => array( 'Zendesk' => 'planned', 'Intercom' => 'planned' ),
-			__( 'Payments', 'doorman-ai' ) => array( 'Stripe' => 'planned' ),
-			__( 'AI providers', 'doorman-ai' ) => array( $label => trim( (string) $plugin->setting( 'api_key' ) ) ? 'configured' : 'setup' ),
-			__( 'Voice providers', 'doorman-ai' ) => array(
+			__( 'Customer support', 'drmn-ai' ) => array( 'Zendesk' => 'planned', 'Intercom' => 'planned' ),
+			__( 'Payments', 'drmn-ai' ) => array( 'Stripe' => 'planned' ),
+			__( 'AI providers', 'drmn-ai' ) => array( $label => trim( (string) $plugin->setting( 'api_key' ) ) ? 'configured' : 'setup' ),
+			__( 'Voice providers', 'drmn-ai' ) => array(
 				$voiceLabel => ! $plugin->setting( 'voice_enabled' ) ? 'off' : ( $plugin->voiceReady() ? 'configured' : 'setup' ),
 				'ElevenLabs' => 'planned',
 			),
-			__( 'Personal agents', 'doorman-ai' ) => array(
+			__( 'Personal agents', 'drmn-ai' ) => array(
 				'Personal Agent Protocol' => ! $plugin->setting( 'agents_enabled' ) ? 'off' : ( $plugin->agentsReady() ? 'enabled' : 'setup' ),
 				'Custom MCP' => 'planned',
 			),
@@ -78,18 +78,18 @@ final class Integrations {
 
 	public static function panel( Plugin $plugin ): void {
 		$states = array(
-			'detected' => __( 'Detected', 'doorman-ai' ),
-			'missing' => __( 'Needs WooCommerce', 'doorman-ai' ),
-			'signin' => __( 'Needs personal agents and account sign-in', 'doorman-ai' ),
-			'enabled' => __( 'Enabled', 'doorman-ai' ),
-			'off' => __( 'Off', 'doorman-ai' ),
-			'planned' => __( 'Planned', 'doorman-ai' ),
-			'setup' => __( 'Needs setup', 'doorman-ai' ),
-			'configured' => __( 'Configured', 'doorman-ai' ),
+			'detected' => __( 'Detected', 'drmn-ai' ),
+			'missing' => __( 'Needs WooCommerce', 'drmn-ai' ),
+			'signin' => __( 'Needs personal agents and account sign-in', 'drmn-ai' ),
+			'enabled' => __( 'Enabled', 'drmn-ai' ),
+			'off' => __( 'Off', 'drmn-ai' ),
+			'planned' => __( 'Planned', 'drmn-ai' ),
+			'setup' => __( 'Needs setup', 'drmn-ai' ),
+			'configured' => __( 'Configured', 'drmn-ai' ),
 		);
 		?>
-		<h2><?php esc_html_e( 'Integrations', 'doorman-ai' ); ?></h2>
-		<p><?php esc_html_e( 'These checks use saved settings and active plugins. They never send a test request. Save to recheck changes. Choose capabilities below, or open Chat & Voice to change providers.', 'doorman-ai' ); ?></p>
+		<h2><?php esc_html_e( 'Integrations', 'drmn-ai' ); ?></h2>
+		<p><?php esc_html_e( 'These checks use saved settings and active plugins. They never send a test request. Save to recheck changes. Choose capabilities below, or open Chat & Voice to change providers.', 'drmn-ai' ); ?></p>
 		<div class="doorman-inventory">
 			<?php foreach ( self::groups( $plugin ) as $group => $rows ) : ?>
 				<table class="widefat striped">
@@ -98,7 +98,7 @@ final class Integrations {
 					<?php foreach ( $rows as $name => $state ) : ?>
 						<tr><th scope="row"><?php echo esc_html( $name ); ?></th><td>
 							<?php if ( 'separate' === $state ) : ?>
-								<a href="https://drmn.ai/docs/shopify" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Separate install', 'doorman-ai' ); ?></a>
+								<a href="https://drmn.ai/docs/shopify" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Separate install', 'drmn-ai' ); ?></a>
 							<?php else : ?>
 								<?php echo esc_html( $states[ $state ] ); ?>
 							<?php endif; ?>

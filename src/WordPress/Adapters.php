@@ -365,7 +365,7 @@ final class BudgetedBrain implements Brain {
 	public function reply( array $messages, array $context ): string {
 		$bucket = 'replies_' . gmdate( 'Ymd' );
 		if ( ! $this->limits->allow( $bucket, $this->daily, DAY_IN_SECONDS ) ) {
-			return __( 'The assistant has answered as many questions as it can today. Please try again tomorrow, or use the contact page.', 'doorman-ai' );
+			return __( 'The assistant has answered as many questions as it can today. Please try again tomorrow, or use the contact page.', 'drmn-ai' );
 		}
 		try {
 			return $this->inner->reply( $messages, $context );

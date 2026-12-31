@@ -1,6 +1,6 @@
 <?php
 /**
- * Run only in a disposable WordPress Playground with the plugin mounted as doorman-ai.
+ * Run only in a disposable WordPress Playground with the plugin mounted as drmn-ai.
  * The WooCommerce stand-ins test detection only and never return customer data.
  */
 declare(strict_types=1);
@@ -22,9 +22,15 @@ function verify_integration( bool $ok, string $name ): void {
 		throw new RuntimeException( 'FAILED ' . $name );
 	}
 }
-$activate = activate_plugin( 'doorman-ai/doorman-ai.php' );
+$activate = activate_plugin( 'drmn-ai/drmn-ai.php' );
 verify_integration( ! is_wp_error( $activate ), 'Plugin activation' );
 $plugin = Plugin::instance();
+$header = get_plugin_data( DOORMAN_AI_FILE, false, false );
+verify_integration( 'drmn.ai' === $header['Name'] && 'drmn-ai' === $header['TextDomain'], 'Directory name and translation domain' );
+foreach ( array( 'doorman-connected' => new \DoormanAi\WordPress\ConnectedAdmin( $plugin ), 'doorman-shopper' => new \DoormanAi\WordPress\Shopper( $plugin ) ) as $handle => $screen ) {
+	$screen->assets( 'settings_page_doorman-ai' );
+	verify_integration( 'drmn-ai' === ( wp_scripts()->registered[ $handle ]->textdomain ?? null ), 'Script translation domain for ' . $handle );
+}
 $settings = array(
 	'voice_provider' => 'gemini',
 	'voice_enabled' => true,

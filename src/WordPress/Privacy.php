@@ -172,7 +172,7 @@ final class Privacy {
 
 	public function handle(): void {
 		if ( 'POST' !== Request::method() || ! current_user_can( 'manage_options' ) ) {
-			wp_die( esc_html__( 'Not allowed.', 'doorman-ai' ), '', array( 'response' => 403 ) );
+			wp_die( esc_html__( 'Not allowed.', 'drmn-ai' ), '', array( 'response' => 403 ) );
 		}
 		$key = self::field( 'record' );
 		$op  = self::field( 'operation' );
@@ -182,19 +182,19 @@ final class Privacy {
 			$agree  = 'yes' === self::field( 'agree' );
 			$days   = self::field( 'days' );
 			if ( ! in_array( $days, array_map( 'strval', self::DAYS ), true ) || mb_strlen( $notice ) > 300 || ( $agree && '' === $notice ) ) {
-				wp_die( esc_html__( 'Choose a valid retention period and enter a notice of up to 300 characters when requiring agreement.', 'doorman-ai' ), '', array( 'response' => 400, 'back_link' => true ) );
+				wp_die( esc_html__( 'Choose a valid retention period and enter a notice of up to 300 characters when requiring agreement.', 'drmn-ai' ), '', array( 'response' => 400, 'back_link' => true ) );
 			}
 			$settings = array( 'notice' => $notice, 'agree' => $agree, 'days' => (int) $days );
 			update_option( self::OPTION, $settings, false );
 			if ( self::settings() != $settings ) {
-				wp_die( esc_html__( 'Could not save privacy settings.', 'doorman-ai' ), '', array( 'response' => 500 ) );
+				wp_die( esc_html__( 'Could not save privacy settings.', 'drmn-ai' ), '', array( 'response' => 500 ) );
 			}
 			wp_safe_redirect( add_query_arg( 'saved', 'settings', self::url() ) );
 			exit;
 		}
 		$remove = 'delete' === $op && 'yes' === self::field( 'confirmed' );
 		if ( ! $remove && 'export' !== $op ) {
-			wp_die( esc_html__( 'Confirm deletion first.', 'doorman-ai' ), '', array( 'response' => 400 ) );
+			wp_die( esc_html__( 'Confirm deletion first.', 'drmn-ai' ), '', array( 'response' => 400 ) );
 		}
 		$row = null;
 		if ( preg_match( '/^cnv_[A-Za-z0-9_-]{20}$/D', $key ) ) {
@@ -209,7 +209,7 @@ final class Privacy {
 			}
 		}
 		if ( ! $row ) {
-			wp_die( esc_html__( 'The record changed, is still active or was removed. Refresh before trying again.', 'doorman-ai' ), '', array( 'response' => 409, 'back_link' => true ) );
+			wp_die( esc_html__( 'The record changed, is still active or was removed. Refresh before trying again.', 'drmn-ai' ), '', array( 'response' => 409, 'back_link' => true ) );
 		}
 		if ( $remove ) {
 			wp_safe_redirect( add_query_arg( 'saved', 'deleted', self::url() ) );
@@ -255,7 +255,7 @@ final class Privacy {
 			$rows = $db->all( 'SELECT id, updated_at, closed FROM ' . $db->prefix() . 'conversations ORDER BY updated_at DESC,id DESC' . $limit );
 			return array_map( static fn( $r ) => array(
 				'key'    => $r['id'],
-				'title'  => (int) $r['closed'] ? __( 'Closed conversation', 'doorman-ai' ) : __( 'Active conversation', 'doorman-ai' ),
+				'title'  => (int) $r['closed'] ? __( 'Closed conversation', 'drmn-ai' ) : __( 'Active conversation', 'drmn-ai' ),
 				'at'     => (int) $r['updated_at'],
 				'hint'   => $r['id'],
 				'closed' => (bool) $r['closed'],
@@ -268,7 +268,7 @@ final class Privacy {
 		if ( ! current_user_can( 'manage_options' ) ) {
 			return;
 		}
-		$tabs = array( 'leads' => __( 'Leads', 'doorman-ai' ), 'forms' => __( 'Chat forms', 'doorman-ai' ), 'agents' => __( 'Agent conversations', 'doorman-ai' ) );
+		$tabs = array( 'leads' => __( 'Leads', 'drmn-ai' ), 'forms' => __( 'Chat forms', 'drmn-ai' ), 'agents' => __( 'Agent conversations', 'drmn-ai' ) );
 		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only list filters and links.
 		$kind = isset( $_GET['kind'] ) && is_string( $_GET['kind'] ) ? sanitize_key( wp_unslash( $_GET['kind'] ) ) : '';
 		$kind = isset( $tabs[ $kind ] ) ? $kind : '';
@@ -291,7 +291,7 @@ final class Privacy {
 		$more     = count( $rows ) > self::SIZE;
 		$settings = self::settings();
 		$provider = ProviderCatalog::chatProviderId( (string) $this->plugin->setting( 'base_url' ) );
-		$chat     = ProviderCatalog::chatProviders()[ $provider ]['label'] ?? __( 'Custom provider', 'doorman-ai' );
+		$chat     = ProviderCatalog::chatProviders()[ $provider ]['label'] ?? __( 'Custom provider', 'drmn-ai' );
 		$voice    = $this->plugin->voiceProvider();
 		require __DIR__ . '/privacy-panel.php';
 	}
