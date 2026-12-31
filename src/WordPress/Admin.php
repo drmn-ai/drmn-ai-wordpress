@@ -479,6 +479,9 @@ final class Admin {
 		$chat_class = 'doorman-chat' . ( $chat_on ? '' : ' is-off' );
 		$voice_class = 'doorman-voice' . ( $voice_on ? '' : ' is-off' ) . ' is-' . $voice_id;
 		$name       = Plugin::OPTION;
+		echo '<div class="drmn-editor">';
+		$this->settingsNav();
+		echo '<div class="drmn-content">';
 		echo '<form method="post" action="options.php">';
 		settings_fields( self::PAGE );
 		echo '<input type="hidden" name="doorman_ai_tab" id="doorman-ai-tab-input" value="' . esc_attr( $tab ) . '">';
@@ -716,6 +719,7 @@ final class Admin {
 		submit_button();
 		echo '</form>';
 		( new Shopper( $this->plugin ) )->panel();
+		echo '</div></div>';
 	}
 
 	private function chatProviderLabel( string $id ): string {
@@ -834,12 +838,7 @@ final class Admin {
 				<?php $this->statusPanel(); ?>
 				<?php ( new ConnectedAdmin( $this->plugin ) )->panel(); ?>
 			</div>
-			<div class="drmn-editor">
-				<?php $this->settingsNav(); ?>
-				<div class="drmn-content">
-					<?php $this->settingsForm(); ?>
-				</div>
-			</div>
+			<?php $this->settingsForm(); ?>
 			<?php
 			foreach ( $this->plugin->capabilities()->all() as $capability ) {
 				$capability->adminAfter();
