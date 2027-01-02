@@ -810,7 +810,7 @@ final class Admin {
 			: __( 'Let visitors connect their AI agent to their account, so the assistant can answer questions about it. Read-only.', 'drmn-ai' ) );
 		$this->textarea( 'description', __( 'What the assistant can help with', 'drmn-ai' ), __( 'Optional. Personal agents read this to decide whether to ask. Published in poppy.json.', 'drmn-ai' ), 2 );
 		echo '<tr><th>' . esc_html__( 'Handoff', 'drmn-ai' ) . '</th><td><a data-section="rules" href="#rules">' . esc_html__( 'Edit the reply when an agent asks for a person', 'drmn-ai' ) . '</a></td></tr>';
-		$this->textarea( 'blocked_agents', __( 'Blocked agents', 'drmn-ai' ), __( 'One host per line, such as agent.example. Requests from these personal agents are refused.', 'drmn-ai' ), 2 );
+		$this->textarea( 'blocked_agents', __( 'Blocked agents', 'drmn-ai' ), __( 'One host per line, such as agent.example, with a port when it is not 443, such as agent.example:8443. Requests from these personal agents are refused.', 'drmn-ai' ), 2 );
 		echo '</table>';
 		echo '</div>';
 		echo '<div class="doorman-ai-panel doorman-ai-panel-integrations" id="doorman-panel-integrations">';
