@@ -384,12 +384,13 @@
 	} );
 	// Switch sections in place when the settings form is already open. Let WordPress
 	// handle other views and modified clicks (for example, opening a new tab).
-	document.getElementById( 'wp-admin-bar-drmn-ai' )?.addEventListener( 'click', function ( event ) {
+	function jumpToSection( event ) {
 		if ( event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey ) { return; }
-		var link = event.target.closest( 'a.ab-item' );
+		var link = event.target.closest( 'a[href]' );
 		if ( ! link ) { return; }
 		var url = new URL( link.href );
-		if ( url.origin !== location.origin || url.pathname !== location.pathname || url.searchParams.has( 'view' ) ) { return; }
+		if ( url.origin !== location.origin || url.pathname !== location.pathname ||
+			url.searchParams.get( 'page' ) !== 'doorman-ai' || url.searchParams.has( 'view' ) ) { return; }
 		var tab = url.searchParams.get( 'tab' );
 		var target = document.getElementById( url.hash.slice( 1 ) || 'drmn-settings' );
 		if ( ! target ) { return; }
@@ -406,7 +407,9 @@
 		if ( event.detail === 0 ) { event.currentTarget.classList.remove( 'hover' ); }
 		target.scrollIntoView( { block: 'start', behavior: 'instant' } );
 		history.replaceState( history.state, '', url.href );
-	} );
+	}
+	document.getElementById( 'wp-admin-bar-drmn-ai' )?.addEventListener( 'click', jumpToSection );
+	document.getElementById( 'toplevel_page_drmn-ai' )?.addEventListener( 'click', jumpToSection );
 	showTab( document.documentElement.getAttribute( 'data-doorman-tab' ) || 'assistant', false );
 	updateXaiWarning();
 } )();

@@ -25,7 +25,6 @@ function expect( bool $ok, string $label ): void {
 	}
 }
 
-define( 'ARRAY_A', 'ARRAY_A' );
 $wpdb = new DoormanTestWpdb();
 $settings = array( 'api_key' => 'private-key', 'requests_email' => 'private@example.org', 'business' => 'Live facts', 'booking_url' => 'https://calendar.example.org/reserve', 'chat_enabled' => 1 );
 $GLOBALS['doorman_test_options'][ Plugin::OPTION ] = $settings;

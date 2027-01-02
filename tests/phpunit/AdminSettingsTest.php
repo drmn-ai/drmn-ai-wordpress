@@ -392,6 +392,10 @@ final class AdminSettingsTest extends TestCase {
 
 		$this->assertSame( 1, substr_count( $html, '<form' ) );
 		$this->assertStringContainsString( 'nav-tab-wrapper', $html );
+		$nav = explode( '</nav>', $html )[0];
+		$this->assertStringContainsString( 'view=inbox', $nav );
+		$this->assertStringContainsString( '2 open requests', $nav );
+		$this->assertStringContainsString( 'view=privacy', $nav );
 		foreach ( array( 'Assistant &amp; Widget', 'Chat &amp; Voice', 'Requests &amp; Agents', 'Alerts &amp; Limits' ) as $label ) {
 			$this->assertStringContainsString( $label, $html );
 		}

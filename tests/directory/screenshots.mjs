@@ -45,6 +45,20 @@ try {
   };
   await page.setViewportSize({width:1250,height:860});
   await page.goto(origin+'/wp-admin/plugins.php');
+  const sidebar = page.locator('#toplevel_page_drmn-ai');
+  await sidebar.locator(':scope > a').hover();
+  await page.locator('#toplevel_page_drmn-ai.opensub').waitFor();
+  const menu = sidebar.locator('.wp-submenu');
+  await menu.waitFor({state:'visible'});
+  assert.equal(await menu.locator('a').count(),11);
+  assert.equal(await sidebar.locator('.wp-menu-image img').evaluate(el=>el.width),20);
+  for (const id of ['assistant','chat','voice','requests','integrations','alerts','playground','shopper','inbox','privacy']) {
+    const href = await page.locator('#wp-admin-bar-drmn-ai-'+id+' > a').evaluate(el=>el.href);
+    assert.ok(await menu.locator('a').evaluateAll((links,href)=>links.some(a=>a.href===href),href),id);
+  }
+  await menu.getByRole('link',{name:'Mystery shopper'}).click();
+  await page.locator('html[data-doorman-tab="shopper"] #dai-shop').waitFor({state:'visible'});
+  await page.goto(origin+'/wp-admin/plugins.php');
   await root.hover();
   await submenu.waitFor({state:'visible'});
   await checkBrand();
@@ -58,6 +72,11 @@ try {
   const nameField = page.locator('#fd-assistant_name');
   const original = await nameField.inputValue();
   await nameField.fill('Local unsaved draft');
+  await sidebar.locator(':scope > a').hover();
+  await page.locator('#toplevel_page_drmn-ai.opensub').waitFor();
+  await menu.getByRole('link',{name:'Mystery shopper'}).click();
+  await page.locator('#dai-shop').waitFor({state:'visible'});
+  assert.equal(await nameField.inputValue(),'Local unsaved draft');
   for (const id of ['voice','requests','alerts','integrations','shopper','chat','assistant']) {
     await shortcut(id);
     const tab = id === 'voice' ? 'chat' : id;
@@ -92,6 +111,12 @@ try {
   assert.equal(new URL(page.url()).searchParams.get('view'),'privacy');
   await page.setViewportSize({width:1190,height:2360});
   console.log('PASS toolbar navigation, front-end shortcuts and unsaved tab edits');
+  await page.goto(settings);
+  for (const view of ['inbox','privacy']) {
+    await page.locator('#doorman-ai-tabs .drmn-'+view).click();
+    assert.equal(new URL(page.url()).searchParams.get('view'),view);
+    await page.goto(settings);
+  }
   const response = await page.goto(settings);
   assert.equal(response.status(),200);
   await page.locator('#doorman-connected').waitFor();
@@ -123,15 +148,17 @@ try {
   const health = page.locator('.drmn-health');
   const details = health.locator('summary');
   assert.equal(await page.locator('.drmn-alerts').count(), 0);
-  assert.ok(await page.locator('.drmn-heading .drmn-inbox').isVisible());
-  assert.ok(await page.locator('.drmn-heading a[href*="view=privacy"]').isVisible());
+  assert.equal(await page.locator('.drmn-heading a').count(),0);
+  assert.ok(await tabs.locator('.drmn-inbox .drmn-count').isVisible());
+  assert.ok(await tabs.locator('a[href*="view=privacy"]').isVisible());
   assert.equal(await health.locator('table').isVisible(), false);
   for (const width of [1440, 972, 390]) {
     await page.setViewportSize({width,height:844});
     await page.evaluate(()=>window.scrollTo(0,0));
-    for (const button of await page.locator('.drmn-actions .button').all()) {
+    for (const button of await page.locator('#doorman-ai-tabs .drmn-actions a').all()) {
       const centered = await button.evaluate(el => {
         const icon = el.querySelector('.dashicons');
+        if (getComputedStyle(icon).display === 'none') return true;
         const label = document.createRange();
         label.selectNodeContents([...el.childNodes].find(node => node.nodeType === Node.TEXT_NODE && node.textContent.trim()));
         const mid = rect => rect.y + rect.height / 2;
@@ -140,7 +167,7 @@ try {
           Math.abs(mid(box) - mid(el.getBoundingClientRect())) <= 1 &&
           parseFloat(getComputedStyle(icon, '::before').lineHeight) <= box.height;
       });
-      assert.ok(centered, 'Header icon and label should align at ' + width + 'px');
+      assert.ok(centered, 'Navigation icon and label should align at ' + width + 'px');
     }
     const statusBox = await health.boundingBox(), previewBox = await preview.boundingBox();
     if(width > 390) assert.equal(statusBox.y, previewBox.y);
