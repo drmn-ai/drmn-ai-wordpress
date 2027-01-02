@@ -67,6 +67,8 @@ final class Plugin {
 	}
 
 	public function boot(): void {
+		// Also protect shared records on bulk deletes and WP-CLI, outside the settings UI.
+		SharedInstall::register( plugin_basename( DOORMAN_AI_FILE ) );
 		// Plugins load in turn, so whether Open Concierge is also active is known only once all have.
 		if ( did_action( 'plugins_loaded' ) ) {
 			$this->start();

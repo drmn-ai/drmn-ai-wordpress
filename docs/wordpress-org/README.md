@@ -21,11 +21,15 @@ The standard installation uses the site's own WordPress storage, settings and AI
 
 The two optional connections have different purposes. The Playground opens a temporary preview and passes a draft between tabs. Only the administrator can save it in WordPress. Mystery shopper uses a GitHub-backed account to fetch the hosted visitor profiles. WordPress runs the visit against the site's provider and keeps its report. Explain this division of work if the directory team asks about [serviceware and external services](https://developer.wordpress.org/plugins/wordpress-org/detailed-plugin-guidelines/). The public drmn.ai links explain the service, pricing and privacy. Confirm any separate service terms with the operator before submitting.
 
+## Switching packages
+
+Back up the database. Deactivate the GitHub version and keep its folder in place until you verify the directory version. Move the inactive folder outside the web root using the host's file manager. Choosing Delete on an older copy can erase both packages' data.
+
 ## Verification
 
 The **WordPress directory checks** workflow checks out the exact pull request head on a disposable GitHub-hosted Linux runner and runs the PHP and JavaScript suites. It requires jsdom and checks that no JavaScript tests were skipped. It builds both ZIPs and exercises the directory ZIP on WordPress 7.2 with MySQL, WooCommerce and Plugin Check. Review the `wordpress-directory-review` artifact for the complete scanner output and synthetic dashboard images.
 
-The runner tests installation, database migration and repair, default retention, opt-in expiry, uninstall of all ten active tables and diagnostics, a switch from the 0.3.18 GitHub ZIP with the old plugin deactivated and moved outside the plugins folder, settings and Inbox retention, and WooCommerce HPOS and legacy storage. The HTTPS test uses the public validator kit, local TLS, temporary identities and two synthetic customers. Its AI replies are scripted. No paid provider credentials or production accounts are required. The separate missing-OpenSSL test checks that verification fails closed and the admin sees a warning. Have a maintainer review the authentication change before release.
+The runner tests installation, database migration and repair, default retention, opt-in expiry, uninstall of all ten active tables and diagnostics, a switch from the 0.3.18 GitHub ZIP, an attempt to delete the inactive legacy plugin, removal of the new copy with the old one present, settings and Inbox retention, and WooCommerce HPOS and legacy storage. The HTTPS test uses the public validator kit, local TLS, temporary identities and two synthetic customers. Its AI replies are scripted. No paid provider credentials or production accounts are required. The separate missing-OpenSSL test checks that verification fails closed and the admin sees a warning. Have a maintainer review the authentication change before release.
 
 ### Plugin Check 2.2.0 warnings to review
 

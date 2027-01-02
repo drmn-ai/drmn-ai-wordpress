@@ -81,15 +81,21 @@ echo "PASS uninstall removes all ten runtime tables, settings, requests and diag
 curl -fsSL --retry 3 https://github.com/drmn-ai/drmn-ai-wordpress/releases/download/v0.3.18/doorman-ai.zip -o old.zip
 echo '572950e95f37a39a309f84b457195b707de7575279fd7cf809df900f330d9523  old.zip' | sha256sum -c -
 wp plugin install "$base/old.zip" --activate
-wp option update doorman_ai_settings '{"business":"Open weekdays","assistant_name":"Cam"}' --format=json
+wp option update doorman_ai_settings '{"business":"Open weekdays","assistant_name":"Cam","api_key":"fixture-only","deepgram_api_key":"fixture-voice"}' --format=json
 wp option update doorman_ai_visitor_requests '[{"name":"Avery","email":"avery@example.test","message":"Is there gift wrapping?"}]' --format=json
-# Model a private test site switching channels. Deleting via wp-admin invokes uninstall and erases data.
+# Reproduce a switch with the inactive 0.3.18 copy still present in Plugins.
 wp plugin deactivate doorman-ai
-mv "$site/wp-content/plugins/doorman-ai" "$base/previous-plugin"
 wp plugin install "$src/drmn-ai.zip" --activate
 wp plugin is-active drmn-ai
 test -f "$site/wp-content/plugins/drmn-ai/drmn-ai.php"
 test ! -e "$site/wp-content/plugins/drmn-ai/src/WordPress/GithubUpdater.php"
+php "$src/tests/directory/shared-install.php" "$site"
+# Deleting the new copy while both are inactive must also leave the older install intact.
+wp plugin deactivate drmn-ai
+wp plugin uninstall drmn-ai
+wp eval 'if ("fixture-only" !== get_option("doorman_ai_settings")["api_key"] || "Avery" !== get_option("doorman_ai_visitor_requests")[0]["name"]) throw new Exception("Reverse switch lost data");'
+mv "$site/wp-content/plugins/doorman-ai" "$base/previous-plugin"
+wp plugin install "$src/drmn-ai.zip" --activate
 wp eval 'if ("Open weekdays" !== get_option("doorman_ai_settings")["business"] || "Avery" !== get_option("doorman_ai_visitor_requests")[0]["name"]) throw new Exception("Lost settings or inbox");'
 wp option delete doorman_ai_visitor_requests
 wp plugin install woocommerce --version=11.4.1 --activate
