@@ -131,6 +131,7 @@ try {
   for (const view of ['inbox','privacy']) {
     await page.locator('#doorman-ai-tabs .drmn-'+view).click();
     assert.equal(new URL(page.url()).searchParams.get('view'),view);
+    assert.equal(await page.locator('.drmn-heading a').getAttribute('href'),'https://app.drmn.ai/account');
     await page.goto(settings);
   }
   await page.locator('#doorman-ai-tabs .drmn-installation').click();
@@ -173,7 +174,12 @@ try {
   const health = page.locator('.drmn-health');
   const details = health.locator('summary');
   assert.equal(await page.locator('.drmn-alerts').count(), 0);
-  assert.equal(await page.locator('.drmn-heading a').count(),0);
+  const accountLink = page.locator('.drmn-heading a');
+  assert.equal(await accountLink.count(),1);
+  assert.equal(await accountLink.getAttribute('href'),'https://app.drmn.ai/account');
+  assert.equal(await accountLink.getAttribute('target'),'_blank');
+  assert.match(await accountLink.getAttribute('rel'),/noreferrer/);
+  assert.match(await accountLink.innerText(),/My account/);
   assert.ok(await tabs.locator('.drmn-inbox .drmn-count').isVisible());
   assert.ok(await tabs.locator('a[href*="view=privacy"]').isVisible());
   assert.equal(await health.locator('table').isVisible(), false);
