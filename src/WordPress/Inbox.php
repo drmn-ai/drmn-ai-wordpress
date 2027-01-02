@@ -135,12 +135,12 @@ final class Inbox {
 		exit;
 	}
 
-	public function summary(): void {
+	public function navigation(): void {
 		$counts = $this->counts();
 		?>
 		<div class="drmn-actions">
 			<?php if ( null === $counts ) : ?>
-				<span class="drmn-issues"><?php esc_html_e( 'Inbox unavailable. Check the database status below.', 'drmn-ai' ); ?></span>
+				<span class="drmn-issues"><?php esc_html_e( 'Inbox unavailable. Check the database status in the Status card.', 'drmn-ai' ); ?></span>
 			<?php else : ?>
 				<?php if ( $counts['unsent'] ) : ?>
 					<span class="drmn-issues"><?php
@@ -148,7 +148,7 @@ final class Inbox {
 						echo esc_html( sprintf( __( '%s without email confirmation', 'drmn-ai' ), number_format_i18n( $counts['unsent'] ) ) );
 					?></span>
 				<?php endif; ?>
-				<a class="button drmn-inbox" href="<?php echo esc_url( self::url() ); ?>">
+				<a class="drmn-inbox" href="<?php echo esc_url( self::url() ); ?>">
 					<span class="dashicons dashicons-email-alt" aria-hidden="true"></span>
 					<?php esc_html_e( 'Inbox', 'drmn-ai' ); ?>
 					<span class="drmn-count" aria-hidden="true"><?php echo esc_html( number_format_i18n( $counts['open'] ) ); ?></span>
@@ -158,7 +158,7 @@ final class Inbox {
 					?></span>
 				</a>
 			<?php endif; ?>
-			<a class="button" href="<?php echo esc_url( Privacy::url() ); ?>"><span class="dashicons dashicons-shield" aria-hidden="true"></span><?php esc_html_e( 'Data & privacy', 'drmn-ai' ); ?></a>
+			<a class="drmn-privacy" href="<?php echo esc_url( Privacy::url() ); ?>"><span class="dashicons dashicons-shield" aria-hidden="true"></span><?php esc_html_e( 'Data & privacy', 'drmn-ai' ); ?></a>
 		</div>
 		<?php
 	}

@@ -156,9 +156,19 @@
 			return;
 		const channel = new MessageChannel();
 		active.port = channel.port1;
-		active.port.onmessage = (event) => handle(active, event.data);
+		// Navigation stays in this tab. No URL, provider request or form submission.
+		const shopper = document.querySelector('#doorman-ai-tabs [data-tab="shopper"]');
+		active.port.onmessage = (event) => {
+			if (session === active && shopper && event.data?.show === 'shopper') {
+				shopper.click();
+				shopper.focus({ preventScroll: true });
+				shopper.closest('nav').scrollIntoView({ block: 'start' });
+				return;
+			}
+			handle(active, event.data);
+		};
 		active.tab.postMessage(
-			{ type: 'drmn-admin-v1', ticket: active.ticket },
+			{ type: 'drmn-admin-v1', ticket: active.ticket, shopperTab: !!shopper },
 			origin,
 			[channel.port2],
 		);

@@ -22,7 +22,7 @@ final class ConnectedAdmin {
 
 	public function assets( string $page ): void {
 		if ( 'settings_page_doorman-ai' === $page && current_user_can( 'manage_options' ) ) {
-			wp_enqueue_script( 'doorman-connected', plugins_url( 'assets/connected-admin.js', DOORMAN_AI_FILE ), array( 'wp-i18n' ), DOORMAN_AI_VERSION, true );
+			wp_enqueue_script( 'doorman-connected', plugins_url( 'assets/connected-admin.js', DOORMAN_AI_FILE ), array( 'wp-i18n' ), DOORMAN_AI_VERSION . '-1', true );
 			wp_set_script_translations( 'doorman-connected', 'drmn-ai' );
 		}
 	}

@@ -39,7 +39,7 @@ html[data-doorman-tab="shopper"] .drmn-content > form{display:none}
 	color:var(--drmn-ink);
 	container-type:inline-size;
 }
-.drmn-heading, .drmn-actions, .drmn-card-title, .drmn-preview-actions {
+.drmn-heading, .drmn-card-title, .drmn-preview-actions {
 	display:flex;
 	flex-wrap:wrap;
 	align-items:center;
@@ -57,33 +57,16 @@ html[data-doorman-tab="shopper"] .drmn-content > form{display:none}
 }
 .drmn-heading img {margin-inline-end:9px}
 .drmn-heading h1 em {color:#95691f;font-style:normal}
-.drmn-actions .button {
-	display:inline-flex;
-	align-items:center;
-	gap:7px;
-	padding:4px 12px;
-	border:1px solid #c6cedc;
-	border-radius:8px;
-	background:white;
-	color:var(--drmn-ink);
-	font-weight:500;
+.drmn-actions {
+	display:grid;
+	gap:4px;
+	grid-column:1 / -1;
+	border-top:1px solid var(--drmn-line);
+	margin-top:4px;
+	padding-top:8px;
 }
-.drmn-actions .button:hover {background:#f5f7fb;color:var(--drmn-ink);border-color:#8d98af}
-/* Core gives button icons a taller line box than their glyph. Center the glyph itself. */
-.doorman-ai-settings .drmn-actions .button .dashicons {
-	display:inline-flex;
-	align-items:center;
-	justify-content:center;
-	flex:none;
-	width:18px;
-	height:18px;
-	margin:0;
-	padding:0;
-	font-size:18px;
-	line-height:1;
-}
-.drmn-actions .button .dashicons::before {line-height:1}
-.drmn-count {font-size:12px;font-weight:600;line-height:20px;min-width:20px;border-radius:20px;text-align:center;background:var(--drmn-ink);color:#fff}
+.drmn-actions .drmn-issues {grid-column:1 / -1;margin:0 10px;overflow-wrap:anywhere}
+.drmn-count {margin-inline-start:auto;padding-inline:3px;box-sizing:border-box;font-size:12px;font-weight:600;line-height:20px;min-width:20px;border-radius:20px;text-align:center;background:var(--drmn-ink);color:#fff}
 .drmn-overview, .drmn-editor {display:grid;gap:16px}
 .drmn-overview {grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:18px}
 .drmn-overview > *, .drmn-content > form, #doorman-ai-tabs {
@@ -154,7 +137,8 @@ html[data-doorman-tab="shopper"] .drmn-content > form{display:none}
 	top:calc(var(--wp-admin--admin-bar--height,32px) + 12px);
 }
 #doorman-ai-tabs:after {display:none}
-#doorman-ai-tabs .nav-tab {
+#doorman-ai-tabs a {
+	text-decoration:none;
 	float:none;
 	display:flex;
 	align-items:center;
@@ -171,10 +155,11 @@ html[data-doorman-tab="shopper"] .drmn-content > form{display:none}
 	white-space:normal;
 	overflow-wrap:anywhere;
 }
-#doorman-ai-tabs .nav-tab:hover {background:#eff2f8;color:var(--drmn-ink)}
+#doorman-ai-tabs .dashicons {flex:none}
+#doorman-ai-tabs a:hover {background:#eff2f8;color:var(--drmn-ink)}
 #doorman-ai-tabs .nav-tab-active, #doorman-ai-tabs .nav-tab-active:hover {background:var(--drmn-ink);color:#fff;font-weight:600}
 #doorman-ai-tabs .nav-tab-active .dashicons {color:#e3c480}
-#doorman-ai-tabs .nav-tab:focus-visible, .drmn-overview summary:focus-visible {outline:2px solid #2271b1;outline-offset:1px;box-shadow:none}
+#doorman-ai-tabs a:focus-visible, .drmn-overview summary:focus-visible {outline:2px solid #2271b1;outline-offset:1px;box-shadow:none}
 .drmn-content form {margin:0}
 .drmn-content .doorman-ai-panel > h2 {margin-bottom:14px}
 .drmn-content .doorman-ai-panel > h2:not(:first-child) {margin-top:1.4em}
@@ -189,7 +174,8 @@ html[data-doorman-tab="shopper"] .drmn-content > form{display:none}
 @container (max-width:920px) {
 	.drmn-editor {grid-template-columns:minmax(0,1fr);gap:12px}
 	#doorman-ai-tabs {position:static;grid-template-columns:repeat(3,minmax(0,1fr));padding:5px}
-	#doorman-ai-tabs .nav-tab {padding:9px}
+	#doorman-ai-tabs a {padding:9px}
+	.drmn-actions {grid-template-columns:repeat(2,minmax(0,1fr));margin-top:0;padding-top:4px}
 	.drmn-overview {gap:12px;margin-bottom:12px}
 	.drmn-overview > *, .drmn-content > form {padding:15px}
 }
@@ -197,21 +183,18 @@ html[data-doorman-tab="shopper"] .drmn-content > form{display:none}
 	.drmn-overview {grid-template-columns:minmax(0,1fr)}
 	.drmn-overview > * {padding:12px 14px}
 	.drmn-heading {margin:12px 0}
-	.drmn-actions {gap:6px}
 	.drmn-preview-actions {gap:5px 10px}
 	.drmn-overview #doorman-connected .button {min-height:36px;padding:6px 10px}
 	.drmn-overview summary {line-height:1.7}
-	.drmn-actions .button {font-size:13px;padding:3px 9px;line-height:1.5}
 	#doorman-ai-tabs {grid-template-columns:repeat(2,minmax(0,1fr))}
-	#doorman-ai-tabs .nav-tab {font-size:13px;gap:6px;padding:9px 6px}
+	#doorman-ai-tabs a {font-size:13px;gap:6px;padding:9px 6px}
 	.drmn-content .form-table th {width:auto;padding-bottom:4px}
 	.drmn-content .form-table td {padding-top:0}
 	.drmn-overview .drmn-status :is(th,td) {padding:7px}
 }
 @container (max-width:360px) {
 	#doorman-ai-tabs .dashicons {display:none}
-	.drmn-actions .button {padding-inline:7px}
 }
-@media (max-height:480px) {
+@media (max-height:560px) {
 	#doorman-ai-tabs {position:static}
 }

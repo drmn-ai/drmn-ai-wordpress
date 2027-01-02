@@ -33,9 +33,9 @@ A copy from before this updater cannot see those releases. Upload one zip that i
 
 WordPress then opens **Settings → drmn.ai**. The **Settings** link on the Plugins screen goes to the same page.
 
-## Toolbar shortcuts
+## WordPress shortcuts
 
-While signed in with permission to manage settings, open **drmn.ai** in the WordPress toolbar on your site or in wp-admin. Choose **Assistant & Widget** to change the greeting and instructions, **Chat models** to choose a provider or model, or **Voice calls** to jump straight to voice settings. Switching between settings tabs keeps unsaved edits in the form. **Playground** takes you to the optional preview. Opening the menu never starts a test or connects your account.
+While signed in with permission to manage settings, open **drmn.ai** in the wp-admin sidebar or the WordPress toolbar. **Settings → drmn.ai** still opens the same page. The left navigation on that page includes **Inbox** with its open request count and **Data & privacy**. Choose **Assistant & Widget** to change the greeting and instructions, **Chat models** to choose a provider or model, or **Voice calls** to jump straight to voice settings. Switching between settings tabs keeps unsaved edits in the form. **Playground** takes you to the optional preview. Opening the menu never starts a test or connects your account.
 
 ## Try a draft in the Playground
 
@@ -47,7 +47,7 @@ Check your setup, edit House rules or Knowledge, and test one reply at a time as
 
 ## Optional Mystery shopper
 
-Mystery shopper has its own free account connection. Under **Settings → drmn.ai → Mystery shopper**, connect with GitHub, compare the code, approve and return within ten minutes. Any site administrator with the manage_options capability can then run visits. Disconnect in the tab to remove the site link before uninstalling. [Manage the account](https://app.drmn.ai/wordpress) to revoke every link, including one left behind after an offline disconnect.
+Choose **drmn.ai → Mystery shopper** in the WordPress sidebar to open the visitor profiles directly. Mystery shopper has its own free account connection. Under **Settings → drmn.ai → Mystery shopper**, connect with GitHub, compare the code, approve and return within ten minutes. Any site administrator with the manage_options capability can then run visits. Disconnect in the tab to remove the site link before uninstalling. [Manage the account](https://app.drmn.ai/wordpress) to revoke every link, including one left behind after an offline disconnect.
 
 Choose one of four profiles, edit the goal and start a visit. Use fictional data. Your site runs two questions, two answers and a review with the saved chat model. This is a text simulation, including the personal agent profile. It uses public knowledge without customer tools, orders or live delivery. The separate limit is 100 AI steps per site per UTC day. Your provider can bill these calls and retries. Review the suggestions yourself. Nothing is published automatically.
 

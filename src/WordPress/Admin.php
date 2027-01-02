@@ -46,11 +46,14 @@ final class Admin {
 	 * script runs in the footer with the provider catalog it needs. The Inbox and Privacy views use neither.
 	 */
 	public function enqueue( string $hook ): void {
+		if ( current_user_can( 'manage_options' ) && ! is_network_admin() && ! is_user_admin() ) {
+			wp_add_inline_style( 'common', '#adminmenu #toplevel_page_drmn-ai .wp-menu-image img{width:20px;height:20px;padding:7px 0 0;opacity:1}' );
+		}
 		if ( 'settings_page_' . self::PAGE !== $hook || '' !== $this->requestedView() ) {
 			return;
 		}
 		$base = plugins_url( 'assets/', DOORMAN_AI_FILE );
-		wp_enqueue_style( 'doorman-ai-admin', $base . 'admin.css', array(), DOORMAN_AI_VERSION . '-3' );
+		wp_enqueue_style( 'doorman-ai-admin', $base . 'admin.css', array(), DOORMAN_AI_VERSION . '-4' );
 		wp_register_script( 'doorman-ai-admin-tabs', false, array(), DOORMAN_AI_VERSION, false );
 		wp_enqueue_script( 'doorman-ai-admin-tabs' );
 		wp_add_inline_script( 'doorman-ai-admin-tabs', $this->tabBootScript() );
@@ -58,7 +61,7 @@ final class Admin {
 		if ( ! is_string( $json ) ) {
 			return;
 		}
-		wp_enqueue_script( 'doorman-ai-admin', $base . 'admin.js', array(), DOORMAN_AI_VERSION, true );
+		wp_enqueue_script( 'doorman-ai-admin', $base . 'admin.js', array(), DOORMAN_AI_VERSION . '-1', true );
 		wp_add_inline_script( 'doorman-ai-admin', 'var doormanAiCatalog = ' . $json . ';', 'before' );
 	}
 
@@ -71,6 +74,45 @@ final class Admin {
 
 	public function menu(): void {
 		add_options_page( 'drmn.ai', 'drmn.ai', 'manage_options', self::PAGE, array( $this, 'page' ) );
+
+		if ( is_network_admin() || is_user_admin() || ! current_user_can( 'manage_options' ) ) {
+			return;
+		}
+
+		// Point the flyout at the original settings screen. Its hook, saved links and
+		// Settings API redirects stay the same regardless of how the user arrives.
+		add_menu_page( 'drmn.ai', 'drmn.ai', 'manage_options', 'drmn-ai', '', plugins_url( 'assets/drmn.svg', DOORMAN_AI_FILE ) );
+		add_submenu_page( 'drmn-ai', 'drmn.ai', __( 'Settings', 'drmn-ai' ), 'manage_options', 'options-general.php?page=' . self::PAGE );
+		remove_submenu_page( 'drmn-ai', 'drmn-ai' ); // Remove WordPress's automatic duplicate of the parent.
+		$base = admin_url();
+		foreach ( self::shortcuts() as $items ) {
+			foreach ( $items as [ $label, $href ] ) {
+				if ( str_starts_with( $href, $base ) ) {
+					add_submenu_page( 'drmn-ai', $label, esc_html( $label ), 'manage_options', substr( $href, strlen( $base ) ) );
+				}
+			}
+		}
+	}
+
+	/** @return array<string,array<string,array{string,string}>> Local links shared by the toolbar and sidebar. */
+	private static function shortcuts(): array {
+		$url   = admin_url( 'options-general.php?page=' . self::PAGE );
+		$tabs  = '#doorman-ai-tabs';
+		$links = array(
+			'assistant'    => array( self::tabLabel( 'assistant' ), $url . '&tab=assistant' . $tabs ),
+			'chat'         => array( __( 'Chat models', 'drmn-ai' ), $url . '&tab=chat' . $tabs ),
+			'voice'        => array( __( 'Voice calls', 'drmn-ai' ), $url . '&tab=chat#doorman-voice-calls' ),
+			'requests'     => array( self::tabLabel( 'requests' ), $url . '&tab=requests' . $tabs ),
+			'integrations' => array( self::tabLabel( 'integrations' ), $url . '&tab=integrations' . $tabs ),
+			'alerts'       => array( self::tabLabel( 'alerts' ), $url . '&tab=alerts' . $tabs ),
+		);
+		$tools = array(
+			'playground' => array( __( 'Playground', 'drmn-ai' ), $url . '#doorman-connected' ),
+			'shopper'    => array( self::tabLabel( 'shopper' ), $url . '&tab=shopper' . $tabs ),
+			'inbox'      => array( __( 'Inbox', 'drmn-ai' ), Inbox::url() ),
+			'privacy'    => array( __( 'Data & privacy', 'drmn-ai' ), Privacy::url() ),
+		);
+		return array( 'settings' => $links, 'tools' => $tools );
 	}
 
 	/** Site-local shortcuts only. No provider requests, analytics or Inbox queries on page views. */
@@ -88,22 +130,7 @@ final class Admin {
 				'meta'  => array( 'menu_title' => esc_attr__( 'drmn.ai shortcuts', 'drmn-ai' ) ),
 			)
 		);
-		$tabs  = '#doorman-ai-tabs';
-		$links = array(
-			'assistant'    => array( self::tabLabel( 'assistant' ), $url . '&tab=assistant' . $tabs ),
-			'chat'         => array( __( 'Chat models', 'drmn-ai' ), $url . '&tab=chat' . $tabs ),
-			'voice'        => array( __( 'Voice calls', 'drmn-ai' ), $url . '&tab=chat#doorman-voice-calls' ),
-			'requests'     => array( self::tabLabel( 'requests' ), $url . '&tab=requests' . $tabs ),
-			'integrations' => array( self::tabLabel( 'integrations' ), $url . '&tab=integrations' . $tabs ),
-			'alerts'       => array( self::tabLabel( 'alerts' ), $url . '&tab=alerts' . $tabs ),
-		);
-		$tools = array(
-			'playground' => array( __( 'Playground', 'drmn-ai' ), $url . '#doorman-connected' ),
-			'shopper'    => array( self::tabLabel( 'shopper' ), $url . '&tab=shopper' . $tabs ),
-			'inbox'      => array( __( 'Inbox', 'drmn-ai' ), Inbox::url() ),
-			'privacy'    => array( __( 'Data & privacy', 'drmn-ai' ), Privacy::url() ),
-		);
-		foreach ( array( 'settings' => $links, 'tools' => $tools ) as $group => $items ) {
+		foreach ( self::shortcuts() as $group => $items ) {
 			$parent = 'drmn-ai-' . $group;
 			$bar->add_group(
 				array(
@@ -464,6 +491,7 @@ final class Admin {
 			echo '<span class="dashicons dashicons-' . esc_attr( $icons[ $id ] ) . '" aria-hidden="true"></span>';
 			echo esc_html( self::tabLabel( $id ) ) . '</a>';
 		}
+		( new Inbox( $this->plugin ) )->navigation();
 		echo '</nav>';
 	}
 
@@ -821,9 +849,8 @@ final class Admin {
 			( new Privacy( $this->plugin ) )->page();
 			return;
 		}
-		$inbox = new Inbox( $this->plugin );
 		if ( 'inbox' === $this->requestedView() ) {
-			$inbox->page();
+			( new Inbox( $this->plugin ) )->page();
 			return;
 		}
 		$this->plugin->lists()->maybeRefreshSoon();
@@ -831,7 +858,6 @@ final class Admin {
 		<div class="wrap doorman-ai-settings">
 			<div class="drmn-heading">
 				<h1 id="drmn-settings" tabindex="-1"><img src="<?php echo esc_url( plugins_url( 'assets/drmn.svg', DOORMAN_AI_FILE ) ); ?>" alt="" width="38" height="38"><span>drmn<em>.ai</em></span></h1>
-				<?php $inbox->summary(); ?>
 			</div>
 			<hr class="wp-header-end">
 			<div class="drmn-overview">

@@ -36,7 +36,7 @@ Use the optional Playground to try an answer before and after changing a house r
 
 Use HTTPS for the Playground, voice and personal agents. Agents also need pretty permalinks and PHP OpenSSL. Upgrading from Open Concierge? Back up first. Activate drmn.ai, deactivate Open Concierge, then check the migrated settings and conversations before removing the old plugin.
 
-If you manage site settings, open drmn.ai in the WordPress toolbar to jump to Chat models, Voice calls or the Playground while viewing your site.
+If you manage site settings, use drmn.ai in the sidebar or toolbar for Mystery shopper, Inbox and Data & privacy.
 
 [Setup guide](https://drmn.ai/docs/wordpress)
 
