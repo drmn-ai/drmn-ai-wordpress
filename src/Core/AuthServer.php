@@ -535,7 +535,7 @@ final class AuthServer {
 	private function accepted( string $host ): bool {
 		$block = (array) ( $this->options['block'] ?? array() );
 		$allow = (array) ( $this->options['allow'] ?? array() );
-		if ( in_array( $host, $block, true ) ) {
+		if ( AgentDirectory::isBlocked( $host, $block ) ) {
 			return false;
 		}
 		return ! $allow || in_array( $host, $allow, true );

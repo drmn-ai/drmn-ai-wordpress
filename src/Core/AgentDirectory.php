@@ -202,4 +202,46 @@ final class AgentDirectory {
 		$host = strtolower( $parts['host'] );
 		return isset( $parts['port'] ) && 443 !== $parts['port'] ? $host . ':' . $parts['port'] : $host;
 	}
+
+	/**
+	 * A host written in a block list, in the form httpsHost gives: lowercase, no trailing DNS root dot, default port
+	 * removed. Null when it is not a bare host or host:port. Only for comparing against the block list.
+	 */
+	public static function blockHost( string $host ): ?string {
+		if ( ! preg_match( '/^(?:[a-z0-9.-]+|\[[a-f0-9:.]+\])(?::\d{1,5})?$/i', $host ) ) {
+			return null;
+		}
+		$parsed = self::httpsHost( 'https://' . $host );
+		if ( null === $parsed ) {
+			return null;
+		}
+		$normal = (string) preg_replace( '/\.(?=:\d+$|$)/', '', $parsed );
+		$name   = (string) preg_replace( '/:\d+$/', '', $normal );
+		if ( ! str_starts_with( $name, '[' ) ) {
+			if ( strlen( $name ) > 253 ) {
+				return null;
+			}
+			foreach ( explode( '.', $name ) as $part ) {
+				if ( ! preg_match( '/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/', $part ) ) {
+					return null;
+				}
+			}
+		}
+		return $normal;
+	}
+
+	/**
+	 * Whether a host is on a block list, however the entry was written (case, root dot, default port).
+	 *
+	 * @param array<int,mixed> $block
+	 */
+	public static function isBlocked( string $host, array $block ): bool {
+		$normal = self::blockHost( $host ) ?? $host;
+		foreach ( $block as $entry ) {
+			if ( ( self::blockHost( (string) $entry ) ?? (string) $entry ) === $normal ) {
+				return true;
+			}
+		}
+		return false;
+	}
 }
