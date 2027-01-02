@@ -262,6 +262,11 @@ final class Admin {
 			}
 		}
 		$this->assignChoice( $input, $out, 'assistant_name', '', false, true, 0 );
+		// A new or changed name keeps the 100-character limit that Admin and Draft mode use.
+		// An unchanged saved name stays as it is, so saving never shortens it.
+		if ( $out['assistant_name'] !== (string) $old['assistant_name'] ) {
+			$out['assistant_name'] = mb_substr( (string) $out['assistant_name'], 0, 100 );
+		}
 		foreach ( array( 'deepgram_listen_model', 'deepgram_think_model', 'deepgram_speak_model', 'openai_voice_model', 'openai_voice_name', 'gemini_voice_model', 'gemini_voice_name' ) as $field ) {
 			$this->assignChoice( $input, $out, $field, (string) Plugin::defaults()[ $field ], true, false, 120 );
 		}

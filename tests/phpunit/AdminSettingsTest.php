@@ -117,6 +117,13 @@ final class AdminSettingsTest extends TestCase {
 		$this->assertSame( 'aura-2-thalia-en', $out['deepgram_speak_model'] );
 	}
 
+	public function testChangedDoormanNameKeepsTheDraftLimitAndSavedNameStays(): void {
+		$long = str_repeat( 'N', 101 );
+		$this->save( array( 'assistant_name' => $long ) );
+		$this->assertSame( $long, $this->admin()->sanitize( array( 'assistant_name' => $long ) )['assistant_name'] );
+		$this->assertSame( str_repeat( 'M', 100 ), $this->admin()->sanitize( array( 'assistant_name' => str_repeat( 'M', 101 ) ) )['assistant_name'] );
+	}
+
 	public function testLegacyPlainFieldsAndCheckboxesStillSanitize(): void {
 		$this->save( array( 'chat_enabled' => 1, 'assistant_name' => 'Ada', 'instructions' => 'Be brief.' ) );
 		$out = $this->admin()->sanitize(
