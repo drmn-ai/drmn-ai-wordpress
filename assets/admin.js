@@ -388,6 +388,9 @@
 		if ( event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey ) { return; }
 		var link = event.target.closest( 'a[href]' );
 		if ( ! link ) { return; }
+		// On phones the parent expands the native menu. Only its shortcuts navigate.
+		var drawer = document.querySelector( '#wpwrap.wp-responsive-open #wp-admin-bar-menu-toggle' );
+		if ( drawer && link.classList.contains( 'menu-top' ) ) { return; }
 		var url = new URL( link.href );
 		if ( url.origin !== location.origin || url.pathname !== location.pathname ||
 			url.searchParams.get( 'page' ) !== 'doorman-ai' || url.searchParams.has( 'view' ) ) { return; }
@@ -395,6 +398,7 @@
 		var target = document.getElementById( url.hash.slice( 1 ) || 'drmn-settings' );
 		if ( ! target ) { return; }
 		event.preventDefault();
+		if ( drawer ) { drawer.click(); }
 		if ( tab ) { showTab( tab, false ); }
 		if ( target.id === 'doorman-ai-tabs' ) {
 			target.querySelector( '.nav-tab-active' ).focus( { preventScroll: true } );

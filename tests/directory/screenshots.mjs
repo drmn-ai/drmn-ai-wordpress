@@ -98,6 +98,16 @@ try {
   await shortcut('playground');
   assert.ok(await page.locator('#doorman-connected [data-launch]').evaluate(el=>document.activeElement===el));
   assert.equal(await nameField.inputValue(),'Local unsaved draft');
+  // A local jump must close the mobile drawer so it cannot obscure the new panel.
+  await page.setViewportSize({width:390,height:844});
+  await page.locator('#wp-admin-bar-menu-toggle a').click();
+  await sidebar.locator(':scope > a').click();
+  await menu.getByRole('link',{name:'Mystery shopper'}).click();
+  await page.locator('#dai-shop').waitFor({state:'visible'});
+  assert.equal(await page.locator('#wpwrap.wp-responsive-open').count(),0);
+  assert.equal(await page.locator('#wp-admin-bar-menu-toggle a').getAttribute('aria-expanded'),'false');
+  assert.equal(await nameField.inputValue(),'Local unsaved draft');
+  await page.setViewportSize({width:1250,height:860});
   // Leave the page without saving. The next visit must read the original name.
   await page.goto(origin+'/');
   await checkBrand();
