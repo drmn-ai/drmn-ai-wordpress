@@ -29,6 +29,12 @@ drmn.ai is distributed as a GitHub Release. A copy for the wordpress.org plugin 
 
 The GitHub zip contains a single folder, `doorman-ai/`. Do not rename it: WordPress uses that folder name to recognize the plugin on later updates.
 
+**Already using Doorman.ai? Back up your database before switching packages.** The GitHub and directory copies share settings, saved keys and visitor records. An older copy's **Delete** action can erase all of them, even if you have already activated drmn.ai. For a normal update, use the same package and choose **Replace current with uploaded**.
+
+To switch from `doorman-ai/` to `drmn-ai/`, deactivate Doorman.ai, leave its files in place and activate drmn.ai. Check your settings and Inbox. Have your host move only the inactive folder outside the web root. Never use **Delete** on the old copy. The safeguard against older uninstallers requires the new plugin to be running. It cannot protect a site with both copies inactive, a network where the new plugin is not loaded, or a command that skips loading plugins.
+
+If you already deleted the old plugin and see blank settings, avoid saving the form. Download a pre-deletion database backup and a current one. Compare on an isolated copy first. Settings live in the site's `doorman_ai_settings` option. Inbox records live in `doorman_ai_visitor_requests` and the site's `doormanai_leads` table. Check privacy and retention decisions before recovering records. The Admin preview has no backup of your provider keys.
+
 A copy from before this updater cannot see those releases. Upload one zip that includes the updater and choose **Replace current with uploaded**. After that, WordPress checks [GitHub Releases](https://github.com/drmn-ai/drmn-ai-wordpress/releases) for a newer `doorman-ai.zip`. A new version shows the usual notice on the Plugins screen and on Dashboard → Updates, and updates with one click. **Enable auto-updates** on the Plugins screen uses WordPress's own updater. That check also runs during WP-Cron, so an automatic update can install when nobody is in wp-admin. Uploading a newer zip yourself still works. Settings and data are kept.
 
 WordPress then opens **Settings → drmn.ai**. The **Settings** link on the Plugins screen goes to the same page.

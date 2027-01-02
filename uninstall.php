@@ -7,8 +7,17 @@
 
 defined( 'WP_UNINSTALL_PLUGIN' ) || exit;
 
+// Even deactivated copies still own the shared data. Check before touching any site
+// or network records. During bulk deletion WP_UNINSTALL_PLUGIN can name an earlier file.
+foreach ( array( 'doorman-ai/doorman-ai.php', 'drmn-ai/drmn-ai.php' ) as $doorman_ai_entry ) {
+	$doorman_ai_file = WP_PLUGIN_DIR . '/' . $doorman_ai_entry;
+	if ( is_file( $doorman_ai_file ) && realpath( dirname( $doorman_ai_file ) ) !== __DIR__ ) {
+		return;
+	}
+}
+
 /** Removes one site's tables, settings, visitor requests, alerts and sign-in transients. */
-function doorman_ai_uninstall_site(): void {
+$doorman_ai_uninstall_site = static function (): void {
 	global $wpdb;
 	foreach ( array( 'sessions', 'jtis', 'conversations', 'events', 'requests', 'grants', 'codes', 'tokens', 'bindings', 'leads' ) as $doorman_ai_table ) {
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery
@@ -43,16 +52,16 @@ function doorman_ai_uninstall_site(): void {
 	$wpdb->query( "DELETE FROM {$wpdb->options} WHERE option_name LIKE 'doorman\\_ai\\_alert\\_mail\\_%'" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 	$wpdb->query( "DELETE FROM {$wpdb->options} WHERE option_name LIKE '\\_transient\\_doorman\\_ai\\_sample\\_%' OR option_name LIKE '\\_transient\\_timeout\\_doorman\\_ai\\_sample\\_%'" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 	$wpdb->query( "DELETE FROM {$wpdb->options} WHERE option_name LIKE '\\_transient\\_%dai\\_signin\\_%' OR option_name LIKE '\\_transient\\_timeout\\_dai\\_signin\\_%'" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
-}
+};
 
 if ( is_multisite() ) {
 	foreach ( get_sites( array( 'fields' => 'ids', 'number' => 0 ) ) as $doorman_ai_site ) {
 		switch_to_blog( (int) $doorman_ai_site );
-		doorman_ai_uninstall_site();
+		$doorman_ai_uninstall_site();
 		restore_current_blog();
 	}
 } else {
-	doorman_ai_uninstall_site();
+	$doorman_ai_uninstall_site();
 }
 // User meta is shared by the whole network.
 delete_metadata( 'user', 0, 'doorman_ai_alert_dismissed', '', true );
