@@ -157,7 +157,7 @@ The widget appears on every page of the public site. Its header says it's an AI 
 
 **What the assistant knows.** It answers from your site's name, tagline, home page, list of published pages, and a keyword search of your published, public content (pages, posts, products, and other public post types). Password-protected content is left out. It doesn't browse other websites. It is told to say it doesn't know, and point to a relevant page or your contact page, rather than invent prices, policies, or availability.
 
-**Capabilities.** Under **Settings → drmn.ai → Integrations → Capabilities**, each extra behavior is its own module with its own switch. The plugin includes signed-in order lookup, lead capture and human handoff, Deeper WooCommerce, and Google Calendar booking. An add-on plugin registers another one on `doorman_ai_register_capabilities` without changing drmn.ai. See [Capabilities](capabilities.md).
+**Capabilities.** Under **Settings → drmn.ai → Integrations**, expand a feature in its card to change its settings. The plugin includes signed-in order lookup, lead capture and human handoff, Deeper WooCommerce, and Google Calendar booking. An add-on plugin registers another one on `doorman_ai_register_capabilities` without changing drmn.ai. See [Capabilities](capabilities.md).
 
 **What it still can't do.** It cannot place, change, or cancel an order on its own, and it cannot hand a conversation to a live person. Lead capture can take a confirmed follow-up. With WooCommerce, Deeper WooCommerce can check one order, look up a live price, and show an add-to-cart button the visitor clicks.
 
@@ -343,7 +343,7 @@ In **Settings → drmn.ai → Integrations**, review the saved setup by type. Wo
 
 ### Optional Playground
 
-The Playground uses a free drmn.ai account. Use HTTPS and save your chat provider key before testing. Choose **Settings → drmn.ai → Open preview on drmn.ai**. Earlier versions called this button **Open Doorman Admin**. Keep the WordPress tab open. Choose **Continue with GitHub** if prompted, then return to the Admin tab WordPress opened. Check your site address before continuing. The plugin still works without a drmn.ai account. If your browser or site policy blocks the new tab, use the existing local controls.
+Connected Admin uses a free drmn.ai account. Its Knowledge screen shows the page scope and exclusion count. Change excluded addresses in WordPress. Voice tests, Mystery shopper and model comparisons open in WordPress. Use HTTPS and save your chat provider key before testing. Choose **Settings → drmn.ai → Open preview on drmn.ai**. Earlier versions called this button **Open Doorman Admin**. Keep the WordPress tab open. Choose **Continue with GitHub** if prompted, then return to the Admin tab WordPress opened. Check your site address before continuing. The plugin still works without a drmn.ai account. If your browser or site policy blocks the new tab, use the existing local controls.
 
 1. Check your site, provider, integration status and usage for the last 30 days.
 2. Choose **House rules** to edit channels and instructions. Use **Knowledge** for the greeting, name and business facts.

@@ -86,5 +86,59 @@
     "signin_enabled",
     "vapi_voice_model",
     "vapi_voice_name"
-  ]
+  ],
+  "connected": {
+    "draftFields": [
+      "agents_enabled",
+      "assistant_name",
+      "business",
+      "chat_enabled",
+      "greeting",
+      "instructions",
+      "pages_scope",
+      "requests_enabled",
+      "voice_enabled"
+    ],
+    "localRoutes": {
+      "widget": [
+        "assistant"
+      ],
+      "voice": [
+        "play-voice",
+        "voice"
+      ],
+      "agents": [
+        "requests"
+      ],
+      "rules": [
+        "rules"
+      ],
+      "knowledge": [
+        "skip_pages"
+      ],
+      "models": [
+        "chat",
+        "voice",
+        "compare"
+      ],
+      "play": [
+        "play-voice",
+        "shopper",
+        "compare",
+        "playground"
+      ],
+      "integrations": [
+        "integrations"
+      ],
+      "usage": [
+        "alerts"
+      ]
+    },
+    "capabilities": {
+      "CalendarBooking": "calendar-booking",
+      "LeadCapture": "lead-capture",
+      "OrdersLookup": "woocommerce-orders",
+      "WooShop": "woocommerce"
+    }
+  }
 }

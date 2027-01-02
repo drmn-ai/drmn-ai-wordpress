@@ -26,7 +26,7 @@ function expect( bool $ok, string $label ): void {
 }
 
 $wpdb = new DoormanTestWpdb();
-$settings = array( 'api_key' => 'private-key', 'requests_email' => 'private@example.org', 'business' => 'Live facts', 'booking_url' => 'https://calendar.example.org/reserve', 'chat_enabled' => 1, 'assistant_name' => str_repeat( 'N', 101 ) );
+$settings = array( 'api_key' => 'private-key', 'requests_email' => 'private@example.org', 'business' => 'Live facts', 'pages_scope' => 'all', 'skip_pages' => "/private/path/\n42\n42", 'booking_url' => 'https://calendar.example.org/reserve', 'chat_enabled' => 1, 'assistant_name' => str_repeat( 'N', 101 ) );
 $GLOBALS['doorman_test_options'][ Plugin::OPTION ] = $settings;
 set_transient( 'dai_overview', 'Saved site cache', 600 );
 $admin = new ConnectedAdmin( Plugin::instance() );
@@ -46,6 +46,8 @@ $input = array(
 foreach ( array( 'api_key', 'base_url', 'requests_email', 'model', 'capabilities' ) as $key ) {
 	expect( null === ConnectedAdmin::patch( array( $key => 'unauthorized' ) ), 'Reject unrelated settings' );
 }
+$long_name = str_repeat( 'a', 101 );
+expect( null === ConnectedAdmin::patch( array( 'assistant_name' => $long_name ) ), 'Remote name limit remains in effect' );
 expect( null === ConnectedAdmin::patch( array( 'chat_enabled' => 'true' ) ), 'Strict booleans' );
 expect( null === ConnectedAdmin::patch( array( 'instructions' => str_repeat( 'a', 4001 ) ) ), 'Reject oversized changes' );
 expect( 'disabled' === $admin->dispatch( array_replace( $input, array( 'changes' => array( 'chat_enabled' => false ) ) ) ), 'Respect draft channel switch' );
@@ -62,6 +64,10 @@ foreach ( array(
 ) as $invalid ) {
 	expect( 'invalid' === $admin->play( $invalid + $input ), 'Reject invalid local test' );
 }
+expect( 2 === $data['exclusions'] && 'all' === $data['settings']['pages_scope'], 'Report scope and count without sharing excluded paths' );
+expect( ! isset( $data['settings']['skip_pages'] ), 'Exclusions stay local' );
+expect( null === ConnectedAdmin::patch( array( 'pages_scope' => 'everything' ) ), 'Reject unknown scopes' );
+expect( array( 'fields' => array( 'pages_scope' => 'menus' ) ) === $admin->dispatch( array( 'op' => 'review', 'base' => $data['settings'], 'changes' => array( 'pages_scope' => 'menus' ) ) ), 'Allow draft scope without saving' );
 expect( empty( $GLOBALS['sent'] ), 'No automatic model request' );
 foreach ( array( 'web', 'agent' ) as $channel ) {
 	$input['channel'] = $channel;

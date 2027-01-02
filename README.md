@@ -47,6 +47,8 @@ While signed in with permission to manage settings, open **drmn.ai** in the wp-a
 
 The optional [Playground](https://app.drmn.ai/connect) uses a free drmn.ai account. On an HTTPS site, save your provider key and choose **Settings → drmn.ai → Open preview on drmn.ai**. Sign in with GitHub if prompted. Keep WordPress open. You can still run the plugin without signing in.
 
+The connected dashboard mirrors the site menu. Knowledge lets you draft the Doorman name, instructions, business facts and page scope. Only the number of exclusions is shown. Edit the actual list in WordPress. Links to plugin settings and Playground tools reuse your original tab when available. Selecting a link does not run a test or save changes.
+
 Check your setup, edit House rules or Knowledge, and test one reply at a time as a visitor or a personal agent. WordPress uses your AI provider, which may charge for each test. Use fictional questions. The connection shares selected fields and answers between tabs. Provider keys and visitor records stay out of the preview.
 
 **Send draft to WordPress** returns the changes for review. **Apply draft to form** fills the fields. Only **Save Changes** in WordPress publishes them. See the [step-by-step guide](https://drmn.ai/docs/wordpress#admin) and [data details](https://drmn.ai/docs/data#wordpress-admin).
@@ -210,7 +212,7 @@ A Deepgram call uses one WebSocket. The server mints a JWT at `POST https://api.
 
 ### Capabilities
 
-Each extra behavior is a capability: its own module, with its own on/off switch, under **Settings → drmn.ai → Integrations → Capabilities**. An add-on plugin registers another one on `doorman_ai_register_capabilities` with the same interface. See [Capabilities](docs/capabilities.md).
+Each extra behavior is a capability: its own module, with its own on/off switch, under **Settings → drmn.ai → Integrations**. Expand the feature in its card to change its settings. An add-on plugin registers another one on `doorman_ai_register_capabilities` with the same interface. See [Capabilities](docs/capabilities.md).
 
 | Capability | Default | What it does |
 |---|---|---|

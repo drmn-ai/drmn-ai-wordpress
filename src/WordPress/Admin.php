@@ -53,13 +53,13 @@ final class Admin {
 			return;
 		}
 		$base = plugins_url( 'assets/', DOORMAN_AI_FILE );
-		wp_enqueue_style( 'doorman-ai-admin', $base . 'admin.css', array(), DOORMAN_AI_VERSION . '-8' );
-		wp_enqueue_script( 'drmn-nav', $base . 'navigation.js', array(), DOORMAN_AI_VERSION . '-8', true );
+		wp_enqueue_style( 'doorman-ai-admin', $base . 'admin.css', array(), DOORMAN_AI_VERSION . '-9' );
+		wp_enqueue_script( 'drmn-nav', $base . 'navigation.js', array(), DOORMAN_AI_VERSION . '-9', true );
 		if ( '' !== $this->requestedView() ) {
 			return;
 		}
-		wp_enqueue_script( 'drmn-call', $base . 'test-call.js', array(), DOORMAN_AI_VERSION . '-8', true );
-		wp_enqueue_script( 'drmn-play', $base . 'playground.js', array( 'drmn-call', 'wp-i18n' ), DOORMAN_AI_VERSION . '-8', true );
+		wp_enqueue_script( 'drmn-call', $base . 'test-call.js', array(), DOORMAN_AI_VERSION . '-9', true );
+		wp_enqueue_script( 'drmn-play', $base . 'playground.js', array( 'drmn-call', 'wp-i18n' ), DOORMAN_AI_VERSION . '-9', true );
 		wp_set_script_translations( 'drmn-play', 'drmn-ai' );
 		wp_register_script( 'doorman-ai-admin-tabs', false, array(), DOORMAN_AI_VERSION, false );
 		wp_enqueue_script( 'doorman-ai-admin-tabs' );
@@ -68,7 +68,7 @@ final class Admin {
 		if ( ! is_string( $json ) ) {
 			return;
 		}
-		wp_enqueue_script( 'doorman-ai-admin', $base . 'admin.js', array( 'drmn-nav' ), DOORMAN_AI_VERSION . '-8', true );
+		wp_enqueue_script( 'doorman-ai-admin', $base . 'admin.js', array( 'drmn-nav' ), DOORMAN_AI_VERSION . '-9', true );
 		wp_add_inline_script( 'doorman-ai-admin', 'var doormanAiCatalog = ' . $json . ';', 'before' );
 	}
 
@@ -819,8 +819,7 @@ final class Admin {
 		echo '</table>';
 		echo '</div>';
 		echo '<div class="doorman-ai-panel doorman-ai-panel-integrations" id="doorman-panel-integrations">';
-		Integrations::panel( $p );
-		$this->capabilities();
+		Integrations::panel( $p, $this->capabilitySettings( ... ) );
 		echo '</div>';
 
 		echo '<div class="doorman-ai-panel doorman-ai-panel-alerts" id="doorman-panel-alerts">';
@@ -1234,32 +1233,27 @@ final class Admin {
 
 	// ---------------------------------------------------------------- capabilities
 
-	private function capabilities(): void {
-		$registry = $this->plugin->capabilities();
-		if ( ! $registry->all() ) {
-			return;
-		}
-		echo '<h2>' . esc_html__( 'Capabilities', 'drmn-ai' ) . '</h2>';
-		echo '<p>' . esc_html__( 'Each capability is its own module. Turn off any you do not want. An add-on plugin can add its own here, using the same interface, without changing drmn.ai.', 'drmn-ai' ) . '</p>';
+	private function capabilitySettings( Capability $capability ): void {
 		$stored = $this->plugin->setting( 'capabilities' );
 		$stored = is_array( $stored ) ? $stored : array();
-		foreach ( $registry->all() as $capability ) {
-			$id  = $capability->id();
-			$row = isset( $stored[ $id ] ) && is_array( $stored[ $id ] ) ? $stored[ $id ] : array();
-			echo '<h3 style="margin-bottom:0">' . esc_html( $capability->title() ) . '</h3>';
-			echo '<p class="description" style="margin-top:2px">' . esc_html( $this->capabilityMeta( $capability ) ) . '</p>';
-			echo '<p style="max-width:900px">' . esc_html( $capability->description() ) . '</p>';
-			if ( ! $capability->available() && '' !== $capability->requirement() ) {
-				echo '<p class="description">' . esc_html( $capability->requirement() ) . '</p>';
+		$id  = $capability->id();
+		$row = isset( $stored[ $id ] ) && is_array( $stored[ $id ] ) ? $stored[ $id ] : array();
+		echo '<h4>' . esc_html( $capability->title() ) . '</h4>';
+		echo '<p class="description" style="margin-top:2px">' . esc_html( $this->capabilityMeta( $capability ) ) . '</p>';
+		echo '<p style="max-width:900px">' . esc_html( $capability->description() ) . '</p>';
+		if ( ! $capability->available() && '' !== $capability->requirement() ) {
+			echo '<p class="description">' . esc_html( $capability->requirement() ) . '</p>';
+		}
+		echo '<table class="form-table" role="presentation">';
+		$this->capabilityEnabled( $capability );
+		if ( $capability->available() ) {
+			foreach ( $capability->fields() as $field ) {
+				$this->capabilityField( $id, $field, $row );
 			}
-			echo '<table class="form-table" role="presentation">';
-			$this->capabilityEnabled( $capability );
-			if ( $capability->available() ) {
-				foreach ( $capability->fields() as $field ) {
-					$this->capabilityField( $id, $field, $row );
-				}
-			}
-			echo '</table>';
+		}
+		echo '</table>';
+		if ( $capability instanceof Capabilities\CalendarBooking ) {
+			$capability->connectionSettings();
 		}
 	}
 

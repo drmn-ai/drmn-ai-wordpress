@@ -217,7 +217,28 @@ try {
       assert.ok(await tabs.locator('[data-tab=playground].nav-tab-active').isVisible());
     } else await tabs.locator('[data-tab="'+tab+'"]').click();
     await page.locator('html[data-doorman-tab="'+tab+'"]').waitFor();
-    if(tab==='integrations') await capture(4,editor,page.locator('#doorman-panel-integrations h2').filter({hasText:'Capabilities'}));
+    if(tab==='integrations') {
+      const inventory=page.locator('.doorman-inventory');
+      await capture(4,editor,inventory,true);
+      for(const [field,section] of Object.entries({booking_url:'requests',requests_enabled:'requests',agents_enabled:'requests',chat_provider:'chat',voice_provider:'voice'})){
+        await inventory.locator('[data-field="'+field+'"]').click();
+        assert.equal(await page.locator('html').getAttribute('data-doorman-tab'),section);
+        assert.equal(await page.evaluate(()=>document.activeElement.id),'fd-'+field);
+        await page.goBack();
+        await inventory.waitFor();
+      }
+      for(const [key,group] of Object.entries({'lead-capture':'CRM & leads','calendar-booking':'Bookings',woocommerce:'Website & commerce','woocommerce-orders':'Website & commerce'})){
+        const card=inventory.locator('.drmn-integration-group').filter({hasText:group});
+        const details=card.locator('#drmn-cap-'+key);
+        assert.ok(!await details.locator('table').isVisible());
+        await details.locator('summary').click();
+        assert.ok(await details.locator('table').isVisible());
+        await details.locator('summary').click();
+      }
+      await page.selectOption('#drmn-filter','planned');
+      assert.equal(await inventory.locator('[data-state]:not([data-state=planned]):visible').count(),0);
+      await page.selectOption('#drmn-filter','all');
+    }
     if(tab==='shopper') await capture(5,editor,page.locator('#dai-shop .dai-card').last(),true);
     if(tab==='rules') assert.ok(await page.locator('#fd-instructions').isVisible());
     if(tab==='knowledge') assert.ok(await page.locator('#fd-business').isVisible());

@@ -25,7 +25,7 @@ final class ConnectedAdmin {
 
 	public function assets( string $page ): void {
 		if ( 'settings_page_doorman-ai' === $page && current_user_can( 'manage_options' ) ) {
-			wp_enqueue_script( 'doorman-connected', plugins_url( 'assets/connected-admin.js', DOORMAN_AI_FILE ), array( 'wp-i18n' ), DOORMAN_AI_VERSION . '-8', true );
+			wp_enqueue_script( 'doorman-connected', plugins_url( 'assets/connected-admin.js', DOORMAN_AI_FILE ), array( 'wp-i18n' ), DOORMAN_AI_VERSION . '-9', true );
 			wp_set_script_translations( 'doorman-connected', 'drmn-ai' );
 		}
 	}
@@ -43,7 +43,7 @@ final class ConnectedAdmin {
 				<button type="button" class="button" data-end hidden><?php esc_html_e( 'End session', 'drmn-ai' ); ?></button>
 				<details>
 					<summary><?php esc_html_e( 'What’s shared?', 'drmn-ai' ); ?></summary>
-					<p><?php esc_html_e( 'Sign in with GitHub in a new tab. For up to 30 minutes, app.drmn.ai can display your site name and address, selected settings, instructions, business facts, model, integration status, open request count, usage totals, daily limits and test conversations. WordPress keeps API keys and visitor records out of the preview. Use fictional examples. Only Save Changes in WordPress publishes edits. Chat, voice and local settings work without a drmn.ai account.', 'drmn-ai' ); ?></p>
+					<p><?php esc_html_e( 'Sign in with GitHub in a new tab. For up to 30 minutes, app.drmn.ai can display your site name and address, selected settings, page scope and number of exclusions, instructions, business facts, model, integration status, open request count, usage totals, daily limits and test conversations. WordPress keeps API keys and visitor records out of the preview. Use fictional examples. Only Save Changes in WordPress publishes edits. Chat, voice and local settings work without a drmn.ai account.', 'drmn-ai' ); ?></p>
 				</details>
 			</div>
 			<p role="status"></p>
@@ -61,6 +61,7 @@ final class ConnectedAdmin {
 		foreach ( self::FLAGS as $key ) {
 			$data[ $key ] = (bool) $this->plugin->setting( $key );
 		}
+		$data['pages_scope'] = KnowledgeRules::scope( (string) $this->plugin->setting( 'pages_scope' ) );
 		return $data;
 	}
 
@@ -69,6 +70,8 @@ final class ConnectedAdmin {
 		$out = array();
 		foreach ( $input as $key => $value ) {
 			if ( in_array( $key, self::FLAGS, true ) && is_bool( $value ) ) {
+				$out[ $key ] = $value;
+			} elseif ( 'pages_scope' === $key && in_array( $value, array( 'all', 'menus' ), true ) ) {
 				$out[ $key ] = $value;
 			} elseif ( isset( self::TEXT[ $key ] ) && is_string( $value ) && mb_strlen( $value ) <= self::TEXT[ $key ] ) {
 				$out[ $key ] = in_array( $key, array( 'greeting', 'assistant_name' ), true ) ? sanitize_text_field( $value ) : sanitize_textarea_field( $value );
@@ -129,6 +132,7 @@ final class ConnectedAdmin {
 		$ready = '' !== trim( (string) $site->setting( 'api_key' ) );
 		if ( 'read' === $op ) {
 			// Aggregate counters only. Contacts and messages stay in the WordPress Inbox.
+			$skip = KnowledgeRules::skipList( (string) $site->setting( 'skip_pages' ) );
 			$counts = ( new Inbox( $site ) )->counts();
 			$day    = gmdate( 'Ymd' );
 			return array(
@@ -142,6 +146,8 @@ final class ConnectedAdmin {
 					'dailyVoice' => (int) $site->setting( 'daily_voice' ),
 				),
 				'settings' => $settings,
+				'exclusions' => count( $skip['ids'] ) + count( $skip['paths'] ),
+				'canInstall' => current_user_can( 'activate_plugins' ),
 				'ready' => $ready,
 				'model' => (string) $site->setting( 'model' ),
 				'usage' => Usage::total( 30 ),
@@ -274,7 +280,7 @@ final class ConnectedAdmin {
 		$knowledge = new WpKnowledge(
 			array(
 				'business' => $draft['business'],
-				'pages_scope' => $site->setting( 'pages_scope' ),
+				'pages_scope' => $draft['pages_scope'] ?? $site->setting( 'pages_scope' ),
 				'skip_pages' => $site->setting( 'skip_pages' ),
 			),
 			true
