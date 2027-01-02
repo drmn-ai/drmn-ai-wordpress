@@ -11,13 +11,13 @@
 	const labels = { clear: __( 'Clear', 'drmn-ai' ), partial: __( 'Partial', 'drmn-ai' ), missing: __( 'Missing', 'drmn-ai' ) };
 	const errors = {
 		account: __( 'Connection revoked. Reconnect to start a visit.', 'drmn-ai' ),
-		key: __( 'Save an AI key in Chat & Voice first.', 'drmn-ai' ),
+		key: __( 'Save an AI key in Models first.', 'drmn-ai' ),
 		expired: __( 'The link or visit expired, or the model changed. Start again.', 'drmn-ai' ),
 		denied: __( 'Reload the settings page and sign in again.', 'drmn-ai' ),
 		busy: __( 'Another step is in progress. Wait a moment and retry.', 'drmn-ai' ),
 		input: __( 'Choose a profile and enter a public goal.', 'drmn-ai' ),
 		service: __( 'Could not reach drmn.ai. Other plugin features are unaffected.', 'drmn-ai' ),
-		limit: __( 'The separate daily limit of 100 shopper steps has been reached.', 'drmn-ai' ),
+		limit: __( 'The daily limit of 100 Playground steps has been reached.', 'drmn-ai' ),
 		provider: __( 'Your AI provider did not return a complete answer. Check the configured model and retry.', 'drmn-ai' ),
 		storage: __( 'Cannot save the temporary visit or connection. Check WordPress storage.', 'drmn-ai' )
 	};
@@ -145,7 +145,10 @@
 		try {
 			if ( fresh ) {
 				status( __( 'Getting visitor profiles…', 'drmn-ai' ) );
+				const draft = {};
+				root.dispatchEvent( new CustomEvent( 'drmn-draft', { detail: draft } ) );
 				visit = await send( 'start', {
+					draft: JSON.stringify( draft ),
 					profile: profiles.find( p => p.getAttribute( 'aria-pressed' ) === 'true' ).dataset.profile,
 					goal: el( 'goal' ).value.trim()
 				} );

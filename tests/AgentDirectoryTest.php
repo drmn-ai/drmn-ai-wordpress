@@ -24,3 +24,8 @@ check( ! AgentDirectory::redirectMatches( 'https://AGENT.example/callback', $reg
 check( AgentDirectory::redirectMatches( 'http://127.0.0.1:49152/cb', $registered ), 'loopback matches on any port' );
 check( ! AgentDirectory::redirectMatches( 'http://127.0.0.1:49152/other', $registered ), 'loopback path must match' );
 check( ! AgentDirectory::redirectMatches( 'http://127.0.0.1.evil.example/cb', $registered ), 'loopback look-alike host is refused' );
+check( AgentDirectory::isBlocked( (string) AgentDirectory::httpsHost( 'https://agent.test./client.json' ), array( 'agent.test' ) ), 'a trailing dot does not escape a block' );
+check( AgentDirectory::isBlocked( 'agent.test', array( 'Agent.Test.:443' ) ), 'a block entry is compared without case, trailing dot or default port' );
+check( AgentDirectory::isBlocked( (string) AgentDirectory::httpsHost( 'https://agent.test.:8443/c' ), array( 'agent.test:8443' ) ), 'a non-default port keeps its own block' );
+check( ! AgentDirectory::isBlocked( 'agent.test:8443', array( 'agent.test' ) ), 'a block on one port leaves another port alone' );
+check( ! AgentDirectory::isBlocked( 'other.test', array( 'agent.test', '' ) ), 'other agents are still accepted' );

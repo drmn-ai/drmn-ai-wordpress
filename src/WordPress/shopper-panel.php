@@ -37,7 +37,7 @@ $doorman_ai_profiles = array(
 				</div>
 				<label for="dai-goal"><?php esc_html_e( 'Visitor goal', 'drmn-ai' ); ?></label>
 				<textarea id="dai-goal" maxlength="600" rows="2"><?php echo esc_textarea( $doorman_ai_profiles['skeptic'][2] ); ?></textarea>
-				<p><?php esc_html_e( 'Use fictional details. Tests use saved settings and your chat model. Save any edits before starting.', 'drmn-ai' ); ?> <code><?php echo esc_html( $model ); ?></code></p>
+				<p><?php esc_html_e( 'Use fictional details. Tests use your saved chat model and the selected version of your instructions.', 'drmn-ai' ); ?> <code><?php echo esc_html( $model ); ?></code></p>
 				<button type="button" class="button button-primary" id="dai-start"><?php esc_html_e( 'Start visit', 'drmn-ai' ); ?></button>
 			</fieldset>
 			<button type="button" class="button" hidden id="dai-stop"><?php esc_html_e( 'Stop after this step', 'drmn-ai' ); ?></button>

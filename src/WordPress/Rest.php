@@ -502,12 +502,29 @@ final class Rest {
 		// A Vapi call has no tools, so it is not told about the search tool. Its own note covers that.
 		$instructions = $this->plugin->chatBrain()->system( array( 'channel' => 'voice' ) )
 			. ( Voice::PROVIDER_VAPI === $this->plugin->voiceProvider() ? '' : Voice::SEARCH_NOTE );
-		$greeting = trim( (string) $this->plugin->setting( 'greeting' ) );
+		$args = $this->voiceArgs( $instructions, $tools, (string) $this->plugin->setting( 'greeting' ) );
+		$health = $this->plugin->health();
+		// OpenAI's client secret carries the session; Gemini's token lasts as long as the call.
+		$token = $health->voiceToken( $args );
+		if ( null === $token ) {
+			return $this->fail(
+				502,
+				$health->broken()
+					? __( 'Sorry, the assistant is unavailable right now. Please try again later.', 'drmn-ai' )
+					: __( 'Voice isn\'t available right now. Please use the chat instead.', 'drmn-ai' )
+			);
+		}
+		return $this->ok( Voice::clientConfig( array( 'token' => $token ) + $args ) );
+	}
+
+	/** Shared by the widget and admin tests. Tests always supply an empty tool list. */
+	public function voiceArgs( string $instructions, array $tools, string $greeting ): array {
+		$greeting = trim( (string) $greeting );
 		if ( '' === $greeting ) {
 			/* translators: %s: site name */
 			$greeting = sprintf( __( 'Hi! How can I help you with %s?', 'drmn-ai' ), $this->plugin->siteName() );
 		}
-		$args = array(
+		return array(
 			'provider'        => $this->plugin->voiceProvider(),
 			'max_minutes'     => (int) $this->plugin->setting( 'voice_minutes' ),
 			'chat_host'       => (string) wp_parse_url( (string) $this->plugin->setting( 'base_url' ), PHP_URL_HOST ),
@@ -523,18 +540,6 @@ final class Rest {
 			'think_endpoint'  => (string) $this->plugin->setting( 'deepgram_think_endpoint' ),
 			'greeting'        => $greeting,
 		);
-		$health = $this->plugin->health();
-		// OpenAI's client secret carries the session; Gemini's token lasts as long as the call.
-		$token = $health->voiceToken( $args );
-		if ( null === $token ) {
-			return $this->fail(
-				502,
-				$health->broken()
-					? __( 'Sorry, the assistant is unavailable right now. Please try again later.', 'drmn-ai' )
-					: __( 'Voice isn\'t available right now. Please use the chat instead.', 'drmn-ai' )
-			);
-		}
-		return $this->ok( Voice::clientConfig( array( 'token' => $token ) + $args ) );
 	}
 
 	/** Runs one capability tool for the voice agent (and for any widget that calls a tool directly). */

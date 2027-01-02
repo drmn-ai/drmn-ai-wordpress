@@ -41,11 +41,13 @@ WordPress then opens **Settings → drmn.ai**. The **Settings** link on the Plug
 
 ## WordPress shortcuts
 
-While signed in with permission to manage settings, open **drmn.ai** in the wp-admin sidebar or the WordPress toolbar. **Settings → drmn.ai** still opens the same page. The left navigation on that page includes **Inbox** with its open request count and **Data & privacy**. Choose **Assistant & Widget** to change the greeting and instructions, **Chat models** to choose a provider or model, or **Voice calls** to jump straight to voice settings. Switching between settings tabs keeps unsaved edits in the form. **Playground** takes you to the optional preview. Opening the menu never starts a test or connects your account.
+While signed in with permission to manage settings, open **drmn.ai** in the wp-admin sidebar or the WordPress toolbar. **Settings → drmn.ai** still opens the same page. The left navigation on that page includes **Inbox** with its open request count and **Data & privacy**. Choose **Chat widget** for the greeting, **House rules** for instructions, **Knowledge** for business facts and pages, **Models** for the chat provider, and **Voice** for voice settings. Switching between settings tabs keeps unsaved edits in the form. **Playground** takes you to the optional preview. Opening the menu never starts a test or connects your account.
 
 ## Try a draft in the Playground
 
 The optional [Playground](https://app.drmn.ai/connect) uses a free drmn.ai account. On an HTTPS site, save your provider key and choose **Settings → drmn.ai → Open preview on drmn.ai**. Sign in with GitHub if prompted. Keep WordPress open. You can still run the plugin without signing in.
+
+The connected dashboard mirrors the site menu. Knowledge lets you draft the Doorman name, instructions, business facts and page scope. Only the number of exclusions is shown. Edit the actual list in WordPress. Links to plugin settings and Playground tools reuse your original tab when available. Selecting a link does not run a test or save changes.
 
 Check your setup, edit House rules or Knowledge, and test one reply at a time as a visitor or a personal agent. WordPress uses your AI provider, which may charge for each test. Use fictional questions. The connection shares selected fields and answers between tabs. Provider keys and visitor records stay out of the preview.
 
@@ -96,11 +98,11 @@ define( 'DOORMAN_AI_DEEPGRAM_API_KEY', 'your-deepgram-key' );
 
 ### AI provider
 
-**Anthropic Claude** uses the [Messages API](https://platform.claude.com/docs/en/api/messages/create) with your Anthropic key. Choose Haiku 5.5 (preset), Sonnet 5.5 or Opus 5.5 in **Chat & Voice**. Enter a fresh key for the new provider or update the key in wp-config.php and confirm the host change. Anthropic processes chat, personal agent requests and any optional shopper tests using that provider. Choose OpenAI, Gemini or Deepgram with its own key for voice, or disable voice.
+**Anthropic Claude** uses the [Messages API](https://platform.claude.com/docs/en/api/messages/create) with your Anthropic key. Choose Haiku 5.5 (preset), Sonnet 5.5 or Opus 5.5 in **Models**. Enter a fresh key for the new provider or update the key in wp-config.php and confirm the host change. Anthropic processes chat, personal agent requests and any optional shopper tests using that provider. Choose OpenAI, Gemini or Deepgram with its own key for voice, or disable voice.
 
 **Meta Muse** uses [Meta Model API](https://dev.meta.ai/docs/models) at `https://api.meta.ai/v1` for chat and personal agents. Choose Spark 1.3 (the preset), Spark 1.2 or 1.1, Ember 1.1 or 1.0, or Wonder 1.0. These choices ship with the plugin. Enter a new key when changing providers. If you use wp-config.php, switch in this order so neither key reaches the other provider: remove the `DOORMAN_AI_API_KEY` line (and the older `OPEN_CONCIERGE_API_KEY` line, if there is one), choose the new provider and save (tick **Remove the saved key** if one is saved), check that the settings page now shows the new provider, then add the new key to wp-config.php. While no chat key is set, chat and the chat check send nothing. You can instead edit wp-config.php first and confirm the change on the next save, but until that save, chat, personal agents and the settings page's provider check still use the old address with the new key. Confirming clears any key saved on the settings screen, so keep a copy if you might switch back. Choose OpenAI, Gemini or Deepgram separately for voice, or leave voice off.
 
-These fields are on the **Chat & Voice** tab, under **Text Chat**. Turn off **Enable chat** to hide the rest of this section. The values stay saved.
+These fields are on the **Models** tab, under **Chat & personal agents**. Turning off **Enable chat** keeps these fields visible, so you can set up the provider before you turn chat back on. The values stay saved.
 
 | Setting | Default | What it does |
 |---|---|---|
@@ -109,11 +111,11 @@ These fields are on the **Chat & Voice** tab, under **Text Chat**. Turn off **En
 | Chat model | `grok-4.7` | A documented model for the selected provider, then any newer ones the provider lists (refreshed daily), or **Custom…** for any other id. xAI's default is `grok-4.7`. OpenAI's default is `gpt-6.2-sol` (also `gpt-6.3-astra`, `gpt-6-luna`, `gpt-5.5`, `gpt-5.4-mini`). Gemini's default is `gemini-3.8-flash` (also `gemini-3.5-flash-lite`, `gemini-4-argon`). A saved id that is not in the list is shown as Custom and is not rewritten. |
 | API address | `https://api.x.ai/v1` | Under **Advanced**. Filled in for xAI, OpenAI, Gemini, Meta Muse and Anthropic Claude. Any other HTTPS address is an OpenAI-style `POST {address}/chat/completions` endpoint. xAI voice needs `https://api.x.ai/v1`. An empty address is saved as the xAI default. |
 
-### Assistant & Widget
+### Chat widget, House rules and Knowledge
 
-Assistant name, greeting, instructions, color, widget position, and `#doorman-chat` links are on this tab.
+Set the greeting, color, position and `#doorman-chat` links under **Chat widget**. Use **House rules** to write instructions.
 
-The same tab holds what the assistant knows:
+Under **Knowledge**, set the **Doorman name** and choose what the assistant reads.
 
 - **About your business:** services, prices, where you work, in person or online, how to book, common questions. The assistant reads it first and prefers it over the pages.
 - **Pages the assistant reads:** every published page, or only the pages in your menus. The home page, the blog page, posts and products are always read.
@@ -127,7 +129,7 @@ Theme demo pages with placeholder text (lorem ipsum) and empty pages are always 
 |---|---|---|
 | Chat | on | Shows the chat assistant to visitors. |
 | Voice | on | Lets visitors talk to the assistant. Shown only over HTTPS, when the selected voice provider is ready. When the visitor says goodbye, the assistant says goodbye too and the call ends by itself 3 seconds after it finishes speaking. If the visitor speaks or types again before then, the call stays open. |
-| Assistant name | empty | Shown in the widget and to personal agents. Without it, the widget is titled "*site name* assistant". |
+| Doorman name | empty | On **Knowledge**. Shown in the widget and to personal agents. Without it, the widget is titled "*site name* assistant". |
 | Greeting | empty | First message in the widget. Without it: "Hi! Ask me anything about *site name*." Deepgram also speaks it at the start of a call, or "Hi! How can I help you with *site name*?" when it is empty. Capped at 500 characters. |
 | Instructions | empty | Tone, hours, what to recommend, what never to say. The assistant already answers from public pages, posts, and products. |
 | Color | `#1f2937` | Widget color, and the main button on the sign-in pages. |
@@ -147,13 +149,13 @@ Theme demo pages with placeholder text (lorem ipsum) and empty pages are always 
 | Think model | `gpt-6-luna` | Documented models for the think provider, plus the ones Deepgram lists as managed. Changing the provider selects its default: `gpt-6-luna` for OpenAI, `claude-haiku-4-5` for Anthropic, `gemini-3.5-flash` for Google, `openai/gpt-oss-20b` for Groq, `nvidia/nemotron-3.5-lightning-30b-a3b` for NVIDIA, and `think-fast` for Deepgram. Custom keeps any other id. |
 | Speak voice | `aura-2-thalia-en` | The Aura-2 voices (`aura-2-andromeda-en`, `aura-2-apollo-en` and more), then Deepgram's 126 English Flux voices: the featured American ones first (`flux-jordan-en`, `flux-cole-en`, `flux-cliff-en`, then `flux-sienna-en`, `flux-jess-en`, `flux-heather-en`, `flux-hannah-en`), then the other American voices, then the other accents. Voices Deepgram lists later are added. A Flux voice uses the v2 API. **Play** plays Deepgram's recording of the voice when it published one, and otherwise reads a short sample with the Deepgram key. Custom keeps any other Deepgram voice id. |
 | Voice region | Global | Which Deepgram Voice Agent socket the browser opens. The token is still minted at `https://api.deepgram.com/v1/auth/grant`. |
-| Custom model address | empty | Under **Advanced** on Voice Calls. Optional OpenAI-compatible chat completions URL. Leave empty to use the managed model. Deepgram calls the address without your chat API key, so use a managed model when the address needs that key. A Deepgram think provider ignores this address. The section opens on its own when an address is already saved. |
+| Custom model address | empty | Under **Advanced** on **Voice**. Optional OpenAI-compatible chat completions URL. Leave empty to use the managed model. Deepgram calls the address without your chat API key, so use a managed model when the address needs that key. A Deepgram think provider ignores this address. The section opens on its own when an address is already saved. |
 
 OpenAI shuts down `gpt-4o-mini`, `gpt-4.1-mini`, `gpt-4o` and `gpt-4.1` on January 14, 2027. From that UTC date, a site still set to one of them, with OpenAI as the think provider and no custom model address, sends `gpt-6-luna`, OpenAI's named replacement, which Deepgram also manages. The saved setting stays as it is, and the list marks those models with the date. Pick another model to choose for yourself, and try a call before then.
 
-Model and voice lists refresh from each provider once a day, for the providers whose key is saved (xAI with the chat key when chat is on xAI; OpenAI and Gemini with their voice key or the chat key; Deepgram with its key). New models and voices appear after the documented ones. If a provider can't be reached, the list from before stays, and the bundled list is always there. **Chat & Voice** shows when the lists were last refreshed and has a **Refresh now** link. Opening the settings page also queues a refresh for WordPress's scheduler when a key changed or the lists are more than a day old. A sample from **Play** is kept for a week for xAI, Gemini and Deepgram. An OpenAI sample is generated by Realtime and the last completed voice sample can be replayed on the same settings page without another provider call; reloading the page or sampling a different voice may generate another billable sample.
+Model and voice lists refresh from each provider once a day, for the providers whose key is saved (xAI with the chat key when chat is on xAI; OpenAI and Gemini with their voice key or the chat key; Deepgram with its key). New models and voices appear after the documented ones. If a provider can't be reached, the list from before stays, and the bundled list is always there. **Models** shows when the lists were last refreshed and has a **Refresh now** link. Opening the settings page also queues a refresh for WordPress's scheduler when a key changed or the lists are more than a day old. A sample from **Play** is kept for a week for xAI, Gemini and Deepgram. An OpenAI sample is generated by Realtime and the last completed voice sample can be replayed on the same settings page without another provider call; reloading the page or sampling a different voice may generate another billable sample.
 
-For an official OpenAI, xAI or Gemini chat endpoint, **Chat & Voice** warns if the saved model previously appeared for that key but disappears from a complete model list. A failed, empty or paginated refresh cannot create a warning. This is an availability hint, not proof of retirement; it never changes the saved model. Custom endpoints and voice models do not use this check.
+For an official OpenAI, xAI or Gemini chat endpoint, **Models** warns if the saved model previously appeared for that key but disappears from a complete model list. A failed, empty or paginated refresh cannot create a warning. This is an availability hint, not proof of retirement; it never changes the saved model. Custom endpoints and voice models do not use this check.
 
 Before going back to a plugin version without OpenAI and Gemini voice, set **Voice provider** back to xAI or Deepgram, or turn voice off. Older versions read an unknown voice provider as xAI. After switching to OpenAI or Gemini, a page that was already open still runs the old widget until it is reloaded, so its next call can fail once.
 
@@ -169,7 +171,7 @@ Before going back to a plugin version without OpenAI and Gemini voice, set **Voi
 
 ### Booking and requests
 
-On the Requests & Agents tab:
+Open **Personal agents** to manage agent access and visitor requests.
 
 | Setting | Default | What it does |
 |---|---|---|
@@ -210,7 +212,7 @@ A Deepgram call uses one WebSocket. The server mints a JWT at `POST https://api.
 
 ### Capabilities
 
-Each extra behavior is a capability: its own module, with its own on/off switch, under **Settings → drmn.ai → Integrations → Capabilities**. An add-on plugin registers another one on `doorman_ai_register_capabilities` with the same interface. See [Capabilities](docs/capabilities.md).
+Each extra behavior is a capability: its own module, with its own on/off switch, under **Settings → drmn.ai → Integrations**. Expand the feature in its card to change its settings. An add-on plugin registers another one on `doorman_ai_register_capabilities` with the same interface. See [Capabilities](docs/capabilities.md).
 
 | Capability | Default | What it does |
 |---|---|---|

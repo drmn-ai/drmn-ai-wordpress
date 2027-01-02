@@ -3,10 +3,8 @@
 namespace DoormanAi\WordPress;
 defined( 'ABSPATH' ) || exit;
 ?>
-<div class="wrap doorman-privacy" style="max-width:900px;overflow-wrap:anywhere">
-	<h1><?php esc_html_e( 'Data & privacy', 'drmn-ai' ); ?></h1>
-	<p><a href="<?php echo esc_url( admin_url( 'options-general.php?page=' . Admin::PAGE ) ); ?>"><?php esc_html_e( 'Back to drmn.ai settings', 'drmn-ai' ); ?></a>
-		· <a href="<?php echo esc_url( Inbox::url() ); ?>"><?php esc_html_e( 'Open inbox', 'drmn-ai' ); ?></a></p>
+<div class="doorman-privacy">
+	<h2><?php esc_html_e( 'Data & privacy', 'drmn-ai' ); ?></h2>
 	<?php if ( 'settings' === $saved || 'deleted' === $saved ) : ?>
 		<div class="notice notice-success"><p><?php echo esc_html( 'deleted' === $saved ? __( 'Record deleted from this site.', 'drmn-ai' ) : __( 'Privacy settings saved.', 'drmn-ai' ) ); ?></p></div>
 	<?php endif; ?>

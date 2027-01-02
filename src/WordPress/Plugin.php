@@ -168,6 +168,7 @@ final class Plugin {
 			'skip_pages'     => '',
 			'description'    => '',
 			'no_person'      => '',
+			'unavailable'    => '',
 			'color'          => '#1f2937',
 			'widget_position' => 'bottom-right',
 			'daily_replies'  => 500,
@@ -468,6 +469,10 @@ final class Plugin {
 
 	/** What visitors and agents are told when no reply could be written. */
 	public function unavailable(): string {
+		$custom = trim( (string) $this->setting( 'unavailable' ) );
+		if ( '' !== $custom ) {
+			return $custom;
+		}
 		return $this->health()->broken()
 			? __( 'Sorry, this site\'s assistant is unavailable right now. The site owner has been notified. Please try again later, or use the contact details on the website.', 'drmn-ai' )
 			: __( 'Sorry, I can\'t answer right now. Please try again later.', 'drmn-ai' );

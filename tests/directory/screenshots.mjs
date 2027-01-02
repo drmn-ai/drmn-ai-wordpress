@@ -50,13 +50,15 @@ try {
   await page.locator('#toplevel_page_drmn-ai.opensub').waitFor();
   const menu = sidebar.locator('.wp-submenu');
   await menu.waitFor({state:'visible'});
-  assert.equal(await menu.locator('a').count(),11);
+  assert.equal(await menu.locator('a').count(),13);
   assert.equal(await sidebar.locator('.wp-menu-image img').evaluate(el=>el.width),20);
-  for (const id of ['assistant','chat','voice','requests','integrations','alerts','playground','shopper','inbox','privacy']) {
+  for (const id of ['overview','inbox','assistant','voice','requests','rules','integrations','knowledge','chat','alerts','playground','privacy','installation']) {
     const href = await page.locator('#wp-admin-bar-drmn-ai-'+id+' > a').evaluate(el=>el.href);
     assert.ok(await menu.locator('a').evaluateAll((links,href)=>links.some(a=>a.href===href),href),id);
   }
-  await menu.getByRole('link',{name:'Mystery shopper'}).click();
+  await menu.getByRole('link',{name:'Playground'}).click();
+  await page.waitForLoadState('domcontentloaded');
+  await page.locator('.drmn-play-tabs [data-tab=shopper]').click();
   await page.locator('html[data-doorman-tab="shopper"] #dai-shop').waitFor({state:'visible'});
   await page.goto(origin+'/wp-admin/plugins.php');
   await root.hover();
@@ -64,22 +66,23 @@ try {
   await checkBrand();
   const toolbarRect = await root.boundingBox();
   const x = Math.max(0, Math.min(1250-840, toolbarRect.x-310));
-  await page.screenshot({path:'screenshots/toolbar.png',clip:{x,y:0,width:840,height:448}});
+  await page.screenshot({path:'screenshots/toolbar.png',clip:{x,y:0,width:840,height:615}});
   await shortcut('chat');
   await page.locator('html[data-doorman-tab="chat"] #fd-chat_provider').waitFor({state:'visible'});
   await page.waitForFunction(()=>document.getElementById('doorman-ai-tabs').getBoundingClientRect().top < innerHeight);
-  await shortcut('assistant');
+  await shortcut('knowledge');
   const nameField = page.locator('#fd-assistant_name');
   const original = await nameField.inputValue();
   await nameField.fill('Local unsaved draft');
   await sidebar.locator(':scope > a').hover();
   await page.locator('#toplevel_page_drmn-ai.opensub').waitFor();
-  await menu.getByRole('link',{name:'Mystery shopper'}).click();
+  await menu.getByRole('link',{name:'Playground'}).click();
+  await page.locator('.drmn-play-tabs [data-tab=shopper]').click();
   await page.locator('#dai-shop').waitFor({state:'visible'});
   assert.equal(await nameField.inputValue(),'Local unsaved draft');
-  for (const id of ['voice','requests','alerts','integrations','shopper','chat','assistant']) {
+  for (const id of ['voice','requests','rules','knowledge','alerts','integrations','playground','chat','assistant']) {
     await shortcut(id);
-    const tab = id === 'voice' ? 'chat' : id;
+    const tab = id;
     assert.equal(await page.locator('html').getAttribute('data-doorman-tab'),tab);
     assert.equal(await page.locator('#doorman-ai-tab-input').inputValue(),tab);
     assert.equal(await nameField.inputValue(),'Local unsaved draft');
@@ -89,14 +92,12 @@ try {
   await root.locator(':scope > a').focus();
   await page.keyboard.press('Enter');
   await submenu.waitFor({state:'visible'});
-  await page.keyboard.press('Tab');
-  await page.keyboard.press('Tab');
-  await page.keyboard.press('Tab');
+  for (let i=0;i<4;i++) await page.keyboard.press('Tab');
   await page.keyboard.press('Enter');
   await submenu.waitFor({state:'hidden'});
   assert.equal(await page.evaluate(()=>document.activeElement.id),'doorman-voice-calls');
   await shortcut('playground');
-  assert.ok(await page.locator('#doorman-connected [data-launch]').evaluate(el=>document.activeElement===el));
+  assert.ok(await page.locator('.drmn-play-tabs [data-tab=playground]').isVisible());
   assert.equal(await nameField.inputValue(),'Local unsaved draft');
   // A local jump must close the mobile drawer so it cannot obscure the new panel.
   await page.setViewportSize({width:390,height:844});
@@ -104,7 +105,8 @@ try {
   await page.waitForFunction(()=>window.jQuery('#adminmenu').data('wp-responsive')===1);
   await page.locator('#wp-admin-bar-menu-toggle a').click();
   await sidebar.locator(':scope > a').click();
-  await menu.getByRole('link',{name:'Mystery shopper'}).click();
+  await menu.getByRole('link',{name:'Playground'}).click();
+  await page.locator('.drmn-play-tabs [data-tab=shopper]').click();
   await page.locator('#dai-shop').waitFor({state:'visible'});
   assert.equal(await page.locator('#wpwrap.wp-responsive-open').count(),0);
   assert.equal(await page.locator('#wp-admin-bar-menu-toggle a').getAttribute('aria-expanded'),'false');
@@ -114,9 +116,11 @@ try {
   await page.goto(origin+'/');
   await checkBrand();
   await shortcut('voice');
-  await page.locator('html[data-doorman-tab="chat"] #doorman-voice-calls').waitFor({state:'visible'});
+  await page.locator('html[data-doorman-tab="voice"] #doorman-voice-calls').waitFor({state:'visible'});
   await page.waitForFunction(()=>document.getElementById('doorman-voice-calls').getBoundingClientRect().top < innerHeight);
   assert.equal(await nameField.inputValue(),original);
+  await page.goto(settings+'&tab=chat#doorman-voice-calls');
+  await page.locator('html[data-doorman-tab="voice"] #fd-voice_enabled').waitFor({state:'visible'});
   await shortcut('inbox');
   assert.equal(new URL(page.url()).searchParams.get('view'),'inbox');
   await shortcut('privacy');
@@ -129,10 +133,19 @@ try {
     assert.equal(new URL(page.url()).searchParams.get('view'),view);
     await page.goto(settings);
   }
+  await page.locator('#doorman-ai-tabs .drmn-installation').click();
+  await page.locator('.plugins tr[data-plugin="drmn-ai/drmn-ai.php"]').first().waitFor({state:'visible'});
   const response = await page.goto(settings);
   assert.equal(response.status(),200);
   await page.locator('#doorman-connected').waitFor();
   const tabs = page.locator('#doorman-ai-tabs');
+  const toggle = tabs.locator('.drmn-nav-toggle');
+  assert.deepEqual(await tabs.locator('h3').allTextContents(),['Daily operations','Your doorman','Insights & tools','Administration']);
+  assert.deepEqual(await tabs.locator('.drmn-nav-label').allTextContents(),[
+    'Overview','Inbox','Chat widget','Voice','Personal agents','House rules','Integrations','Knowledge',
+    'Models','Usage & limits','Playground','Data & privacy','Installation'
+  ]);
+  assert.deepEqual(await menu.locator('a').allTextContents(), await tabs.locator('.drmn-nav-label').allTextContents());
   const capture = async (id, start, end, includeEnd = false) => {
     await page.evaluate(()=> {
       document.activeElement?.blur();
@@ -150,7 +163,7 @@ try {
     await page.screenshot({path:'screenshots/screenshot-'+id+'.png', clip, animations:'disabled'});
   };
   const preview = page.locator('#doorman-connected');
-  assert.equal(await preview.locator('h2').innerText(), 'Playground');
+  assert.equal(await preview.locator('h2').innerText(), 'Connected Admin');
   assert.equal(await preview.locator('[data-launch]').innerText(), 'Open preview on drmn.ai');
   assert.equal(await preview.locator('[data-end]').isVisible(), false);
   await preview.locator('summary').click();
@@ -167,25 +180,27 @@ try {
   for (const width of [1440, 972, 390]) {
     await page.setViewportSize({width,height:844});
     await page.evaluate(()=>window.scrollTo(0,0));
-    for (const button of await page.locator('#doorman-ai-tabs .drmn-actions a').all()) {
-      const centered = await button.evaluate(el => {
-        const icon = el.querySelector('.dashicons');
-        if (getComputedStyle(icon).display === 'none') return true;
-        const label = document.createRange();
-        label.selectNodeContents([...el.childNodes].find(node => node.nodeType === Node.TEXT_NODE && node.textContent.trim()));
-        const mid = rect => rect.y + rect.height / 2;
-        const box = icon.getBoundingClientRect();
-        return Math.abs(mid(box) - mid(label.getBoundingClientRect())) <= 2 &&
-          Math.abs(mid(box) - mid(el.getBoundingClientRect())) <= 1 &&
-          parseFloat(getComputedStyle(icon, '::before').lineHeight) <= box.height;
-      });
-      assert.ok(centered, 'Navigation icon and label should align at ' + width + 'px');
+    assert.ok(await page.locator('#drmn-overview-heading').isVisible());
+    if (await toggle.isVisible()) await toggle.click();
+    for (const link of await tabs.locator('a').all()) {
+      assert.ok(await link.evaluate(el=>{
+        const center = node => {const r=node.getBoundingClientRect();return r.y+r.height/2};
+        return Math.abs(center(el.querySelector('svg'))-center(el.querySelector('.drmn-nav-label')))<=1;
+      }), 'Navigation icon and label should align at ' + width + 'px');
+    }
+    if (await toggle.isVisible()) {
+      await toggle.press('Escape');
+      assert.equal(await toggle.getAttribute('aria-expanded'),'false');
+      await toggle.click();
+      await tabs.locator('[data-tab="overview"]').click();
+      assert.equal(await toggle.getAttribute('aria-expanded'),'false');
+      await page.evaluate(()=>window.scrollTo(0,0));
     }
     const statusBox = await health.boundingBox(), previewBox = await preview.boundingBox();
     if(width > 390) assert.equal(statusBox.y, previewBox.y);
     else assert.ok(statusBox.y + statusBox.height <= previewBox.y);
     assert.ok(await preview.evaluate(el => el.scrollWidth <= el.clientWidth && el.getBoundingClientRect().right <= innerWidth));
-    assert.ok(await nameField.evaluate(el => el.getBoundingClientRect().bottom < innerHeight));
+    assert.ok(await page.locator('#drmn-overview-heading').isVisible());
     assert.ok(await page.locator('.doorman-ai-settings').evaluate(el => el.scrollWidth <= el.clientWidth + 1));
   }
   await details.click();
@@ -193,14 +208,42 @@ try {
   assert.ok(await health.locator('td').first().evaluate(el => el.clientWidth > 160));
   await details.click();
   await page.setViewportSize({width:1190,height:2360});
-  await capture(2,page.locator('.doorman-ai-settings'),page.locator('#fd-instructions + .description'),true);
-  for(const tab of ['integrations','alerts','shopper','assistant','requests','chat']){
-    await tabs.locator('[data-tab="'+tab+'"]').click();
+  await capture(2,page.locator('.doorman-ai-settings'),page.locator('#doorman-ai-tabs'),true);
+  for(const tab of ['integrations','alerts','shopper','assistant','requests','rules','knowledge','chat','voice']){
+    if (tab==='shopper') {
+      await tabs.locator('[data-tab=playground]').click();
+      assert.deepEqual(await page.locator('.drmn-play-tabs a').allTextContents(),['Conversations','Voice','Mystery shopper','Compare models']);
+      await page.locator('.drmn-play-tabs [data-tab=shopper]').click();
+      assert.ok(await tabs.locator('[data-tab=playground].nav-tab-active').isVisible());
+    } else await tabs.locator('[data-tab="'+tab+'"]').click();
     await page.locator('html[data-doorman-tab="'+tab+'"]').waitFor();
-    if(tab==='integrations') await capture(4,editor,page.locator('#doorman-panel-integrations h2').filter({hasText:'Capabilities'}));
+    if(tab==='integrations') {
+      const inventory=page.locator('.doorman-inventory');
+      await capture(4,editor,inventory,true);
+      for(const [field,section] of Object.entries({booking_url:'requests',requests_enabled:'requests',agents_enabled:'requests',chat_provider:'chat',voice_provider:'voice'})){
+        await inventory.locator('[data-field="'+field+'"]').click();
+        assert.equal(await page.locator('html').getAttribute('data-doorman-tab'),section);
+        assert.equal(await page.evaluate(()=>document.activeElement.id),'fd-'+field);
+        await page.goBack();
+        await inventory.waitFor();
+      }
+      for(const [key,group] of Object.entries({'lead-capture':'CRM & leads','calendar-booking':'Bookings',woocommerce:'Website & commerce','woocommerce-orders':'Website & commerce'})){
+        const card=inventory.locator('.drmn-integration-group').filter({hasText:group});
+        const details=card.locator('#drmn-cap-'+key);
+        assert.ok(!await details.locator('table').isVisible());
+        await details.locator('summary').click();
+        assert.ok(await details.locator('table').isVisible());
+        await details.locator('summary').click();
+      }
+      await page.selectOption('#drmn-filter','planned');
+      assert.equal(await inventory.locator('[data-state]:not([data-state=planned]):visible').count(),0);
+      await page.selectOption('#drmn-filter','all');
+    }
     if(tab==='shopper') await capture(5,editor,page.locator('#dai-shop .dai-card').last(),true);
-    if(tab==='chat') {
-      await capture(3,editor,page.locator('#doorman-panel-chat h3').filter({hasText:'Voice Calls'}));
+    if(tab==='rules') assert.ok(await page.locator('#fd-instructions').isVisible());
+    if(tab==='knowledge') assert.ok(await page.locator('#fd-business').isVisible());
+    if(tab==='chat') await capture(3,editor,page.locator('#doorman-panel-chat'),true);
+    if(tab==='voice') {
       const voice = page.locator('#fd-voice_enabled');
       await voice.check();
       await page.selectOption('#fd-voice_provider','vapi');

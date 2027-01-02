@@ -451,10 +451,10 @@ final class ProviderHealth {
 	 *
 	 * @param array<string,mixed> $args
 	 */
-	public function voiceToken( array $args = array() ): ?string {
+	public function voiceToken( array $args = array(), bool $monitor = true ): ?string {
 		$provider = $this->plugin->voiceProvider();
 		if ( Voice::PROVIDER_DEEPGRAM === $provider ) {
-			return $this->deepgramToken();
+			return $this->deepgramToken( $monitor );
 		}
 		$identity = $this->actingVoiceIdentity();
 		$key      = $this->plugin->voiceKey();
@@ -511,7 +511,7 @@ final class ProviderHealth {
 			$token = Voice::xaiToken( is_array( $response ) ? $response : null );
 			$host  = (string) wp_parse_url( $base, PHP_URL_HOST );
 		}
-		if ( ! self::voiceResultApplies( $identity, $this->voiceResultIdentity() ) ) {
+		if ( ! $monitor || ! self::voiceResultApplies( $identity, $this->voiceResultIdentity() ) ) {
 			return $token;
 		}
 		if ( null === $token ) {
@@ -525,11 +525,14 @@ final class ProviderHealth {
 	/**
 	 * Mints a Deepgram JWT. The API key stays in the Token header of this server-side request.
 	 */
-	private function deepgramToken(): ?string {
+	private function deepgramToken( bool $monitor ): ?string {
 		$mark     = $this->voiceKeyMark();
 		$identity = $this->actingVoiceIdentity();
 		$key      = trim( (string) $this->plugin->setting( 'deepgram_api_key' ) );
 		if ( '' === $key ) {
+			if ( ! $monitor ) {
+				return null;
+			}
 			$this->failed( new ProviderError( 401, 'No Deepgram API key', 'api.deepgram.com' ), 'voice' );
 			$this->rememberVoiceCheck( false, __( 'Deepgram did not grant a voice token. No Deepgram API key is set.', 'drmn-ai' ), $mark );
 			return null;
@@ -537,7 +540,7 @@ final class ProviderHealth {
 		$request  = Voice::grantRequest( $key );
 		$response = $this->plugin->http()->postJson( $request['url'], $request['headers'], $request['body'], 15 );
 		$token    = Voice::grantToken( is_array( $response ) ? $response : null );
-		if ( ! self::voiceResultApplies( $identity, $this->voiceResultIdentity() ) ) {
+		if ( ! $monitor || ! self::voiceResultApplies( $identity, $this->voiceResultIdentity() ) ) {
 			return $token;
 		}
 		if ( null === $token ) {

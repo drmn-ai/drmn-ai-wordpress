@@ -1,0 +1,30 @@
+name: Admin and WordPress parity
+on:
+  pull_request:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: read
+
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Read the reviewed WordPress commit (SHA-256)
+        env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          git init --object-format=sha256
+          ref="$GITHUB_REF"
+          if [[ -n "$PR" ]]; then ref="refs/pull/$PR/head"; fi
+          git fetch --depth=1 "https://github.com/$GITHUB_REPOSITORY.git" "$ref"
+          test "$(git rev-parse FETCH_HEAD)" = "$HEAD_SHA"
+          git checkout --detach FETCH_HEAD
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: 24
+      - name: Check local navigation and settings against the shared contract
+        run: node scripts/admin-parity.mjs

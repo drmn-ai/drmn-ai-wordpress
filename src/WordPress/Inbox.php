@@ -135,32 +135,19 @@ final class Inbox {
 		exit;
 	}
 
-	public function navigation(): void {
+	public function navigationBadge(): void {
 		$counts = $this->counts();
-		?>
-		<div class="drmn-actions">
-			<?php if ( null === $counts ) : ?>
-				<span class="drmn-issues"><?php esc_html_e( 'Inbox unavailable. Check the database status in the Status card.', 'drmn-ai' ); ?></span>
-			<?php else : ?>
-				<?php if ( $counts['unsent'] ) : ?>
-					<span class="drmn-issues"><?php
-						/* translators: %s: requests without a sent email */
-						echo esc_html( sprintf( __( '%s without email confirmation', 'drmn-ai' ), number_format_i18n( $counts['unsent'] ) ) );
-					?></span>
-				<?php endif; ?>
-				<a class="drmn-inbox" href="<?php echo esc_url( self::url() ); ?>">
-					<span class="dashicons dashicons-email-alt" aria-hidden="true"></span>
-					<?php esc_html_e( 'Inbox', 'drmn-ai' ); ?>
-					<span class="drmn-count" aria-hidden="true"><?php echo esc_html( number_format_i18n( $counts['open'] ) ); ?></span>
-					<span class="screen-reader-text"><?php
-						/* translators: %s: open requests */
-						echo esc_html( sprintf( _n( '%s open request', '%s open requests', $counts['open'], 'drmn-ai' ), number_format_i18n( $counts['open'] ) ) );
-					?></span>
-				</a>
-			<?php endif; ?>
-			<a class="drmn-privacy" href="<?php echo esc_url( Privacy::url() ); ?>"><span class="dashicons dashicons-shield" aria-hidden="true"></span><?php esc_html_e( 'Data & privacy', 'drmn-ai' ); ?></a>
-		</div>
-		<?php
+		if ( null === $counts ) {
+			echo '<span class="drmn-nav-warning">' . esc_html__( 'Inbox unavailable. Check the database status in the Status card.', 'drmn-ai' ) . '</span>';
+			return;
+		}
+		echo '<span class="drmn-count" aria-hidden="true">' . esc_html( number_format_i18n( $counts['open'] ) ) . '</span>';
+		/* translators: %s: open requests */
+		echo '<span class="screen-reader-text">' . esc_html( sprintf( _n( '%s open request', '%s open requests', $counts['open'], 'drmn-ai' ), number_format_i18n( $counts['open'] ) ) ) . '</span>';
+		if ( $counts['unsent'] ) {
+			/* translators: %s: requests without a sent email */
+			echo '<span class="drmn-nav-warning">' . esc_html( sprintf( __( '%s without email confirmation', 'drmn-ai' ), number_format_i18n( $counts['unsent'] ) ) ) . '</span>';
+		}
 	}
 
 	public function page(): void {

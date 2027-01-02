@@ -700,7 +700,7 @@ final class CalendarBooking extends PluginCapability {
 		self::back( __( 'Google Calendar is disconnected.', 'drmn-ai' ) );
 	}
 
-	public function adminAfter(): void {
+	public function connectionSettings(): void {
 		if ( ! current_user_can( 'manage_options' ) ) {
 			return;
 		}
@@ -709,7 +709,7 @@ final class CalendarBooking extends PluginCapability {
 		if ( ! $this->wantsEnabled() && '' === (string) ( $tokens['refresh'] ?? '' ) && ! is_string( $note ) ) {
 			return;
 		}
-		echo '<h2 id="doorman-google">' . esc_html__( 'Google Calendar for chat booking', 'drmn-ai' ) . '</h2>';
+		echo '<h4 id="doorman-google">' . esc_html__( 'Google Calendar for chat booking', 'drmn-ai' ) . '</h4>';
 		if ( is_string( $note ) ) {
 			delete_transient( 'doorman_ai_google_note_' . get_current_user_id() );
 			echo '<div class="notice notice-info inline"><p>' . esc_html( $note ) . '</p></div>';

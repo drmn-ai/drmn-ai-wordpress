@@ -51,7 +51,7 @@ WordPress then opens **Settings → drmn.ai**. You can also reach that page from
 
 On activation the plugin creates its database tables and schedules a daily cleanup job.
 
-**Toolbar shortcuts.** Open **drmn.ai** in the WordPress toolbar from the dashboard or while viewing your site. Choose **Assistant & Widget**, **Chat models** or **Voice calls** to go directly to those settings. The menu follows WordPress toolbar visibility and requires permission to manage site settings. You can always use **Settings → drmn.ai**.
+**Toolbar shortcuts.** Open **drmn.ai** in the WordPress toolbar from the dashboard or while viewing your site. Choose **Chat widget**, **Models** or **Voice** to go directly to those settings. The menu follows WordPress toolbar visibility and requires permission to manage site settings. You can always use **Settings → drmn.ai**.
 
 **Updating.** A copy installed before this updater cannot check GitHub Releases, so it will not show an update notice. Upload one zip that includes the updater: **Plugins → Add New Plugin → Upload Plugin**, then **Replace current with uploaded**. After that copy is installed, WordPress checks GitHub Releases for a newer `doorman-ai.zip` on its own. A new version appears on Plugins and on Dashboard → Updates. Update there with one click, or turn on **Enable auto-updates** for drmn.ai. That uses WordPress's background updates, which run during WP-Cron, including when nobody is in the dashboard. Uploading a newer zip yourself still works, and WordPress keeps your settings, tables, and connected agents. The plugin repairs or updates its tables on its own after an update.
 
@@ -59,7 +59,7 @@ On activation the plugin creates its database tables and schedules a daily clean
 
 ## 3. Add your API key
 
-In **Settings → drmn.ai**, open the **Chat & Voice** tab. Under **Text Chat**:
+In **Settings → drmn.ai**, open the **Models** tab. Under **Chat & personal agents**:
 
 1. Leave **Chat provider** on **xAI (Grok)** and paste your xAI key in **API key**.
 2. Leave **Chat model** (`grok-4.7`) as it is. **API address** (`https://api.x.ai/v1`) is under **Advanced**.
@@ -73,7 +73,7 @@ In **Settings → drmn.ai**, open the **Chat & Voice** tab. Under **Text Chat**:
 
 **Anthropic Claude.** Choose **Anthropic Claude**. The model becomes Claude Haiku 5.5 (Sonnet 5.5 and Opus 5.5 are also listed), and chat goes through Anthropic's Messages API with your Anthropic key.
 
-Meta Muse and Claude answer chat and personal agents only. For voice with either, choose OpenAI, Gemini or Deepgram under **Voice Calls** with its own key, or turn voice off.
+Meta Muse and Claude answer chat and personal agents only. For voice with either, choose OpenAI, Gemini or Deepgram under **Voice** with its own key, or turn voice off.
 
 Each model list starts with the provider's documented models. For xAI, OpenAI, Gemini and Deepgram, newer models and voices the provider lists are added once a day. The Meta Muse and Claude lists ship with the plugin and don't refresh: use **Custom…** for a newer model until a plugin update adds it.
 
@@ -91,7 +91,7 @@ define( 'DOORMAN_AI_API_KEY', 'your-xai-key' );
 
 The older name `OPEN_CONCIERGE_API_KEY` still works for the chat key.
 
-xAI voice needs the address `https://api.x.ai/v1` and this same key. Deepgram voice does not: on the same tab, under **Voice Calls**, choose **Deepgram** and add its own key. Chat keeps using the address and key above.
+xAI voice needs the address `https://api.x.ai/v1` and this same key. For Deepgram, open **Voice**, choose **Deepgram** and add its own key. Chat keeps using the address and key above.
 
 **Deepgram voice key.** Paste it in **Deepgram API key**, or keep it out of the database:
 
@@ -113,20 +113,20 @@ The top of **Settings → drmn.ai** is a checklist. A green check means that par
 | Permalinks | Pretty permalinks are on | Pick any structure other than Plain in **Settings → Permalinks**. |
 | Discovery file | `https://your-domain/.well-known/poppy.json` returns the plugin's discovery file. Shown only while the Personal Agent Protocol is on. | See [Discovery file](#discovery-file). |
 | AI provider | The plugin sends the provider one test question with your key | Check the key, the model name, and your credit with the provider. The result is kept for 10 minutes, and saving the settings runs the test again. |
-| Voice | With **xAI**, shown only when voice is on, a chat key is saved, and the API host is not `api.x.ai`. The check compares the host only, so `https://api.x.ai/v2` still leaves this row absent. With **OpenAI** or **Gemini**, shown when voice is on and there is no key to use. With Text Chat on that same provider, voice always uses the chat key, so an empty chat key shows this row even when a voice key is saved. With Text Chat on another provider, it shows when no voice key is saved. With **Deepgram**, shown whenever voice is on. The plugin caches the grant result for 10 minutes, and only for the key that was tested, and also checks HTTPS. Each voice session still requests a new token. A custom model address is not part of that check. | For xAI, set the API address to `https://api.x.ai/v1` or switch Voice provider to OpenAI, Gemini, or Deepgram. For OpenAI or Gemini with Text Chat on the same provider, save the chat key. With Text Chat on another provider, paste a key under Voice Calls (or set `DOORMAN_AI_OPENAI_API_KEY` or `DOORMAN_AI_GEMINI_API_KEY`). For Deepgram, paste a key or set `DOORMAN_AI_DEEPGRAM_API_KEY`, and use HTTPS. |
+| Voice | With **xAI**, shown only when voice is on, a chat key is saved, and the API host is not `api.x.ai`. The check compares the host only, so `https://api.x.ai/v2` still leaves this row absent. With **OpenAI** or **Gemini**, shown when voice is on and there is no key to use. With Text Chat on that same provider, voice always uses the chat key, so an empty chat key shows this row even when a voice key is saved. With Text Chat on another provider, it shows when no voice key is saved. With **Deepgram**, shown whenever voice is on. The plugin caches the grant result for 10 minutes, and only for the key that was tested, and also checks HTTPS. Each voice session still requests a new token. A custom model address is not part of that check. | For xAI, set the API address to `https://api.x.ai/v1` or switch Voice provider to OpenAI, Gemini, or Deepgram. For OpenAI or Gemini with Text Chat on the same provider, save the chat key. With Text Chat on another provider, paste a key under Voice (or set `DOORMAN_AI_OPENAI_API_KEY` or `DOORMAN_AI_GEMINI_API_KEY`). For Deepgram, paste a key or set `DOORMAN_AI_DEEPGRAM_API_KEY`, and use HTTPS. |
 | Database | The plugin's tables exist and are up to date | See [Database](#database). |
 | Today | How many replies were used today, out of the daily limit | Nothing to fix; raise **Replies per day** if you need more. |
 | Prompt cache | How many prompt tokens the chat provider read from its cache over the last 7 days | Nothing to fix. Counting started with version 0.3.7. |
 
 ## 5. Set up the chat and voice widgets
 
-**Assistant & Widget** has the name, greeting, instructions, color, position, and `#doorman-chat` links, plus **About your business**, **Pages the assistant reads** and **Pages to skip**. Write your services, prices and how to book in About your business, since the assistant prefers it over the pages. If your theme installed demo pages, choose *Only pages in your menus* or list them in Pages to skip. Pages of placeholder text (lorem ipsum) and empty pages are skipped either way. **Chat & Voice** has the provider settings below. **Enable chat** and **Enable voice** hide the rest of their sections until you turn them on again. The saved values stay.
+**Chat widget** has the greeting, color, position and `#doorman-chat` links. Edit instructions in **House rules**. Open **Knowledge** for the **Doorman name**, **About your business**, **Pages the assistant reads** and **Pages to skip**. Write your services, prices and how to book in About your business, since the assistant prefers it over the pages. If your theme installed demo pages, choose *Only pages in your menus* or list them in Pages to skip. Pages of placeholder text (lorem ipsum) and empty pages are skipped either way. **Models** and **Voice** have the provider settings below. Turning off **Enable chat** or **Enable voice** keeps the provider fields visible, so you can finish setup first. The saved values stay.
 
 | Setting | What it does |
 |---|---|
 | Chat | Shows the chat assistant to visitors. On by default. |
 | Voice | Lets visitors talk to the assistant. On by default. The button appears only over HTTPS, and only when the selected voice provider is ready. |
-| Assistant name | Optional. Shown in the widget and to personal agents. Without it, the widget is titled "*Your site name* assistant". |
+| Doorman name | Optional. On **Knowledge**. Shown in the widget and to personal agents. Without it, the widget is titled "*Your site name* assistant". |
 | Greeting | Optional first message in the widget. Without it: "Hi! Ask me anything about *your site name*." Deepgram also speaks this text at the start of a call. If it is empty, Deepgram says "Hi! How can I help you with *your site name*?" The spoken greeting is capped at 500 characters. |
 | Instructions | Optional. Tone, opening hours, what to recommend, what never to say. The assistant already answers from your pages, posts, and products. |
 | Color | The widget's color. Also used for the main button on the sign-in pages. |
@@ -141,7 +141,7 @@ The top of **Settings → drmn.ai** is a checklist. A green check means that par
 | Voice region | Where the Deepgram call is processed. Global, United States, European Union, Australia, or India. The token is still minted at `https://api.deepgram.com/v1/auth/grant`. |
 | Custom model address | Optional OpenAI-compatible chat completions URL. Leave it empty to use the managed model. Deepgram calls it without your chat API key. A Deepgram think provider ignores this address. |
 
-The xAI, OpenAI, Gemini and Deepgram model and voice lists refresh from the provider once a day, once its key is saved, so new models and voices show up without a plugin update. **Refresh now**, at the top of **Chat & Voice**, refreshes them right away. **Play**, next to each voice list, reads a short sentence in that voice with your key, which the provider bills like any other request. The sample is kept for a week.
+The xAI, OpenAI, Gemini and Deepgram model and voice lists refresh from the provider once a day, once its key is saved, so new models and voices show up without a plugin update. **Refresh now**, at the top of **Models**, refreshes them right away. **Play**, next to each voice list, reads a short sentence in that voice with your key, which the provider bills like any other request. The sample is kept for a week.
 
 **Deepgram regions.** Voice region chooses the Voice Agent WebSocket. Global is the default.
 
@@ -157,7 +157,7 @@ The widget appears on every page of the public site. Its header says it's an AI 
 
 **What the assistant knows.** It answers from your site's name, tagline, home page, list of published pages, and a keyword search of your published, public content (pages, posts, products, and other public post types). Password-protected content is left out. It doesn't browse other websites. It is told to say it doesn't know, and point to a relevant page or your contact page, rather than invent prices, policies, or availability.
 
-**Capabilities.** Under **Settings → drmn.ai → Integrations → Capabilities**, each extra behavior is its own module with its own switch. The plugin includes signed-in order lookup, lead capture and human handoff, Deeper WooCommerce, and Google Calendar booking. An add-on plugin registers another one on `doorman_ai_register_capabilities` without changing drmn.ai. See [Capabilities](capabilities.md).
+**Capabilities.** Under **Settings → drmn.ai → Integrations**, expand a feature in its card to change its settings. The plugin includes signed-in order lookup, lead capture and human handoff, Deeper WooCommerce, and Google Calendar booking. An add-on plugin registers another one on `doorman_ai_register_capabilities` without changing drmn.ai. See [Capabilities](capabilities.md).
 
 **What it still can't do.** It cannot place, change, or cancel an order on its own, and it cannot hand a conversation to a live person. Lead capture can take a confirmed follow-up. With WooCommerce, Deeper WooCommerce can check one order, look up a live price, and show an add-to-cart button the visitor clicks.
 
@@ -323,7 +323,7 @@ If the **Discovery file** row is red:
 
 ### No voice button
 
-The button appears only with HTTPS and **Voice** ticked, plus one of: an xAI API address and chat key (Voice provider **xAI**); for Voice provider **OpenAI** or **Gemini**, the chat key when Text Chat is on that provider, or else a key saved under Voice Calls; or a Deepgram key (Voice provider **Deepgram**). Once **Voice calls per day** is reached, calls are refused and visitors are pointed to the chat until the count resets at midnight UTC. The Status **Voice** row says which of those is missing. With Deepgram it also tries to mint a token, so a rejected key shows there.
+The button appears only with HTTPS and **Voice** ticked, plus one of: an xAI API address and chat key (Voice provider **xAI**); for Voice provider **OpenAI** or **Gemini**, the chat key when Text Chat is on that provider, or else a key saved under Voice; or a Deepgram key (Voice provider **Deepgram**). Once **Voice calls per day** is reached, calls are refused and visitors are pointed to the chat until the count resets at midnight UTC. The Status **Voice** row says which of those is missing. With Deepgram it also tries to mint a token, so a rejected key shows there.
 
 ## Not available yet
 
@@ -343,7 +343,7 @@ In **Settings → drmn.ai → Integrations**, review the saved setup by type. Wo
 
 ### Optional Playground
 
-The Playground uses a free drmn.ai account. Use HTTPS and save your chat provider key before testing. Choose **Settings → drmn.ai → Open preview on drmn.ai**. Earlier versions called this button **Open Doorman Admin**. Keep the WordPress tab open. Choose **Continue with GitHub** if prompted, then return to the Admin tab WordPress opened. Check your site address before continuing. The plugin still works without a drmn.ai account. If your browser or site policy blocks the new tab, use the existing local controls.
+Connected Admin uses a free drmn.ai account. Its Knowledge screen shows the page scope and exclusion count. Change excluded addresses in WordPress. Voice tests, Mystery shopper and model comparisons open in WordPress. Use HTTPS and save your chat provider key before testing. Choose **Settings → drmn.ai → Open preview on drmn.ai**. Earlier versions called this button **Open Doorman Admin**. Keep the WordPress tab open. Choose **Continue with GitHub** if prompted, then return to the Admin tab WordPress opened. Check your site address before continuing. The plugin still works without a drmn.ai account. If your browser or site policy blocks the new tab, use the existing local controls.
 
 1. Check your site, provider, integration status and usage for the last 30 days.
 2. Choose **House rules** to edit channels and instructions. Use **Knowledge** for the greeting, name and business facts.

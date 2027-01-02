@@ -117,6 +117,13 @@ final class AdminSettingsTest extends TestCase {
 		$this->assertSame( 'aura-2-thalia-en', $out['deepgram_speak_model'] );
 	}
 
+	public function testChangedDoormanNameKeepsTheDraftLimitAndSavedNameStays(): void {
+		$long = str_repeat( 'N', 101 );
+		$this->save( array( 'assistant_name' => $long ) );
+		$this->assertSame( $long, $this->admin()->sanitize( array( 'assistant_name' => $long ) )['assistant_name'] );
+		$this->assertSame( str_repeat( 'M', 100 ), $this->admin()->sanitize( array( 'assistant_name' => str_repeat( 'M', 101 ) ) )['assistant_name'] );
+	}
+
 	public function testLegacyPlainFieldsAndCheckboxesStillSanitize(): void {
 		$this->save( array( 'chat_enabled' => 1, 'assistant_name' => 'Ada', 'instructions' => 'Be brief.' ) );
 		$out = $this->admin()->sanitize(
@@ -396,10 +403,10 @@ final class AdminSettingsTest extends TestCase {
 		$this->assertStringContainsString( 'view=inbox', $nav );
 		$this->assertStringContainsString( '2 open requests', $nav );
 		$this->assertStringContainsString( 'view=privacy', $nav );
-		foreach ( array( 'Assistant &amp; Widget', 'Chat &amp; Voice', 'Requests &amp; Agents', 'Alerts &amp; Limits' ) as $label ) {
+		foreach ( array( 'Chat widget', 'Voice', 'House rules', 'Knowledge', 'Personal agents', 'Models', 'Usage &amp; limits' ) as $label ) {
 			$this->assertStringContainsString( $label, $html );
 		}
-		foreach ( array( 'assistant', 'chat', 'requests', 'alerts' ) as $id ) {
+		foreach ( array( 'assistant', 'voice', 'requests', 'rules', 'integrations', 'knowledge', 'chat', 'alerts' ) as $id ) {
 			$this->assertStringContainsString( 'id="doorman-panel-' . $id . '"', $html );
 			$this->assertStringContainsString( 'data-tab="' . $id . '"', $html );
 		}
@@ -475,6 +482,8 @@ final class AdminSettingsTest extends TestCase {
 		$catalog = new ReflectionMethod( Admin::class, 'scriptCatalog' );
 		ob_start();
 		try {
+			// The shared navigation now precedes the settings form on every view.
+			( new ReflectionMethod( Admin::class, 'settingsNav' ) )->invoke( $admin );
 			$form->invoke( $admin );
 			// The settings script gets this catalog through wp_add_inline_script(); see Admin::enqueue().
 			echo wp_json_encode( $catalog->invoke( $admin ) );
