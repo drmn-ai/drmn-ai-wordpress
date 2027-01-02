@@ -21,3 +21,25 @@ add_filter( 'pre_http_request', static function ( $pre, $args, $url ) {
 	}
 	return new WP_Error( 'test_offline' );
 }, 10, 3 );
+
+// Exercise the log without sending mail, writing an outage or changing the listing screenshots.
+if ( isset( $_GET['qa_alerts'] ) ) {
+	$failure = array(
+		'at'      => '2026-12-11T21:53:00Z',
+		'type'    => 'down',
+		'since'   => strtotime( '2026-12-11T21:53:00Z' ),
+		'kind'    => 'key',
+		'host'    => 'api.deepgram.com',
+		'channel' => 'voice',
+		'status'  => '403',
+		'detail'  => 'Insufficient permissions. <code>' . str_repeat( 'x', 160 ) . '</code>',
+		'mailed'  => '0',
+	);
+	$events = array( $failure );
+	if ( 'active' === $_GET['qa_alerts'] ) {
+		add_filter( 'pre_option_doorman_ai_provider_health', static fn() => array( 'broken' => true ) + $failure );
+	} elseif ( 'recovered' === $_GET['qa_alerts'] ) {
+		array_unshift( $events, array( 'at' => '2026-12-11T21:56:00Z', 'type' => 'up', 'mailed' => '1', 'since' => $failure['since'] ) );
+	}
+	add_filter( 'pre_option_doorman_ai_provider_alerts', static fn() => $events );
+}

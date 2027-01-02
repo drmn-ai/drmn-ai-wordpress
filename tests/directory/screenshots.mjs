@@ -122,6 +122,7 @@ try {
   const editor = page.locator('.drmn-editor');
   const health = page.locator('.drmn-health');
   const details = health.locator('summary');
+  assert.equal(await page.locator('.drmn-alerts').count(), 0);
   assert.ok(await page.locator('.drmn-heading .drmn-inbox').isVisible());
   assert.ok(await page.locator('.drmn-heading a[href*="view=privacy"]').isVisible());
   assert.equal(await health.locator('table').isVisible(), false);
@@ -168,6 +169,28 @@ try {
       await page.selectOption('#fd-voice_provider','xai');
       await page.locator('#fd-vapi-key').waitFor({state:'hidden'});
     }
+  }
+  // Provider history belongs in Status. A past failure alone must never mark a site as down.
+  const alerts = health.locator('.drmn-alerts');
+  const summary = alerts.locator('summary');
+  for (const [mode,label] of [['active','Active issue'],['past','Last alert'],['recovered','Recovered']]) {
+    await page.goto(settings+'&qa_alerts='+mode);
+    assert.equal(await page.locator('.drmn-alerts').count(), 1);
+    assert.ok((await summary.innerText()).includes(label));
+    assert.equal(await health.locator('.is-warning').count(), mode === 'active' ? 1 : 0);
+    assert.equal(await alerts.locator('ol').isVisible(), false);
+  }
+  for (const width of [1440, 972, 390, 320]) {
+    await page.setViewportSize({width,height:844});
+    await summary.focus();
+    await page.keyboard.press('Enter');
+    assert.equal(await alerts.locator('li').count(), 2);
+    assert.match(await alerts.locator('li').first().innerText(), /Email sent[\s\S]*3 minutes/);
+    assert.match(await alerts.locator('li').last().innerText(), /Email failed[\s\S]*403[\s\S]*<code>/);
+    assert.equal(await alerts.locator('code').count(), 0);
+    assert.ok(await alerts.locator('ol').evaluate(el => el.scrollWidth <= el.clientWidth + 1));
+    await summary.click();
+    assert.equal(await alerts.locator('ol').isVisible(), false);
   }
   // A real, signed-out widget on the fixture site. The test brain supplies both replies.
   const visitor = await browser.newPage({viewport:{width:390,height:640},deviceScaleFactor:2,ignoreHTTPSErrors:true});
