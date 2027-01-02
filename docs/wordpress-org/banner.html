@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>drmn.ai directory banner</title>
+<style>
+  * { box-sizing: border-box }
+  body {
+    margin: 0;
+    width: 772px;
+    height: 250px;
+    overflow: hidden;
+    color: #fff6e8;
+    background: radial-gradient(circle at 82% 48%, #213251, #10182d 47%, #0b1020);
+    font: 17px/1.35 Arial, sans-serif;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 40px;
+  }
+  header { display: flex; align-items: center; gap: 14px }
+  h1 { margin: 0; font: bold 52px/1 Georgia, serif; letter-spacing: -2px }
+  span { color: #e7c47b }
+  p { margin: 21px 0 0; font-size: 22px; line-height: 1.38 }
+  aside { width: 315px; position: relative }
+  aside::before, aside::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 345px;
+    height: 345px;
+    border: 1px solid #e8c77e24;
+    border-radius: 50%;
+    transform: translate(-50%, -50%);
+    z-index: -1;
+  }
+  aside::after { width: 438px; height: 438px }
+  div { padding: 13px 17px; width: fit-content }
+  .question { margin-left: auto; color: #111a30; background: #e7c47b; border-radius: 17px 17px 3px 17px }
+  .answer { margin-top: 16px; color: #111a30; background: #fff6e8; border-radius: 17px 17px 17px 3px }
+</style>
+<main>
+  <header><img src="assets/icon.svg" alt="" width="61" height="61"><h1>drmn<span>.ai</span></h1></header>
+  <p>Welcome visitors and<br>their personal AI agents.</p>
+</main>
+<aside>
+  <div class="question">Can I pick up a gift today?</div>
+  <div class="answer">Yes, we’re open until 6 pm.<br>We can gift wrap it, too.</div>
+</aside>
+</html>

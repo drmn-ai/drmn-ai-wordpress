@@ -64,6 +64,7 @@ final class SessionVerifier {
 		}
 		foreach ( array( 'iss', 'aud', 'sid', 'sub', 'htm', 'htu', 'jti' ) as $claim ) {
 			if ( ! is_string( $p[ $claim ] ?? null ) || '' === $p[ $claim ] ) {
+				// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- a Personal Agent Protocol error, sent to the agent as JSON and never printed as HTML.
 				throw PapError::invalidSession( "The Session JWT is missing the {$claim} claim." );
 			}
 		}
@@ -90,6 +91,7 @@ final class SessionVerifier {
 
 		// 3. Claims.
 		if ( $p['aud'] !== $this->identifier ) {
+			// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- a Personal Agent Protocol error, sent to the agent as JSON and never printed as HTML.
 			throw PapError::invalidSession( 'aud must be ' . $this->identifier . '.' );
 		}
 		if ( $p['htm'] !== strtoupper( $method ) || self::normalizeUrl( $p['htu'] ) !== self::normalizeUrl( $url ) ) {
@@ -125,6 +127,7 @@ final class SessionVerifier {
 			$count  = (int) $this->cache->get( $bucket ) + 1;
 			$this->cache->set( $bucket, $count, 120 );
 			if ( $count > $rate ) {
+				// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- a Personal Agent Protocol error, sent to the agent as JSON and never printed as HTML.
 				throw new PapError( 'rate_limited', 429, 'Too many requests.', array(), array( 'Retry-After' => (string) ( 60 - $now % 60 ) ) );
 			}
 		}
@@ -231,7 +234,7 @@ final class SessionVerifier {
 			$rows = $this->db->all( "SELECT sub, agent_id, ended FROM {$table} WHERE skey = ?", array( $skey ) );
 			if ( ! $rows ) {
 				// Neither our insert nor a concurrent one is there, so the database refused the write.
-				throw PapError::serverError( 'The site could not start the Session because a Doorman.ai database table needed repair. It has been repaired, so try again.' );
+				throw PapError::serverError( 'The site could not start the Session because a drmn.ai database table needed repair. It has been repaired, so try again.' );
 			}
 		}
 		$row = $rows[0];
@@ -246,7 +249,7 @@ final class SessionVerifier {
 	private function accepted( string $host ): bool {
 		$block = (array) ( $this->options['block'] ?? array() );
 		$allow = (array) ( $this->options['allow'] ?? array() );
-		if ( in_array( $host, $block, true ) ) {
+		if ( AgentDirectory::isBlocked( $host, $block ) ) {
 			return false;
 		}
 		return ! $allow || in_array( $host, $allow, true );
@@ -254,7 +257,7 @@ final class SessionVerifier {
 
 	/** Scheme and host in lowercase, default port removed, query and fragment dropped (RFC 9449 section 4.3). */
 	public static function normalizeUrl( string $url ): string {
-		$parts = parse_url( $url );
+		$parts = wp_parse_url( $url );
 		if ( ! is_array( $parts ) || empty( $parts['scheme'] ) || empty( $parts['host'] ) ) {
 			return '';
 		}

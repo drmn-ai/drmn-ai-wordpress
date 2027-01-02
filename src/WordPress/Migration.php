@@ -1,6 +1,6 @@
 <?php
 /**
- * Moves an Open Concierge install over to Doorman.ai, the plugin's new name.
+ * Moves an Open Concierge install over to drmn.ai, the plugin's new name.
  *
  * WordPress treats the renamed plugin as a new one, so on a site that ran Open Concierge this
  * copies its settings and renames its tables, once, after Open Concierge is deactivated. Open
@@ -63,7 +63,7 @@ final class Migration {
 	}
 
 	/**
-	 * Moves each Open Concierge table into Doorman.ai's name, unless Doorman.ai already has data there.
+	 * Moves each Open Concierge table into drmn.ai's name, unless drmn.ai already has data there.
 	 * Also called by repair, to adopt an Open Concierge table left behind next to a missing one.
 	 * Callers hold the tables lock.
 	 */
@@ -79,29 +79,29 @@ final class Migration {
 				continue;
 			}
 			if ( Tables::exists( $new ) ) {
-				// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery
-				if ( (int) $wpdb->get_var( "SELECT COUNT(*) FROM `{$new}`" ) > 0 ) {
-					continue; // Doorman.ai already has its own data here, so leave both tables alone.
+				// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+				if ( (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i', $new ) ) > 0 ) {
+					continue; // drmn.ai already has its own data here, so leave both tables alone.
 				}
 				// Swap in one statement, so there is never a moment with no table under the new name.
 				$spare = substr( $new . '_empty_' . gmdate( 'YmdHis' ), 0, 64 );
-				// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery, WordPress.DB.DirectDatabaseQuery.SchemaChange
-				if ( false !== $wpdb->query( "RENAME TABLE `{$new}` TO `{$spare}`, `{$old}` TO `{$new}`" ) ) {
-					// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery, WordPress.DB.DirectDatabaseQuery.SchemaChange
-					$wpdb->query( "DROP TABLE IF EXISTS `{$spare}`" );
+				// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.DirectDatabaseQuery.SchemaChange
+				if ( false !== $wpdb->query( $wpdb->prepare( 'RENAME TABLE %i TO %i, %i TO %i', $new, $spare, $old, $new ) ) ) {
+					// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.DirectDatabaseQuery.SchemaChange
+					$wpdb->query( $wpdb->prepare( 'DROP TABLE IF EXISTS %i', $spare ) );
 				}
 				continue;
 			}
-			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery, WordPress.DB.DirectDatabaseQuery.SchemaChange
-			$wpdb->query( "RENAME TABLE `{$old}` TO `{$new}`" );
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.DirectDatabaseQuery.SchemaChange
+			$wpdb->query( $wpdb->prepare( 'RENAME TABLE %i TO %i', $old, $new ) );
 		}
 	}
 
-	/** Asks the admin to deactivate Open Concierge, which Doorman.ai replaces. */
+	/** Asks the admin to deactivate Open Concierge, which drmn.ai replaces. */
 	public static function notice(): void {
 		if ( ! current_user_can( 'activate_plugins' ) ) {
 			return;
 		}
-		echo '<div class="notice notice-warning"><p>' . esc_html__( 'Doorman.ai is the new name of Open Concierge. Deactivate Open Concierge to finish the switch: Doorman.ai then takes over its settings and conversation log, and starts answering visitors and agents.', 'doorman-ai' ) . '</p></div>';
+		echo '<div class="notice notice-warning"><p>' . esc_html__( 'drmn.ai is the new name of Open Concierge. Deactivate Open Concierge to finish the switch: drmn.ai then takes over its settings and conversation log, and starts answering visitors and agents.', 'drmn-ai' ) . '</p></div>';
 	}
 }

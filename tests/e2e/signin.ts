@@ -1,5 +1,5 @@
 // End-to-end test of Personal Agent sign-in and the order lookup, against a throwaway WordPress with
-// Doorman.ai and WooCommerce active, tests/e2e/fake-brain.php in mu-plugins, and the data from
+// drmn.ai and WooCommerce active, tests/e2e/fake-brain.php in mu-plugins, and the data from
 // tests/e2e/setup.php. It acts as the test Personal Agent of the PAP validator kit, whose .poppy
 // folder must be in the current directory, and as the site's customers in a browser.
 //
@@ -180,6 +180,12 @@ function authorizeUrl(extra: Record<string, string> = {}) {
 {
     const res = await new Browser().go(authorizeUrl().url);
     const next = res.headers.get("location") ?? "";
+    if (!next) {
+        const body = await res.text();
+        const reason = body.includes("verified") ? "agent verification" :
+            body.includes("return address") ? "redirect registration" : "unknown response";
+        throw new Error(`Missing sign-in redirect (HTTP ${res.status}, ${reason})`);
+    }
     const login = await new Browser().go(next);
     check(res.status === 302 && login.status === 302 && (login.headers.get("location") ?? "").includes("wp-login.php"), "a signed-out visitor is sent to the login page first");
 }
@@ -210,7 +216,8 @@ async function consentPage(browser: Browser, url: string): Promise<{ action: str
 {
     const { url, state } = authorizeUrl();
     const { action, html } = await consentPage(ana, url);
-    check(html.includes("Poppy validator (test)") && html.includes("agent.test") && html.includes("ana@example.test"), "the consent page names the agent, its domain, and the account");
+    const agentHost = new URL(identity.clientId).host;
+    check(html.includes("Poppy validator (test)") && html.includes(`<span class="host">${agentHost}</span>`) && html.includes("ana@example.test"), "the consent page names the agent, its domain, and the account", { agentHost });
     const res = await ana.post(action, { _wpnonce: field(html, "_wpnonce"), request: field(html, "request"), decision: "deny" });
     const loc = new URL(res.headers.get("location") ?? "https://x/");
     check(loc.searchParams.get("error") === "access_denied" && loc.searchParams.get("state") === state && loc.searchParams.get("iss") === issuer, "Don't allow sends access_denied with state and iss");

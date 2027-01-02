@@ -67,6 +67,8 @@ final class Plugin {
 	}
 
 	public function boot(): void {
+		// Also protect shared records on bulk deletes and WP-CLI, outside the settings UI.
+		SharedInstall::register( plugin_basename( DOORMAN_AI_FILE ) );
 		// Plugins load in turn, so whether Open Concierge is also active is known only once all have.
 		if ( did_action( 'plugins_loaded' ) ) {
 			$this->start();
@@ -76,12 +78,14 @@ final class Plugin {
 	}
 
 	public function start(): void {
+		// github-release:start (scripts/build-zip.sh --wporg leaves this out: wordpress.org delivers those updates)
 		// WordPress checks for plugin updates from wp-admin, from WP-Cron, and from WP-CLI.
 		// Auto-updates run in cron, where is_admin() is false, so this cannot sit in the
 		// admin block below. It also stays registered while Open Concierge is still active.
 		if ( GithubUpdater::runsHere() ) {
 			( new GithubUpdater( plugin_basename( DOORMAN_AI_FILE ), DOORMAN_AI_VERSION ) )->register();
 		}
+		// github-release:end
 		if ( Migration::legacyActive() ) {
 			// Open Concierge still answers on this site. Stand aside until it is deactivated.
 			add_action( 'admin_notices', array( Migration::class, 'notice' ) );
@@ -107,6 +111,8 @@ final class Plugin {
 		( new Rest( $this ) )->register();
 		( new SignIn( $this ) )->register();
 		( new Widget( $this ) )->register();
+		// WordPress also renders the toolbar while a site manager views the public site.
+		add_action( 'admin_bar_menu', array( Admin::class, 'toolbar' ), 100 );
 		if ( is_admin() ) {
 			$this->lists()->register();
 			( new Admin( $this ) )->register();
@@ -162,6 +168,7 @@ final class Plugin {
 			'skip_pages'     => '',
 			'description'    => '',
 			'no_person'      => '',
+			'unavailable'    => '',
 			'color'          => '#1f2937',
 			'widget_position' => 'bottom-right',
 			'daily_replies'  => 500,
@@ -452,9 +459,9 @@ final class Plugin {
 			array(
 				'max_wait'       => (int) apply_filters( 'doorman_ai_max_wait', 25 ),
 				'assistant_name' => (string) $this->setting( 'assistant_name' ),
-				'no_person'      => '' !== $no_person ? $no_person : __( 'No one is available to join this conversation right now. I can keep helping here, or you can reach the team through the contact details on the website.', 'doorman-ai' ),
+				'no_person'      => '' !== $no_person ? $no_person : __( 'No one is available to join this conversation right now. I can keep helping here, or you can reach the team through the contact details on the website.', 'drmn-ai' ),
 				'unavailable'    => array( $this, 'unavailable' ), // Asked when needed, so a failure that just opened an outage is told so.
-				'sign_in'        => __( 'To answer that I need to see your account on this site. Please connect it, then ask again.', 'doorman-ai' ),
+				'sign_in'        => __( 'To answer that I need to see your account on this site. Please connect it, then ask again.', 'drmn-ai' ),
 			),
 			$this->accounts()
 		);
@@ -462,9 +469,13 @@ final class Plugin {
 
 	/** What visitors and agents are told when no reply could be written. */
 	public function unavailable(): string {
+		$custom = trim( (string) $this->setting( 'unavailable' ) );
+		if ( '' !== $custom ) {
+			return $custom;
+		}
 		return $this->health()->broken()
-			? __( 'Sorry, this site\'s assistant is unavailable right now. The site owner has been notified. Please try again later, or use the contact details on the website.', 'doorman-ai' )
-			: __( 'Sorry, I can\'t answer right now. Please try again later.', 'doorman-ai' );
+			? __( 'Sorry, this site\'s assistant is unavailable right now. The site owner has been notified. Please try again later, or use the contact details on the website.', 'drmn-ai' )
+			: __( 'Sorry, I can\'t answer right now. Please try again later.', 'drmn-ai' );
 	}
 
 	/** Runs a job once the response has been sent, when the server can do that, and right away when it can't. */
@@ -564,7 +575,7 @@ final class Plugin {
 	public function databaseFailed(): void {
 		global $wpdb;
 		// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
-		error_log( 'Doorman.ai: database write failed: ' . ( '' !== $wpdb->last_error ? $wpdb->last_error : 'no error message' ) );
+		error_log( 'drmn.ai: database write failed: ' . ( '' !== $wpdb->last_error ? $wpdb->last_error : 'no error message' ) );
 		if ( ! get_transient( self::REPAIR_WAIT ) && Tables::problems() ) {
 			$this->install();
 		}

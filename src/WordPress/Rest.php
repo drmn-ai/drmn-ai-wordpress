@@ -266,7 +266,7 @@ final class Rest {
 		}
 		$response = $this->ok( array(
 			'error'          => 'notice_required',
-			'message'        => __( 'Reload this page and agree to the current visitor notice before continuing.', 'doorman-ai' ),
+			'message'        => __( 'Reload this page and agree to the current visitor notice before continuing.', 'drmn-ai' ),
 			'notice'         => $settings['notice'],
 			'notice_version' => $version,
 		) );
@@ -282,7 +282,7 @@ final class Rest {
 			return $this->fail( 403, 'This endpoint is for this website\'s own widget.' );
 		}
 		if ( ! $this->plugin->limits()->allow( 'chat_' . Limits::visitor(), 20, 5 * MINUTE_IN_SECONDS ) ) {
-			return $this->fail( 429, __( 'You\'re sending messages quickly. Please wait a few minutes.', 'doorman-ai' ) );
+			return $this->fail( 429, __( 'You\'re sending messages quickly. Please wait a few minutes.', 'drmn-ai' ) );
 		}
 		$notice = $this->noticeRequired( $request );
 		if ( $notice ) {
@@ -342,13 +342,13 @@ final class Rest {
 		if ( null !== $split['request'] && $this->plugin->setting( 'requests_enabled' ) ) {
 			$sent = ( new VisitorRequests( $this->plugin ) )->submit( $split['request'] );
 			if ( ! $sent ) {
-				$reply = __( 'Sorry, I couldn\'t pass that on just now. Please try again tomorrow, or use the site\'s contact page.', 'doorman-ai' );
+				$reply = __( 'Sorry, I couldn\'t pass that on just now. Please try again tomorrow, or use the site\'s contact page.', 'drmn-ai' );
 			} elseif ( '' === $reply ) {
-				$reply = __( 'Thanks, I\'ve passed your request on. You\'ll hear back directly.', 'doorman-ai' );
+				$reply = __( 'Thanks, I\'ve passed your request on. You\'ll hear back directly.', 'drmn-ai' );
 			}
 		} elseif ( $split['marker'] && $this->plugin->setting( 'requests_enabled' ) ) {
 			// The assistant wrote a request it got wrong, so whatever it told the visitor isn't true.
-			$reply = __( 'Sorry, I couldn\'t pass that on yet. Please send your name and an email address or phone number where the site can reach you.', 'doorman-ai' );
+			$reply = __( 'Sorry, I couldn\'t pass that on yet. Please send your name and an email address or phone number where the site can reach you.', 'drmn-ai' );
 		}
 		$lead_sent = false;
 		$lead_cap  = $this->plugin->capabilities()->get( 'lead-capture' );
@@ -363,15 +363,15 @@ final class Rest {
 				if ( 'ok' === $result ) {
 					$lead_sent = true;
 					if ( '' === $reply ) {
-						$reply = __( 'Thanks, I\'ve passed that on. The team will follow up by email.', 'doorman-ai' );
+						$reply = __( 'Thanks, I\'ve passed that on. The team will follow up by email.', 'drmn-ai' );
 					}
 				} elseif ( 'limit' === $result ) {
-					$reply = __( 'Sorry, I couldn\'t pass that on just now. Please try again tomorrow, or use the site\'s contact page.', 'doorman-ai' );
+					$reply = __( 'Sorry, I couldn\'t pass that on just now. Please try again tomorrow, or use the site\'s contact page.', 'drmn-ai' );
 				} else {
-					$reply = __( 'Sorry, I couldn\'t pass that on yet. Please send your name and an email address where the site can reach you.', 'doorman-ai' );
+					$reply = __( 'Sorry, I couldn\'t pass that on yet. Please send your name and an email address where the site can reach you.', 'drmn-ai' );
 				}
 			} elseif ( $lead_split['marker'] ) {
-				$reply = __( 'Sorry, I couldn\'t pass that on yet. Please send your name and an email address where the site can reach you.', 'doorman-ai' );
+				$reply = __( 'Sorry, I couldn\'t pass that on yet. Please send your name and an email address where the site can reach you.', 'drmn-ai' );
 			} elseif ( $lead_cap->captured() ) {
 				$lead_sent = true;
 			}
@@ -386,9 +386,9 @@ final class Rest {
 			}
 		}
 		if ( '' === $reply && null !== $form ) {
-			$reply = __( 'Here\'s a short form. Check your details and tap Send request.', 'doorman-ai' );
+			$reply = __( 'Here\'s a short form. Check your details and tap Send request.', 'drmn-ai' );
 		} elseif ( '' === $reply && $booking ) {
-			$reply = __( 'You can pick an open time on the booking calendar.', 'doorman-ai' );
+			$reply = __( 'You can pick an open time on the booking calendar.', 'drmn-ai' );
 		}
 		if ( '' === $reply ) {
 			// The widget shows this but leaves it out of the conversation it sends back.
@@ -437,7 +437,7 @@ final class Rest {
 			return $this->fail( 403, 'This endpoint is for this website\'s own widget.' );
 		}
 		if ( ! $this->plugin->limits()->allow( 'chat_' . Limits::visitor(), 20, 5 * MINUTE_IN_SECONDS ) ) {
-			return $this->fail( 429, __( 'You\'re sending messages quickly. Please wait a few minutes.', 'doorman-ai' ) );
+			return $this->fail( 429, __( 'You\'re sending messages quickly. Please wait a few minutes.', 'drmn-ai' ) );
 		}
 		$notice = $this->noticeRequired( $request );
 		if ( $notice ) {
@@ -449,15 +449,15 @@ final class Rest {
 		}
 		$clean = \DoormanAi\Core\VisitorRequest::clean( $fields );
 		if ( null === $clean ) {
-			return $this->fail( 400, __( 'Please add your name and an email address or phone number.', 'doorman-ai' ) );
+			return $this->fail( 400, __( 'Please add your name and an email address or phone number.', 'drmn-ai' ) );
 		}
 		if ( ! ( new VisitorRequests( $this->plugin ) )->submit( $clean ) ) {
-			return $this->fail( 429, __( 'Sorry, I couldn\'t pass that on just now. Please try again tomorrow, or use the site\'s contact page.', 'doorman-ai' ) );
+			return $this->fail( 429, __( 'Sorry, I couldn\'t pass that on just now. Please try again tomorrow, or use the site\'s contact page.', 'drmn-ai' ) );
 		}
 		return $this->ok(
 			array(
 				'ok'      => true,
-				'message' => __( 'Thanks, I\'ve passed your request on. You\'ll hear back directly.', 'doorman-ai' ),
+				'message' => __( 'Thanks, I\'ve passed your request on. You\'ll hear back directly.', 'drmn-ai' ),
 			)
 		);
 	}
@@ -477,7 +477,7 @@ final class Rest {
 		$limits = $this->plugin->limits();
 		if ( ! $limits->allow( 'voice_' . Limits::visitor(), 4, 10 * MINUTE_IN_SECONDS )
 			|| ! $limits->allow( 'voice_' . gmdate( 'Ymd' ), (int) $this->plugin->setting( 'daily_voice' ), DAY_IN_SECONDS ) ) {
-			return $this->fail( 429, __( 'Voice isn\'t available right now. Please use the chat instead.', 'doorman-ai' ) );
+			return $this->fail( 429, __( 'Voice isn\'t available right now. Please use the chat instead.', 'drmn-ai' ) );
 		}
 		$tools = array_merge(
 			array(
@@ -502,12 +502,29 @@ final class Rest {
 		// A Vapi call has no tools, so it is not told about the search tool. Its own note covers that.
 		$instructions = $this->plugin->chatBrain()->system( array( 'channel' => 'voice' ) )
 			. ( Voice::PROVIDER_VAPI === $this->plugin->voiceProvider() ? '' : Voice::SEARCH_NOTE );
-		$greeting = trim( (string) $this->plugin->setting( 'greeting' ) );
+		$args = $this->voiceArgs( $instructions, $tools, (string) $this->plugin->setting( 'greeting' ) );
+		$health = $this->plugin->health();
+		// OpenAI's client secret carries the session; Gemini's token lasts as long as the call.
+		$token = $health->voiceToken( $args );
+		if ( null === $token ) {
+			return $this->fail(
+				502,
+				$health->broken()
+					? __( 'Sorry, the assistant is unavailable right now. Please try again later.', 'drmn-ai' )
+					: __( 'Voice isn\'t available right now. Please use the chat instead.', 'drmn-ai' )
+			);
+		}
+		return $this->ok( Voice::clientConfig( array( 'token' => $token ) + $args ) );
+	}
+
+	/** Shared by the widget and admin tests. Tests always supply an empty tool list. */
+	public function voiceArgs( string $instructions, array $tools, string $greeting ): array {
+		$greeting = trim( (string) $greeting );
 		if ( '' === $greeting ) {
 			/* translators: %s: site name */
-			$greeting = sprintf( __( 'Hi! How can I help you with %s?', 'doorman-ai' ), $this->plugin->siteName() );
+			$greeting = sprintf( __( 'Hi! How can I help you with %s?', 'drmn-ai' ), $this->plugin->siteName() );
 		}
-		$args = array(
+		return array(
 			'provider'        => $this->plugin->voiceProvider(),
 			'max_minutes'     => (int) $this->plugin->setting( 'voice_minutes' ),
 			'chat_host'       => (string) wp_parse_url( (string) $this->plugin->setting( 'base_url' ), PHP_URL_HOST ),
@@ -523,18 +540,6 @@ final class Rest {
 			'think_endpoint'  => (string) $this->plugin->setting( 'deepgram_think_endpoint' ),
 			'greeting'        => $greeting,
 		);
-		$health = $this->plugin->health();
-		// OpenAI's client secret carries the session; Gemini's token lasts as long as the call.
-		$token = $health->voiceToken( $args );
-		if ( null === $token ) {
-			return $this->fail(
-				502,
-				$health->broken()
-					? __( 'Sorry, the assistant is unavailable right now. Please try again later.', 'doorman-ai' )
-					: __( 'Voice isn\'t available right now. Please use the chat instead.', 'doorman-ai' )
-			);
-		}
-		return $this->ok( Voice::clientConfig( array( 'token' => $token ) + $args ) );
 	}
 
 	/** Runs one capability tool for the voice agent (and for any widget that calls a tool directly). */

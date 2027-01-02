@@ -1,6 +1,6 @@
 <?php
 /**
- * A short sample of a voice, so the site owner can hear it in Settings → Doorman.ai before
+ * A short sample of a voice, so the site owner can hear it in Settings → drmn.ai before
  * picking it. The sample is read by each provider's text-to-speech endpoint with the site's
  * own key; a Deepgram voice that has a published sample plays that recording instead.
  *
@@ -218,7 +218,7 @@ final class VoicePreview {
 				}
 			}
 		}
-		$message = trim( (string) preg_replace( '/\s+/u', ' ', strip_tags( $message ) ) );
+		$message = trim( (string) preg_replace( '/\s+/u', ' ', wp_strip_all_tags( $message ) ) );
 		if ( strlen( $message ) > 200 ) {
 			$message = substr( $message, 0, 200 ) . '…';
 		}

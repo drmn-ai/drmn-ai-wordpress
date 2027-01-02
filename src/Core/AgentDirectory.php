@@ -108,6 +108,7 @@ final class AgentDirectory {
 			$cached = $this->cache->get( $cache_key );
 			if ( is_array( $cached ) ) {
 				if ( isset( $cached['failed'] ) ) {
+					// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- a Personal Agent Protocol error, sent to the agent as JSON and never printed as HTML.
 					throw PapError::invalidSession( (string) $cached['failed'] );
 				}
 				return $cached;
@@ -190,11 +191,32 @@ final class AgentDirectory {
 	}
 
 	/** The lowercase host (with port) of an HTTPS URL without credentials or a fragment, or null. */
+	/**
+	 * A host for block-list checks only: lowercase, no trailing dot, no default port.
+	 * "agent.test." names the same DNS host as "agent.test", so it must not escape a block.
+	 */
+	public static function blockKey( string $host ): string {
+		$host = strtolower( trim( $host ) );
+		$host = (string) preg_replace( '/:443$/', '', $host );
+		return (string) preg_replace( '/\.(?=:\d+$|$)/', '', $host );
+	}
+
+	/** @param string[] $entries */
+	public static function isBlocked( string $host, array $entries ): bool {
+		$key = self::blockKey( $host );
+		foreach ( $entries as $entry ) {
+			if ( is_string( $entry ) && '' !== $entry && self::blockKey( $entry ) === $key ) {
+				return true;
+			}
+		}
+		return false;
+	}
+
 	public static function httpsHost( string $url ): ?string {
 		if ( strlen( $url ) > 2048 || preg_match( '/[\s\x00-\x1f]/', $url ) ) {
 			return null;
 		}
-		$parts = parse_url( $url );
+		$parts = wp_parse_url( $url );
 		if ( ! is_array( $parts ) || 'https' !== strtolower( $parts['scheme'] ?? '' ) || empty( $parts['host'] )
 			|| isset( $parts['user'] ) || isset( $parts['pass'] ) || isset( $parts['fragment'] ) ) {
 			return null;

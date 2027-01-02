@@ -1,0 +1,39 @@
+<?php
+/**
+ * Plugin Name:       drmn.ai
+ * Description:       Answer questions from your pages and products by chat or voice. Help visitors and their personal AI agents with WooCommerce orders and requests.
+ * Version:           0.4.0
+ * Requires at least: 6.5
+ * Requires PHP:      8.1
+ * Author:            Arnaud Budkiewicz
+ * License:           GPL-2.0-or-later
+ * License URI:       https://www.gnu.org/licenses/gpl-2.0.html
+ * Update URI:        https://github.com/drmn-ai/drmn-ai-wordpress/
+ * Text Domain:       drmn-ai
+ *
+ * Copyright (C) 2026 Arnaud Budkiewicz
+ *
+ * @package DoormanAi
+ */
+
+defined( 'ABSPATH' ) || exit;
+
+define( 'DOORMAN_AI_VERSION', '0.4.0' );
+define( 'DOORMAN_AI_FILE', __FILE__ );
+
+if ( PHP_VERSION_ID < 80100 ) {
+	add_action(
+		'admin_notices',
+		static function () {
+			echo '<div class="notice notice-error"><p>' . esc_html__( 'drmn.ai needs PHP 8.1 or later.', 'drmn-ai' ) . '</p></div>';
+		}
+	);
+	return;
+}
+
+require_once __DIR__ . '/src/autoload.php';
+
+register_activation_hook( __FILE__, array( \DoormanAi\WordPress\Plugin::class, 'activate' ) );
+register_deactivation_hook( __FILE__, array( \DoormanAi\WordPress\Plugin::class, 'deactivate' ) );
+
+\DoormanAi\WordPress\Plugin::instance()->boot();

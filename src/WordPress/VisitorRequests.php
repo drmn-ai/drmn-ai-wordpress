@@ -79,6 +79,9 @@ final class VisitorRequests {
 		if ( ! $old && add_option( self::OPTION, $next, '', false ) ) {
 			return true;
 		}
+		// A compare-and-swap on this plugin's own option row, so two requests saved at the same moment
+		// can't overwrite each other. WordPress has no API for a conditional update, and it is never cached.
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 		$written = $wpdb->query(
 			$wpdb->prepare(
 				"UPDATE {$wpdb->options} SET option_value = %s WHERE option_name = %s AND BINARY option_value = %s",
@@ -138,20 +141,20 @@ final class VisitorRequests {
 	private function mail( array $r ): bool {
 		$site = $this->plugin->siteName();
 		/* translators: 1: visitor's name, 2: site name */
-		$subject = sprintf( __( 'New request from %1$s via the %2$s assistant', 'doorman-ai' ), $r['name'], $site );
+		$subject = sprintf( __( 'New request from %1$s via the %2$s assistant', 'drmn-ai' ), $r['name'], $site );
 		$lines   = array(
-			__( 'A visitor asked the website assistant to pass this on to you.', 'doorman-ai' ),
+			__( 'A visitor asked the website assistant to pass this on to you.', 'drmn-ai' ),
 			'',
-			__( 'Name', 'doorman-ai' ) . ': ' . $r['name'],
-			__( 'Contact', 'doorman-ai' ) . ': ' . $r['contact'],
-			__( 'About', 'doorman-ai' ) . ': ' . $r['topic'],
-			__( 'When', 'doorman-ai' ) . ': ' . $r['when'],
+			__( 'Name', 'drmn-ai' ) . ': ' . $r['name'],
+			__( 'Contact', 'drmn-ai' ) . ': ' . $r['contact'],
+			__( 'About', 'drmn-ai' ) . ': ' . $r['topic'],
+			__( 'When', 'drmn-ai' ) . ': ' . $r['when'],
 		);
 		if ( '' !== $r['notes'] ) {
-			$lines[] = __( 'Notes', 'doorman-ai' ) . ': ' . $r['notes'];
+			$lines[] = __( 'Notes', 'drmn-ai' ) . ': ' . $r['notes'];
 		}
 		$lines[] = '';
-		$lines[] = __( 'The visitor typed these details in the chat; they haven\'t been checked. Reply to them directly.', 'doorman-ai' );
+		$lines[] = __( 'The visitor typed these details in the chat; they haven\'t been checked. Reply to them directly.', 'drmn-ai' );
 		$headers = array();
 		if ( is_email( $r['contact'] ) ) {
 			$headers[] = 'Reply-To: ' . str_replace( array( "\r", "\n", '<', '>', '"', ',' ), '', $r['name'] ) . ' <' . $r['contact'] . '>';

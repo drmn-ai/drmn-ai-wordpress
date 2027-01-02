@@ -8,7 +8,7 @@ if ( ! defined( 'DOORMAN_CONNECT_TEST' ) ) {
 }
 define( 'DOING_AJAX', true );
 require '/wordpress/wp-load.php';
-require WP_PLUGIN_DIR . '/doorman-ai/doorman-ai.php';
+require WP_PLUGIN_DIR . '/drmn-ai/drmn-ai.php';
 $admin = new ConnectedAdmin( Plugin::instance() );
 $expect = static function ( bool $ok, string $label ) {
 	if ( ! $ok ) {
@@ -45,6 +45,8 @@ update_option( Plugin::OPTION, $saved );
 set_transient( 'dai_overview', 'Live', 100 );
 $data = $run( $read );
 $expect( ! str_contains( wp_json_encode( $data ), 'mock-secret' ), 'Private key stays local' );
+$expect( isset( $data['siteName'], $data['today']['dailyVoice'], $data['today']['dailyReplies'] ), 'Site name and daily totals' );
+$expect( is_int( $data['openRequests'] ) && ! isset( $data['requests'] ), 'Only the open request count' );
 $input = array( 'op' => 'test', 'base' => $data['settings'], 'changes' => array( 'business' => 'New draft' ), 'message' => 'Can I visit?', 'channel' => 'agent' );
 $expect( array( 'answer' => 'Mock answer' ) === $run( $input ), 'Preview with a draft' );
 $expect( 'Live' === get_transient( 'dai_overview' ) && $saved === get_option( Plugin::OPTION ), 'Saved facts and settings unchanged' );

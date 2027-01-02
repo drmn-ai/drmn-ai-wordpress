@@ -171,7 +171,7 @@ final class VisitorRequest {
 	/** A booking page address the widget may link to: https only, no credentials. Empty when it isn't one. */
 	public static function bookingUrl( string $url ): string {
 		$url   = trim( $url );
-		$parts = parse_url( $url );
+		$parts = wp_parse_url( $url );
 		if ( ! is_array( $parts ) || 'https' !== strtolower( (string) ( $parts['scheme'] ?? '' ) ) || '' === (string) ( $parts['host'] ?? '' )
 			|| isset( $parts['user'] ) || isset( $parts['pass'] ) || 1 === preg_match( '/[\s<>"\\\\]/', $url ) ) {
 			return '';

@@ -1,0 +1,128 @@
+drmn.ai release history
+
+= 0.3.18 =
+* Open Doorman Admin from WordPress over HTTPS. Sign in with GitHub to review your setup, try House rules and test a draft as a visitor or a personal agent. The connection is optional.
+* Send a draft back for review. Only Save Changes in WordPress publishes it. Your existing settings stay in place.
+* Check for changes to available chat models and upcoming voice model retirements.
+
+= 0.3.17 =
+* Open Settings → Doorman.ai → Integrations to check saved providers, WooCommerce permissions and booking options. Planned integrations and separate installs are labeled.
+* Manage capabilities such as Google Calendar booking on the Integrations tab. Your saved settings stay in place.
+
+= 0.3.16 =
+* Open the Inbox under Settings → Doorman.ai to review saved chat forms and leads. Filter by email status, mark requests resolved and reopen them. Existing records start open. Status changes do not send email.
+* Follow links between a request and its record in Data & privacy. Manage exports, deletion, the visitor notice and optional cleanup of resolved requests there. Cleanup is off by default.
+* Review an updated visitor notice without reloading or losing an unsent question. Closing the widget cancels a pending call continuation.
+* Restore WooCommerce add-to-cart buttons, the in-call layout and microphone mute controls. Keep the shared widget compatible with hosted Vapi calls. The WordPress provider choices stay the same.
+
+= 0.3.15 =
+* Chat provider can be Anthropic Claude (Claude Haiku 5.5 by default, also Sonnet 5.5 and Opus 5.5), through Anthropic's Messages API, or Meta Muse (muse-spark-1.3 by default) at Meta's Model API. Voice for both uses a separate provider with its own key.
+* Changing the chat provider to a different address needs a new API key, or, with a key in wp-config.php, a confirmation, so a saved key never goes to another provider.
+* Links in the site's menus that lead to other websites are offered in the chat as cards that open in a new tab. The site's own pages open in the same tab and the conversation carries on.
+* Model and voice lists refresh from the providers once a day, and the settings can play a sample of each voice.
+* An invite bubble can appear next to the chat button.
+* Optional Mystery shopper with four profiles, a test exchange and suggested improvements. A free drmn.ai account is required only for this feature.
+* Export or delete a team request locally without an account.
+* Chat provider can be Google Gemini (gemini-3.8-flash by default, also gemini-3.5-flash-lite and gemini-4-argon), through Google's OpenAI-compatible address. OpenAI's default chat model is now gpt-6.2-sol, with gpt-6.3-astra, gpt-6-luna, gpt-5.5 and gpt-5.4-mini also listed. GPT-5, GPT-6 and Gemini 3 and later reason at low effort, like Grok.
+* Voice provider can be OpenAI Realtime (gpt-realtime-2.1 by default, voice marin) or Google Gemini Live (gemini-3.8-live by default, voice Kore). Both hear and speak in one model. OpenAI connects over WebRTC; Gemini over its Live WebSocket with a single-use token. The API key never reaches the browser.
+* OpenAI and Gemini voice use the chat key when chat is on the same provider. Otherwise they use a key of their own, saved under Voice Calls or set as DOORMAN_AI_OPENAI_API_KEY or DOORMAN_AI_GEMINI_API_KEY in wp-config.php.
+* One conversation across typing and talking: a call starts knowing what the visitor typed, and what was said on the call joins the chat, so a question typed afterwards has the context. With OpenAI and Gemini, the chat shows what the visitor said as well as the assistant's answers.
+* During a call, every provider can use the site's own tools (such as order lookup), not only site search, lead capture, show on page and end call.
+
+= 0.3.14 =
+* New capability "Book appointments in the chat (Google Calendar)", under Requests & Agents. Connect your Google Calendar once, set your booking hours, and the assistant offers two or three open times, agrees one with the visitor (or their personal agent), and books it. The visitor gets Google's invitation by email. Only free times inside your hours are offered, the time is checked again just before booking, and each visitor can book at most two times a day.
+* When booking in the chat is on, the "Pick a time" button and the request form stay as fallbacks if a time can't be booked.
+* Voice calls point visitors to the text chat to book.
+* Bookings are made one at a time, so two visitors can't take the same time. A Google outage no longer pauses booking; only a connection Google has turned down does.
+
+= 0.3.13 =
+* New "Booking calendar" setting under Requests & Agents. Paste the address of your booking page, such as a Google Calendar appointment schedule, Calendly, or Cal.com. When a visitor wants to book, the chat shows a "Pick a time" button that opens it, and they choose an open time there. You can change the button's words. Personal agents get the address in text, and voice mentions the calendar.
+* Take requests now uses a short form in the chat instead of asking for each detail one message at a time. The assistant fills in what the visitor already said, and the visitor checks it and taps Send request. Nothing is sent until they do.
+
+= 0.3.12 =
+* New "About your business" field under Settings → Doorman.ai → Assistant & Widget. Write your services, prices, where you work, whether you see people in person or online, how to book, and answers to common questions. The assistant reads it first and prefers it over the site's pages.
+* The assistant skips theme demo pages full of placeholder text (lorem ipsum) and empty pages, so it no longer answers from them or links to them. A real page that still holds one demo section keeps its real text and drops the placeholder sentences.
+* New "Pages the assistant reads" setting: every published page, or only the pages in your menus. The home page, the blog page, posts and products are always read.
+* New "Pages to skip" list, one page id, address or path per line.
+
+= 0.3.11 =
+* Lead capture accepts a Contact Form 7 hash id, such as 4a448d5, as well as an older numeric id. Contact Form 7 5.8 and later use these hashes in their shortcodes. Forwarding passes the id through unchanged, so a hash that starts with 0 keeps its leading zero, and a hash that isn't found is not looked up as another post.
+* During a voice call, the message box sits on its own row above End call, Mute and Send, so its placeholder is no longer cut off.
+
+= 0.3.10 =
+* WordPress checks GitHub Releases for a newer doorman-ai.zip. A new version shows on Plugins and on Dashboard → Updates, and updates with one click. A copy from before this version cannot run that check: upload this zip once, and later releases update on their own.
+* View version details shows the notes for that release.
+* Enable auto-updates uses WordPress's own updater. The check also runs during WP-Cron, so an automatic update can install when nobody is in the dashboard.
+
+= 0.3.9 =
+* Settings → Doorman.ai is now four tabs in one form: Assistant & Widget, Chat & Voice, Requests & Agents, and Alerts & Limits. Switching tabs and saving keeps every field. The open tab stays in the page address. Without JavaScript, every section stays visible and still saves.
+* Chat provider is xAI (Grok), OpenAI, or a custom OpenAI-compatible address. Choosing xAI or OpenAI fills in that provider's address and default model (grok-4.7 at https://api.x.ai/v1, gpt-5.5 at https://api.openai.com/v1), including when JavaScript is off. Custom keeps an address and model you type.
+* Model and voice fields are dropdowns of documented choices, each with Custom… for a value that is not in the list. A saved id that is not listed is kept. xAI voice offers eve, ara, rex, sal, and leo. Deepgram lists its speech models, think models, Aura and Flux voices, and region.
+* The install zip leaves out Composer and PHPUnit files, vendor/, and the PHPUnit cache.
+
+= 0.3.8 =
+* Voice can use Deepgram's Voice Agent API as well as xAI. Choose it under Settings → Doorman.ai → Voice provider. xAI stays the default, so existing voice setups keep working.
+* A Deepgram API key can be saved on the settings page, where it is masked after saving, or defined as DOORMAN_AI_DEEPGRAM_API_KEY in wp-config.php. The browser only receives a short-lived token.
+* Deepgram settings cover the speech model (default nova-3), the think provider and model, the Aura voice (default aura-2-thalia-en), the voice region, and an optional custom OpenAI-compatible model address. Those fields stay hidden while xAI is selected.
+* The Status checklist mints a Deepgram token when Deepgram is the voice provider, so a bad key shows up there.
+
+= 0.3.7 =
+* Cheaper replies with the AI provider's prompt cache. The instructions and site information now come first and stay the same on every request, so xAI (and OpenAI) bill them at the lower cached rate after the first message. The pages found for each question go just before the latest message instead of inside the instructions.
+* On xAI, each chat and each personal agent conversation now sends its own conversation id (x-grok-conv-id), so all of its requests reach the same cache. Website chats use a random id from the widget, hashed before it leaves your site.
+* Long chats are cut from the start in steps of 6 messages (website, up to 16) or 10 (personal agents, up to 30) instead of one at a time, so the start of each request stays the same for several turns.
+* Settings: a new Prompt cache row in Status shows the last 7 days of requests, prompt tokens, how many came from the cache, and reply tokens.
+
+= 0.3.6 =
+* New: alerts when the AI provider stops answering. When chat, voice, or agent replies fail because the account is out of credit, the key is refused, or the model is unknown, the site's admins get an email right away. Rate limits, provider errors, and timeouts count after 3 failures in a row. At most one email per problem every 6 hours, and one more when the assistant answers again.
+* While it lasts, a notice shows on every wp-admin screen for administrators, with what went wrong, what to do, and a Check again button. Each person can dismiss it until the next problem.
+* Settings: new Alerts section (on by default; send to the admin email or another address, optionally to every administrator). The last 30 alerts are listed at the bottom of the settings page, with whether the email went out, in case the site can't send email.
+* While it's down, the plugin asks the provider again every hour, so a fix is noticed without visitor traffic.
+* Visitors and personal agents now get a clear message that the assistant is unavailable, instead of a generic error, and the widget leaves that message out of the conversation it sends back.
+* The settings page's AI provider check now says what to do for each kind of failure.
+
+= 0.3.5 =
+* Links in the assistant's chat replies are now clickable and open in a new tab.
+* New: Requests from visitors (off by default). In the chat, the assistant can take a request such as booking a consultation: it asks for a name, an email or phone, and what you set under "What to ask for", reads the details back, and only after the visitor confirms, emails them to you. It never books or promises anything. Requests are also listed on the settings page, with whether the email went out, and are kept on your site (the last 50) until you delete the plugin.
+* At most 3 requests per visitor and 30 per site each day.
+
+= 0.3.4 =
+* New setting: Widget position, under Settings → Doorman.ai → On your website. Bottom right is the default. Bottom left, bottom center, middle right, and middle left move the button clear of another chat bubble, such as WhatsApp or live chat. On a narrow screen the middle positions drop to the bottom of that side.
+* Developers can override the position on one page with the doorman_ai_widget_position filter. An empty or unknown value is treated as bottom right.
+* The voice site-search endpoint now accepts requests only from this site's own pages, the same way chat and voice session requests do.
+* A chat link can ask a question for the visitor: end it with #doorman-chat= and the question, or add a data-doorman-ask attribute. The chat opens and sends it.
+* New setting, Chat links (on by default): a plain #doorman-chat link sends its own text, such as "Book a style consultation", as the first question. Each question is one chat reply on your AI account.
+* The same question isn't sent twice on one page view, and a question in the page address isn't sent again on reload.
+
+= 0.3.3 =
+* The plugin's name is now written Doorman.ai, in the plugins list, under Settings, and in its notices. Nothing else changes: same folder, settings, tables, and endpoints, so it updates in place.
+
+= 0.3.2 =
+* Any link to #doorman-chat, or any element with the class doorman-ai-open, now opens the chat. Use it to make a page button start a conversation. A link from another page, such as /#doorman-chat, opens the chat when that page loads.
+
+= 0.3.1 =
+* New setting: Longest reply (tokens), 1,500 by default. It caps what one chat or agent reply can cost. With xAI, Grok also reasons at low effort, since reasoning is billed too. A provider that refuses these fields is asked again without them.
+* The protocol validator's test messages get a fixed answer, with no AI call, so running the validator no longer spends AI credit or the daily reply allowance.
+
+= 0.3.0 =
+* AI agents can sign in to a customer's account, with the customer's consent, by Direct Sign-In or Device Sign-In (Personal Agent Protocol 1.0, section 4). The site publishes OAuth metadata at /.well-known/oauth-protected-resource and /.well-known/oauth-authorization-server.
+* With WooCommerce, a signed-in agent can ask about the customer's own orders: status, items, totals, shipping, and tracking. Read-only. Tracking numbers from WooCommerce Shipment Tracking, Advanced Shipment Tracking, AfterShip, and YITH Order Tracking are included, and an order older than the 50 most recent is found when the customer gives its number.
+* When a question needs the account, the assistant asks the agent to sign in (an authorization event), and a conversation that used an account stays with that account.
+* Customers see and disconnect their connected agents at /doorman-ai/connections, and get an email for each new connection.
+* New setting: Account sign-in (on by default).
+
+= 0.2.2 =
+* Table repair no longer depends on the MySQL GET_LOCK function, which some shared hosts block. A row in the options table now guards it.
+* When the database refuses to create a table, the settings page shows what the database said, and explains a missing CREATE right (for example an OVH Web Cloud DB user set to Read / Write instead of Admin).
+
+= 0.2.1 =
+* Fixed: switching from Open Concierge could lose database tables when several page loads arrived at the same moment, after which every personal agent was refused with "This Session JWT was already used." The move now runs in one page load at a time.
+* Doorman.ai now checks its tables on update and repairs them: it creates missing ones, adopts an Open Concierge table left behind, and sets a table in an old layout aside under a new name, so its data is kept, before starting a fresh one.
+* A database that refuses a write now gets a server_error answer, a line in the PHP error log, and an immediate repair, rather than being reported to the agent as a replayed Session JWT.
+* Settings → Doorman.ai shows a Database row with the state of the tables and any recent repair.
+
+= 0.2.0 =
+* Renamed from Open Concierge to Doorman.ai, with a one-time move of the old settings and data.
+* /.well-known/poppy.json is served only on the site's own host, so organization.domain always matches the host that served it. Requests on any other host, such as the bare domain of a www site, redirect there.
+
+= 0.1.0 =
+* First version.

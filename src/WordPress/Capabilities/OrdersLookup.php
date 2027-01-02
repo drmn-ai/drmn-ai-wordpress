@@ -26,11 +26,11 @@ final class OrdersLookup extends PluginCapability {
 	}
 
 	public function title(): string {
-		return __( 'Signed-in order lookup', 'doorman-ai' );
+		return __( 'Signed-in order lookup', 'drmn-ai' );
 	}
 
 	public function description(): string {
-		return __( 'A customer who connects their personal agent can let it read their own orders: status, items, totals, shipping, and tracking. Read-only. Turning this off removes orders:read; account sign-in can stay on.', 'doorman-ai' );
+		return __( 'A customer who connects their personal agent can let it read their own orders: status, items, totals, shipping, and tracking. Read-only. Turning this off removes orders:read; account sign-in can stay on.', 'drmn-ai' );
 	}
 
 	public function meta(): array {
@@ -45,7 +45,7 @@ final class OrdersLookup extends PluginCapability {
 	}
 
 	public function requirement(): string {
-		return __( 'WooCommerce needs to be active.', 'doorman-ai' );
+		return __( 'WooCommerce needs to be active.', 'drmn-ai' );
 	}
 
 	public function defaultEnabled(): bool {
@@ -73,7 +73,7 @@ final class OrdersLookup extends PluginCapability {
 	public function discovery(): array {
 		return array(
 			'title'       => $this->title(),
-			'description' => __( 'A signed-in personal agent can read that customer\'s own orders. Read-only: nothing can be changed, cancelled, or placed.', 'doorman-ai' ),
+			'description' => __( 'A signed-in personal agent can read that customer\'s own orders. Read-only: nothing can be changed, cancelled, or placed.', 'drmn-ai' ),
 			'source'      => 'bundled',
 			'tier'        => 'core',
 			'scopes'      => array( 'orders:read' ),

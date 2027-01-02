@@ -1,6 +1,6 @@
 <?php
 /**
- * Run only in a disposable WordPress Playground. The plugin must be mounted as doorman-ai.
+ * Run only in a disposable WordPress Playground. The plugin must be mounted as drmn-ai.
  * The account service and model are intercepted before network I/O.
  */
 declare(strict_types=1);
@@ -15,7 +15,7 @@ if ( ! defined( 'DOING_AJAX' ) ) {
 	define( 'DOING_AJAX', true );
 }
 require_once '/wordpress/wp-load.php';
-require_once WP_PLUGIN_DIR . '/doorman-ai/doorman-ai.php';
+require_once WP_PLUGIN_DIR . '/drmn-ai/drmn-ai.php';
 function demand( bool $ok, string $name ): void {
 	if ( ! $ok ) {
 		throw new RuntimeException( 'FAILED ' . $name );

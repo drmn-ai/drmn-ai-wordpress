@@ -29,11 +29,11 @@ final class WooShop extends PluginCapability {
 	}
 
 	public function title(): string {
-		return __( 'Deeper WooCommerce', 'doorman-ai' );
+		return __( 'Deeper WooCommerce', 'drmn-ai' );
 	}
 
 	public function description(): string {
-		return __( 'In the chat and on voice, a visitor can check one order by giving its number and billing email, ask for a live price, sale price, stock, and options such as size or color, and add a product with one click. Both the order number and the email have to match. A wrong email gets the same answer as an unknown order.', 'doorman-ai' );
+		return __( 'In the chat and on voice, a visitor can check one order by giving its number and billing email, ask for a live price, sale price, stock, and options such as size or color, and add a product with one click. Both the order number and the email have to match. A wrong email gets the same answer as an unknown order.', 'drmn-ai' );
 	}
 
 	public function meta(): array {
@@ -48,7 +48,7 @@ final class WooShop extends PluginCapability {
 	}
 
 	public function requirement(): string {
-		return __( 'WooCommerce needs to be active.', 'doorman-ai' );
+		return __( 'WooCommerce needs to be active.', 'drmn-ai' );
 	}
 
 	public function defaultEnabled(): bool {
@@ -121,7 +121,7 @@ final class WooShop extends PluginCapability {
 	public function discovery(): array {
 		return array(
 			'title'       => $this->title(),
-			'description' => __( 'Visitors can check one order with its number and billing email, ask for live price and stock, and add a product to the cart. Guest orders stay hidden from a signed-in agent.', 'doorman-ai' ),
+			'description' => __( 'Visitors can check one order with its number and billing email, ask for live price and stock, and add a product to the cart. Guest orders stay hidden from a signed-in agent.', 'drmn-ai' ),
 			'source'      => 'bundled',
 			'tier'        => 'core',
 		);
@@ -238,10 +238,10 @@ final class WooShop extends PluginCapability {
 
 	public function cartAdd( \WP_REST_Request $request ): \WP_REST_Response {
 		if ( ! $this->browserOrigin( $request ) ) {
-			return $this->cartFail( 403, __( 'This endpoint is for this website\'s own widget.', 'doorman-ai' ) );
+			return $this->cartFail( 403, __( 'This endpoint is for this website\'s own widget.', 'drmn-ai' ) );
 		}
 		if ( ! $this->plugin->limits()->allow( ShopCatalog::cartBucket( Limits::visitor() ), ShopCatalog::CART_LIMIT, ShopCatalog::LOOKUP_WINDOW ) ) {
-			return $this->cartFail( 429, __( 'Too many cart updates. Please wait a few minutes.', 'doorman-ai' ) );
+			return $this->cartFail( 429, __( 'Too many cart updates. Please wait a few minutes.', 'drmn-ai' ) );
 		}
 		$item = ShopCatalog::cartItem(
 			array(
@@ -251,7 +251,7 @@ final class WooShop extends PluginCapability {
 			)
 		);
 		if ( null === $item ) {
-			return $this->cartFail( 400, __( 'That product cannot be added.', 'doorman-ai' ) );
+			return $this->cartFail( 400, __( 'That product cannot be added.', 'drmn-ai' ) );
 		}
 		$result = $this->addToCart( $item['product_id'], $item['variation_id'], $item['quantity'] );
 		$status = ! empty( $result['ok'] ) ? 200 : 400;
@@ -281,7 +281,7 @@ final class WooShop extends PluginCapability {
 		if ( ! $product || null === $action ) {
 			return array(
 				'ok'      => false,
-				'message' => __( 'That product cannot be added.', 'doorman-ai' ),
+				'message' => __( 'That product cannot be added.', 'drmn-ai' ),
 			);
 		}
 		if ( ! function_exists( 'wc_load_cart' ) ) {
@@ -299,7 +299,7 @@ final class WooShop extends PluginCapability {
 			if ( ! $child instanceof \WC_Product_Variation || $child->get_parent_id() !== $productId ) {
 				return array(
 					'ok'      => false,
-					'message' => __( 'That product cannot be added.', 'doorman-ai' ),
+					'message' => __( 'That product cannot be added.', 'drmn-ai' ),
 				);
 			}
 			$attributes = $child->get_variation_attributes();
@@ -309,19 +309,19 @@ final class WooShop extends PluginCapability {
 		if ( ! $passed ) {
 			return array(
 				'ok'      => false,
-				'message' => __( 'That product could not be added to the cart.', 'doorman-ai' ),
+				'message' => __( 'That product could not be added to the cart.', 'drmn-ai' ),
 			);
 		}
 		$added = $cart->add_to_cart( $productId, $quantity, $variationId, $attributes );
 		if ( ! $added ) {
 			return array(
 				'ok'      => false,
-				'message' => __( 'That product could not be added to the cart.', 'doorman-ai' ),
+				'message' => __( 'That product could not be added to the cart.', 'drmn-ai' ),
 			);
 		}
 		return array(
 			'ok'      => true,
-			'message' => __( 'Added to your cart.', 'doorman-ai' ),
+			'message' => __( 'Added to your cart.', 'drmn-ai' ),
 			'count'   => (int) $cart->get_cart_contents_count(),
 		);
 	}
@@ -330,7 +330,7 @@ final class WooShop extends PluginCapability {
 	private function cartUnavailable( string $url ): array {
 		return array(
 			'ok'      => false,
-			'message' => __( 'The cart is not available right now.', 'doorman-ai' ),
+			'message' => __( 'The cart is not available right now.', 'drmn-ai' ),
 			'code'    => 'cart_unavailable',
 			'url'     => $url,
 		);

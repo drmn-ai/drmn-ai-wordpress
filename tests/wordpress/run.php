@@ -3,8 +3,8 @@
  * Integration tests for the move from Open Concierge, the table repair, the provider check on activation and the alert emails, against a real
  * WordPress and MySQL or MariaDB: php tests/wordpress/run.php /path/to/wordpress
  *
- * Use a throwaway WordPress with Doorman.ai active and Open Concierge inactive. The tests drop and
- * recreate Doorman.ai's and Open Concierge's tables there.
+ * Use a throwaway WordPress with drmn.ai active and Open Concierge inactive. The tests drop and
+ * recreate drmn.ai's and Open Concierge's tables there.
  */
 
 declare(strict_types=1);
@@ -22,7 +22,7 @@ if ( ! is_file( $wp_dir . '/wp-load.php' ) ) {
 }
 require $wp_dir . '/wp-load.php';
 if ( ! class_exists( Tables::class ) || defined( 'OPEN_CONCIERGE_VERSION' ) ) {
-	fwrite( STDERR, "Activate Doorman.ai and deactivate Open Concierge in that WordPress first.\n" );
+	fwrite( STDERR, "Activate drmn.ai and deactivate Open Concierge in that WordPress first.\n" );
 	exit( 2 );
 }
 
@@ -114,7 +114,7 @@ for ( $round = 1; $round <= 5; $round++ ) {
 	drop_all();
 	create( $legacy );
 	$rows = seed_legacy( $legacy );
-	create( $new ); // Doorman.ai's activation created empty tables while Open Concierge was still active.
+	create( $new ); // drmn.ai's activation created empty tables while Open Concierge was still active.
 	set_option( 'doorman_ai_migrated', null );
 	set_option( 'doorman_ai_db_version', '1' );
 	page_loads( 16 );
@@ -138,7 +138,7 @@ set_option( 'doorman_ai_migrated', '0.2.0' );
 set_option( 'doorman_ai_db_version', '1' );
 page_loads( 1 );
 check( healthy(), 'a site upgraded from 0.2.0 with its jtis table missing gets it back on the next page load' );
-check( '5' === option( 'doorman_ai_db_version' ), 'the table version is recorded as 5 once every table is in place' );
+check( '6' === option( 'doorman_ai_db_version' ), 'the table version is recorded as 6 once every table is in place' );
 check( 3 === (int) q( "SELECT COUNT(*) FROM `{$new}conversations`" ), 'its conversations are kept' );
 
 // 3. A table in an old layout: jtis is rebuilt, a table with conversation data is set aside, not dropped.
@@ -189,16 +189,24 @@ check( null === option( Tables::ERROR_OPTION ), 'no database error is recorded w
 drop_all();
 create( $new );
 seed_legacy( $new );
-foreach ( array( 'grants', 'codes', 'tokens', 'bindings' ) as $t ) {
+foreach ( array( 'grants', 'codes', 'tokens', 'bindings', 'leads' ) as $t ) {
 	$wpdb->query( "DROP TABLE `{$new}{$t}`" );
 }
 set_option( 'doorman_ai_migrated', '0.2.0' );
 set_option( 'doorman_ai_db_version', '3' );
 page_loads( 4 );
 page_loads( 1 );
-check( healthy() && '5' === option( 'doorman_ai_db_version' ), 'a 0.2.2 site gets the sign-in tables and the leads table on the next page load' );
+check( healthy() && '6' === option( 'doorman_ai_db_version' ), 'a 0.2.2 site gets the sign-in tables and the leads table on the next page load' );
 check( 3 === (int) q( "SELECT COUNT(*) FROM `{$new}conversations`" ) && 3 === (int) q( "SELECT COUNT(*) FROM `{$new}events`" ), 'its conversations are kept' );
 check( array() === (array) $wpdb->get_col( "SHOW TABLES LIKE '{$new}%\\_old\\_%'" ), 'no table is set aside' );
+
+// Version 6 adds inbox state. An upgrade must preserve an existing version 5 lead.
+$wpdb->query( "ALTER TABLE `{$new}leads` DROP COLUMN resolved_at, DROP COLUMN inbox_version" );
+$wpdb->insert( $new . 'leads', array( 'name' => 'Avery', 'email' => 'avery@example.test', 'summary' => 'Pickup', 'created_at' => time() ) );
+set_option( 'doorman_ai_db_version', '5' );
+page_loads( 1 );
+check( healthy() && '6' === option( 'doorman_ai_db_version' ), 'version 5 acquires both inbox columns' );
+check( '1' === q( "SELECT COUNT(*) FROM `{$new}leads` WHERE name='Avery' AND resolved_at=0 AND inbox_version=0" ), 'upgrade preserves existing lead and initializes inbox status' );
 
 // One outage sends one down email, even when a recovery came between its failures; a new outage
 // of a lasting kind after a real recovery is emailed at once.

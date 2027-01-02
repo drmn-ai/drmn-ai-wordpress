@@ -1,6 +1,6 @@
 <?php
 /**
- * Documented chat and voice choices for Settings → Doorman.ai.
+ * Documented chat and voice choices for Settings → drmn.ai.
  *
  * The settings screen and its script both read this list, so a preset, its default,
  * and the Custom escape hatch stay in one place. A saved value that is not in the

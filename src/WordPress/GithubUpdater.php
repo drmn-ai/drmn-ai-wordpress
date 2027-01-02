@@ -3,7 +3,7 @@
  * Updates from GitHub Releases through WordPress's own updater.
  *
  * WordPress 5.8+ calls `update_plugins_{hostname}` for a plugin whose Update URI
- * header points at that host. This class answers only for Doorman.ai, and only
+ * header points at that host. This class answers only for drmn.ai, and only
  * with the `doorman-ai.zip` asset. The source zipball is a different folder layout,
  * so it is never used as the package. Automatic updates run in WP-Cron, where
  * `is_admin()` is false, so the hooks are registered for cron and WP-CLI too.
@@ -128,7 +128,7 @@ final class GithubUpdater {
 		}
 	}
 
-	/** Drops the cached release after Doorman.ai itself is upgraded. */
+	/** Drops the cached release after drmn.ai itself is upgraded. */
 	public function onUpgraded( mixed $upgrader, mixed $extra ): void {
 		unset( $upgrader );
 		try {
@@ -361,7 +361,7 @@ final class GithubUpdater {
 		if ( strlen( $url ) > 2048 || preg_match( '/[\s\x00\\\\<>"\']/', $url ) ) {
 			return null;
 		}
-		$parts = parse_url( $url );
+		$parts = wp_parse_url( $url );
 		if ( ! is_array( $parts ) || 'https' !== ( $parts['scheme'] ?? '' ) ) {
 			return null;
 		}
@@ -429,7 +429,7 @@ final class GithubUpdater {
 	 */
 	public static function pluginInfo( ?array $release, string $installed ): object {
 		$info               = new \stdClass();
-		$info->name         = 'Doorman.ai';
+		$info->name         = 'drmn.ai';
 		$info->slug         = self::SLUG;
 		$info->version      = ( is_array( $release ) && isset( $release['version'] ) ) ? $release['version'] : $installed;
 		$info->author       = '<a href="https://github.com/' . self::REPOSITORY . '/">Arnaud Budkiewicz</a>';
@@ -752,7 +752,7 @@ final class GithubUpdater {
 		if ( ! str_starts_with( $url, 'https://' ) || strlen( $url ) > 2048 || preg_match( '/[\s\x00\\\\<>"\']/', $url ) ) {
 			return null;
 		}
-		$parts = parse_url( $url );
+		$parts = wp_parse_url( $url );
 		if ( ! is_array( $parts ) || isset( $parts['user'] ) || isset( $parts['pass'] ) ) {
 			return null;
 		}

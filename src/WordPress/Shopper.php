@@ -29,7 +29,8 @@ final class Shopper {
 			return;
 		}
 		wp_enqueue_style( 'doorman-shopper', plugins_url( 'assets/shopper.css', DOORMAN_AI_FILE ), array(), DOORMAN_AI_VERSION );
-		wp_enqueue_script( 'doorman-shopper', plugins_url( 'assets/shopper.js', DOORMAN_AI_FILE ), array( 'wp-i18n' ), DOORMAN_AI_VERSION, true );
+		wp_enqueue_script( 'doorman-shopper', plugins_url( 'assets/shopper.js', DOORMAN_AI_FILE ), array( 'wp-i18n' ), DOORMAN_AI_VERSION . '-8', true );
+		wp_set_script_translations( 'doorman-shopper', 'drmn-ai' );
 	}
 
 	private function remote( string $action, string $token ): ?array {
@@ -55,13 +56,14 @@ final class Shopper {
 		return is_bool( $result['connected'] ?? null ) ? $result : null;
 	}
 
+	/** A posted field, read only after ajax() has checked the nonce. */
 	private static function field( string $name ): string {
-		$value = $_POST[ $name ] ?? '';
-		return is_string( $value ) ? sanitize_textarea_field( wp_unslash( $value ) ) : '';
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- ajax() verifies the nonce before any field is read.
+		return isset( $_POST[ $name ] ) && is_string( $_POST[ $name ] ) ? sanitize_textarea_field( wp_unslash( $_POST[ $name ] ) ) : '';
 	}
 
 	public function ajax(): void {
-		if ( 'POST' !== ( $_SERVER['REQUEST_METHOD'] ?? '' ) || ! current_user_can( 'manage_options' ) || ! check_ajax_referer( self::ACTION, 'nonce', false ) ) {
+		if ( 'POST' !== Request::method() || ! current_user_can( 'manage_options' ) || ! check_ajax_referer( self::ACTION, 'nonce', false ) ) {
 			wp_send_json_error( 'denied', 403 );
 		}
 		$user  = get_current_user_id();
@@ -146,6 +148,14 @@ final class Shopper {
 			return 'key';
 		}
 		if ( 'start' === $op ) {
+			// Decode the raw JSON first. draftPatch() sanitizes each text field it keeps.
+			// phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- ajax() verifies the nonce; draftPatch() validates and sanitizes.
+			$raw = isset( $_POST['draft'] ) && is_string( $_POST['draft'] ) ? wp_unslash( $_POST['draft'] ) : '';
+			$draft = '' === $raw ? array() : ( strlen( $raw ) <= 131072 ? json_decode( $raw, true, 3 ) : null );
+			$patch = is_array( $draft ) ? ConnectedAdmin::draftPatch( $draft, $this->plugin ) : null;
+			if ( null === $patch ) {
+				return 'input';
+			}
 			$profile = self::field( 'profile' );
 			$goal = trim( self::field( 'goal' ) );
 			if ( ! in_array( $profile, MysteryVisit::PROFILES, true ) || '' === $goal || mb_strlen( $goal ) > 600 ) {
@@ -161,6 +171,7 @@ final class Shopper {
 			}
 			$run = MysteryVisit::begin( $profile, $goal, $library['profiles'] ?? array(), $config['model'] );
 			$run['connection'] = $fingerprint;
+			$run['draft'] = array_intersect_key( $patch, array_flip( array( 'instructions', 'business', 'assistant_name' ) ) );
 		} elseif ( 'next' === $op ) {
 			if ( ! $current || ! hash_equals( $run['id'], self::field( 'id' ) ) || $run['model'] !== $config['model'] ) {
 				return 'expired';
@@ -171,7 +182,16 @@ final class Shopper {
 			if ( ! ShopperGuard::reserveStep() ) {
 				return 'limit';
 			}
-			$visit = new MysteryVisit( $this->plugin->http(), $this->plugin->knowledge(), $config );
+			$draft = $run['draft'] ?? array();
+			$knowledge = new WpKnowledge(
+				array(
+					'business' => $draft['business'] ?? $this->plugin->setting( 'business' ),
+					'pages_scope' => $this->plugin->setting( 'pages_scope' ),
+					'skip_pages' => $this->plugin->setting( 'skip_pages' ),
+				),
+				true
+			);
+			$visit = new MysteryVisit( $this->plugin->http(), $knowledge, array_replace( $config, $draft ) );
 			$run = $visit->advance( $run );
 		} else {
 			return 'input';
@@ -184,7 +204,7 @@ final class Shopper {
 	}
 
 	private static function view( array $run ): array {
-		unset( $run['guide'], $run['connection'] );
+		unset( $run['draft'], $run['guide'], $run['connection'] );
 		return $run;
 	}
 

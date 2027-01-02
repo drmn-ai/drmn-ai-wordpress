@@ -143,7 +143,7 @@ final class GithubUpdaterTest extends TestCase {
 		$info = $updater->onPluginsApi( false, 'plugin_information', (object) array( 'slug' => 'doorman-ai' ) );
 
 		$this->assertInstanceOf( \stdClass::class, $info );
-		$this->assertSame( 'Doorman.ai', $info->name );
+		$this->assertSame( 'drmn.ai', $info->name );
 		$this->assertSame( '0.3.11', $info->version );
 		$this->assertSame( 'https://github.com/drmn-ai/drmn-ai-wordpress/', $info->homepage );
 		$this->assertSame( $this->zip(), $info->download_link );

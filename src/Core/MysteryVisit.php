@@ -79,7 +79,7 @@ final class MysteryVisit {
 	private function visitor( array $run, int $index ): string {
 		$config = $this->settings;
 		$url = rtrim( $config['base_url'], '/' ) . '/chat/completions';
-		$host = (string) parse_url( $url, PHP_URL_HOST );
+		$host = (string) wp_parse_url( $url, PHP_URL_HOST );
 		$review = 4 === $index;
 		$data = array( 'goal' => $run['goal'], 'transcript' => $run['turns'] );
 		$body = array(

@@ -1,0 +1,62 @@
+name: WordPress directory checks
+
+on:
+  pull_request:
+    paths:
+      - '**.php'
+      - 'assets/**'
+      - 'tests/**'
+      - 'readme.txt'
+      - 'scripts/build-zip.sh'
+      - 'docs/wordpress-org/**'
+      - '.github/workflows/directory.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  packaged:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 16
+    steps:
+      - name: Check out the reviewed SHA-256 commit
+        env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR: ${{ github.event.number }}
+        run: |
+          git init --object-format=sha256
+          git fetch --depth=1 "https://github.com/${GITHUB_REPOSITORY}.git" "refs/pull/$PR/head"
+          test "$(git rev-parse FETCH_HEAD)" = "$HEAD_SHA"
+          git checkout --detach FETCH_HEAD
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: 24
+      - name: Core, settings, widget and both ZIPs
+        run: |
+          php -v
+          composer install --no-interaction --prefer-dist --no-plugins --no-scripts --no-progress
+          php tests/run.php
+          php tests/connected-admin.php
+          vendor/bin/phpunit
+          # Some widget tests opt out on machines without a DOM. Require it on the runner.
+          npm install --no-save --no-package-lock --ignore-scripts --no-fund --no-audit jsdom@31.3.0
+          node --input-type=module -e "import { JSDOM } from 'jsdom'; new JSDOM().window.close()"
+          set -o pipefail
+          node --test --test-reporter=tap tests/*.test.mjs | tee "$RUNNER_TEMP/widget-tests.tap"
+          grep -qx '# skipped 0' "$RUNNER_TEMP/widget-tests.tap"
+          bash scripts/build-zip.sh
+          bash scripts/build-zip.sh --wporg
+      - name: Test directory package on an ephemeral WordPress and MySQL
+        env:
+          RUNNER_ENVIRONMENT: ${{ runner.environment }}
+        run: bash tests/directory/run.sh
+      - name: Retain only public listing images and Plugin Check results
+        if: always()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: wordpress-directory-review
+          path: |
+            ${{ runner.temp }}/directory/screenshots/*.png
+            ${{ runner.temp }}/directory/plugin-check.json
+          retention-days: 7
+          if-no-files-found: ignore

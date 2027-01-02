@@ -1,6 +1,6 @@
 <?php
 /**
- * Checks and repairs Doorman.ai's database tables.
+ * Checks and repairs drmn.ai's database tables.
  *
  * A table can go missing or keep an old layout, for example when two page loads moved Open
  * Concierge's tables at the same moment (fixed in 0.2.1). Repair creates what is missing, drops a
@@ -51,8 +51,8 @@ final class Tables {
 		if ( isset( $before['leads'] ) ) {
 			foreach ( array( 'resolved_at', 'inbox_version' ) as $field ) {
 				if ( in_array( $field, $before['leads'], true ) ) {
-					// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery, WordPress.DB.DirectDatabaseQuery.SchemaChange
-					$wpdb->query( "ALTER TABLE `{$prefix}leads` ADD COLUMN `{$field}` BIGINT NOT NULL DEFAULT 0" );
+					// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.DirectDatabaseQuery.SchemaChange
+					$wpdb->query( $wpdb->prepare( 'ALTER TABLE %i ADD COLUMN %i BIGINT NOT NULL DEFAULT 0', $prefix . 'leads', $field ) );
 				}
 			}
 			$before = self::problems();
@@ -67,14 +67,14 @@ final class Tables {
 			}
 			$name = $prefix . $table;
 			if ( in_array( $table, Schema::EPHEMERAL, true ) ) {
-				// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery, WordPress.DB.DirectDatabaseQuery.SchemaChange
-				$wpdb->query( "DROP TABLE `{$name}`" );
+				// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.DirectDatabaseQuery.SchemaChange
+				$wpdb->query( $wpdb->prepare( 'DROP TABLE %i', $name ) );
 				$notes[] = sprintf( 'Rebuilt %s, which was missing %s.', $name, implode( ', ', $missing ) );
 				continue;
 			}
 			$aside = substr( $name . '_old_' . gmdate( 'YmdHis' ), 0, 64 );
-			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery, WordPress.DB.DirectDatabaseQuery.SchemaChange
-			$wpdb->query( "ALTER TABLE `{$name}` RENAME TO `{$aside}`" );
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.DirectDatabaseQuery.SchemaChange
+			$wpdb->query( $wpdb->prepare( 'ALTER TABLE %i RENAME TO %i', $name, $aside ) );
 			$notes[] = sprintf( 'Set %1$s aside as %2$s, because it was missing %3$s, and started a new one.', $name, $aside, implode( ', ', $missing ) );
 		}
 		$errors = array();
@@ -93,13 +93,13 @@ final class Tables {
 		if ( $notes ) {
 			update_option( self::REPORT_OPTION, array( 'time' => time(), 'notes' => $notes ), false );
 			// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
-			error_log( 'Doorman.ai: ' . implode( ' ', $notes ) );
+			error_log( 'drmn.ai: ' . implode( ' ', $notes ) );
 		}
 		if ( $left ) {
 			$error = $errors ? implode( ' | ', array_unique( $errors ) ) : (string) $wpdb->last_error;
 			update_option( self::ERROR_OPTION, array( 'time' => time(), 'error' => $error ), false );
 			// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
-			error_log( 'Doorman.ai: could not repair tables ' . implode( ', ', array_keys( $left ) ) . ': ' . $error );
+			error_log( 'drmn.ai: could not repair tables ' . implode( ', ', array_keys( $left ) ) . ': ' . $error );
 			return false;
 		}
 		delete_option( self::ERROR_OPTION );
@@ -154,7 +154,7 @@ final class Tables {
 	/** @return array<int,string> */
 	private static function columns( string $table ): array {
 		global $wpdb;
-		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery
-		return array_map( 'strval', (array) $wpdb->get_col( "SHOW COLUMNS FROM `{$table}`" ) );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		return array_map( 'strval', (array) $wpdb->get_col( $wpdb->prepare( 'SHOW COLUMNS FROM %i', $table ) ) );
 	}
 }

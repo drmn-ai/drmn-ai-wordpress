@@ -62,9 +62,9 @@ final class SignIn {
 		header( 'Referrer-Policy: no-referrer' );
 		header( 'X-Robots-Tag: noindex, nofollow' );
 		if ( ! $this->plugin->agentsReady() ) {
-			$this->page( 404, __( 'Not available', 'doorman-ai' ), '<p>' . esc_html__( 'This site doesn\'t offer sign-in to AI agents.', 'doorman-ai' ) . '</p>' );
+			$this->page( 404, __( 'Not available', 'drmn-ai' ), '<p>' . esc_html__( 'This site doesn\'t offer sign-in to AI agents.', 'drmn-ai' ) . '</p>' );
 		}
-		$post = 'POST' === ( $_SERVER['REQUEST_METHOD'] ?? 'GET' );
+		$post = 'POST' === Request::method();
 		switch ( $page ) {
 			case self::AUTHORIZE:
 				$post ? $this->authorizeDecision() : $this->authorize();
@@ -87,16 +87,18 @@ final class SignIn {
 		if ( '' !== $rid ) {
 			$request = $this->load( 'auth', $rid );
 			if ( null === $request ) {
-				$this->page( 400, __( 'This sign-in has expired', 'doorman-ai' ), '<p>' . esc_html__( 'Go back to your AI agent and start again.', 'doorman-ai' ) . '</p>' );
+				$this->page( 400, __( 'This sign-in has expired', 'drmn-ai' ), '<p>' . esc_html__( 'Go back to your AI agent and start again.', 'drmn-ai' ) . '</p>' );
 			}
 			$this->requireLogin( self::url( self::AUTHORIZE ) . '?request=' . $rid );
 			$this->consent( $request, $rid, self::url( self::AUTHORIZE ) );
 		}
 		$params = array();
 		foreach ( array( 'response_type', 'client_id', 'redirect_uri', 'scope', 'state', 'code_challenge', 'code_challenge_method', 'resource', 'request_uri' ) as $name ) {
-			$value = $_GET[ $name ] ?? null;
-			if ( is_string( $value ) ) {
-				$params[ $name ] = wp_unslash( $value );
+			if ( isset( $_GET[ $name ] ) && is_string( $_GET[ $name ] ) ) {
+				// OAuth compares redirect_uri, state and the PKCE challenge byte for byte, so these are
+				// kept exactly as sent. AuthServer checks every one before it acts on it.
+				// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+				$params[ $name ] = wp_unslash( $_GET[ $name ] );
 			}
 		}
 		// phpcs:enable
@@ -105,11 +107,11 @@ final class SignIn {
 		try {
 			$client = $auth->client( (string) ( $params['client_id'] ?? '' ) );
 		} catch ( PapError $e ) {
-			$this->page( 400, __( 'This sign-in link doesn\'t work', 'doorman-ai' ), '<p>' . esc_html__( 'The AI agent that sent you here couldn\'t be verified, or isn\'t accepted on this site.', 'doorman-ai' ) . '</p>' );
+			$this->page( 400, __( 'This sign-in link doesn\'t work', 'drmn-ai' ), '<p>' . esc_html__( 'The AI agent that sent you here couldn\'t be verified, or isn\'t accepted on this site.', 'drmn-ai' ) . '</p>' );
 		}
 		$redirect = (string) ( $params['redirect_uri'] ?? '' );
 		if ( '' === $redirect || ! AgentDirectory::redirectMatches( $redirect, $client['redirect_uris'] ) ) {
-			$this->page( 400, __( 'This sign-in link doesn\'t work', 'doorman-ai' ), '<p>' . esc_html__( 'The AI agent that sent you here gave a return address it hasn\'t registered.', 'doorman-ai' ) . '</p>' );
+			$this->page( 400, __( 'This sign-in link doesn\'t work', 'drmn-ai' ), '<p>' . esc_html__( 'The AI agent that sent you here gave a return address it hasn\'t registered.', 'drmn-ai' ) . '</p>' );
 		}
 		$state = isset( $params['state'] ) ? mb_substr( $params['state'], 0, 1024 ) : null;
 		$fail  = function ( string $error, string $description = '' ) use ( $redirect, $state, $auth ): void {
@@ -158,7 +160,7 @@ final class SignIn {
 		$rid     = isset( $_POST['request'] ) ? sanitize_key( wp_unslash( $_POST['request'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- verified below.
 		$request = '' !== $rid ? $this->load( 'auth', $rid ) : null;
 		if ( null === $request ) {
-			$this->page( 400, __( 'This sign-in has expired', 'doorman-ai' ), '<p>' . esc_html__( 'Go back to your AI agent and start again.', 'doorman-ai' ) . '</p>' );
+			$this->page( 400, __( 'This sign-in has expired', 'drmn-ai' ), '<p>' . esc_html__( 'Go back to your AI agent and start again.', 'drmn-ai' ) . '</p>' );
 		}
 		$this->requireLogin( self::url( self::AUTHORIZE ) . '?request=' . $rid );
 		$this->checkNonce( 'auth' . $rid );
@@ -199,7 +201,7 @@ final class SignIn {
 
 	private function device(): void {
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- only prefills the form.
-		$code = isset( $_GET['user_code'] ) ? strtoupper( preg_replace( '/[^A-Za-z-]/', '', (string) wp_unslash( $_GET['user_code'] ) ) ) : '';
+		$code = isset( $_GET['user_code'] ) ? strtoupper( preg_replace( '/[^A-Za-z-]/', '', sanitize_text_field( wp_unslash( $_GET['user_code'] ) ) ) ) : '';
 		$code = substr( $code, 0, 12 );
 		$this->requireLogin( self::url( self::DEVICE ) . ( '' !== $code ? '?user_code=' . rawurlencode( $code ) : '' ) );
 		$this->deviceForm( $code, '' );
@@ -207,17 +209,17 @@ final class SignIn {
 
 	private function deviceForm( string $code, string $error ): void {
 		$user = wp_get_current_user();
-		$body = '<p>' . esc_html__( 'Enter the code your AI agent showed you. You\'ll see which agent asked, and what it will be able to see, before anything is connected.', 'doorman-ai' ) . '</p>'
+		$body = '<p>' . esc_html__( 'Enter the code your AI agent showed you. You\'ll see which agent asked, and what it will be able to see, before anything is connected.', 'drmn-ai' ) . '</p>'
 			. ( '' !== $error ? '<p class="error" role="alert">' . esc_html( $error ) . '</p>' : '' )
 			. '<form method="post" action="' . esc_url( self::url( self::DEVICE ) ) . '">'
 			. wp_nonce_field( 'doorman_ai_device_code', '_wpnonce', false, false )
 			. '<input type="hidden" name="step" value="code">'
-			. '<label for="user_code">' . esc_html__( 'Code', 'doorman-ai' ) . '</label>'
+			. '<label for="user_code">' . esc_html__( 'Code', 'drmn-ai' ) . '</label>'
 			. '<input id="user_code" name="user_code" value="' . esc_attr( $code ) . '" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" maxlength="12" required placeholder="XXXX-XXXX" class="code">'
-			. '<p class="buttons"><button type="submit" class="primary">' . esc_html__( 'Continue', 'doorman-ai' ) . '</button></p>'
+			. '<p class="buttons"><button type="submit" class="primary">' . esc_html__( 'Continue', 'drmn-ai' ) . '</button></p>'
 			. '</form>'
 			. $this->signedInAs( $user, self::url( self::DEVICE ) );
-		$this->page( 200, __( 'Connect an AI agent', 'doorman-ai' ), $body );
+		$this->page( 200, __( 'Connect an AI agent', 'drmn-ai' ), $body );
 	}
 
 	private function deviceSubmit(): void {
@@ -226,17 +228,18 @@ final class SignIn {
 		$step = isset( $_POST['step'] ) ? sanitize_key( wp_unslash( $_POST['step'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- verified below.
 		if ( 'code' === $step ) {
 			$this->checkNonce( 'device_code' );
-			$code = isset( $_POST['user_code'] ) ? substr( strtoupper( preg_replace( '/[^A-Za-z-]/', '', (string) wp_unslash( $_POST['user_code'] ) ) ), 0, 12 ) : '';
+			// phpcs:ignore WordPress.Security.NonceVerification.Missing -- checkNonce() above.
+			$code = isset( $_POST['user_code'] ) ? substr( strtoupper( preg_replace( '/[^A-Za-z-]/', '', sanitize_text_field( wp_unslash( $_POST['user_code'] ) ) ) ), 0, 12 ) : '';
 			// Codes are short, so wrong guesses are limited per account and per address.
 			$limits = $this->plugin->limits();
 			if ( $limits->used( 'device_miss_' . $user->ID ) >= 10 || $limits->used( 'device_miss_' . Limits::visitor() ) >= 20 ) {
-				$this->deviceForm( $code, __( 'Too many wrong codes. Please wait 15 minutes and try again.', 'doorman-ai' ) );
+				$this->deviceForm( $code, __( 'Too many wrong codes. Please wait 15 minutes and try again.', 'drmn-ai' ) );
 			}
 			$pending = '' !== $code ? $this->plugin->authServer()->pendingDevice( $code ) : null;
 			if ( null === $pending ) {
 				$limits->allow( 'device_miss_' . $user->ID, 10, 15 * MINUTE_IN_SECONDS );
 				$limits->allow( 'device_miss_' . Limits::visitor(), 20, 15 * MINUTE_IN_SECONDS );
-				$this->deviceForm( $code, __( 'That code isn\'t valid, or it has expired. Check it, or ask your AI agent for a new one.', 'doorman-ai' ) );
+				$this->deviceForm( $code, __( 'That code isn\'t valid, or it has expired. Check it, or ask your AI agent for a new one.', 'drmn-ai' ) );
 			}
 			$rid = $this->store(
 				'device',
@@ -254,24 +257,24 @@ final class SignIn {
 		$rid     = isset( $_POST['request'] ) ? sanitize_key( wp_unslash( $_POST['request'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- verified below.
 		$request = '' !== $rid ? $this->load( 'device', $rid ) : null;
 		if ( null === $request || (int) $request['user'] !== (int) $user->ID ) {
-			$this->deviceForm( '', __( 'This sign-in has expired. Ask your AI agent for a new code.', 'doorman-ai' ) );
+			$this->deviceForm( '', __( 'This sign-in has expired. Ask your AI agent for a new code.', 'drmn-ai' ) );
 		}
 		$this->checkNonce( 'device' . $rid );
 		$this->forget( 'device', $rid );
 		$granted = $this->plugin->authServer()->enabled() ? $this->chosen( $request['scopes'] ) : array();
 		if ( ! $this->plugin->authServer()->decideDevice( (string) $request['ckey'], (int) $user->ID, $granted ) ) {
-			$this->deviceForm( '', __( 'This sign-in has expired. Ask your AI agent for a new code.', 'doorman-ai' ) );
+			$this->deviceForm( '', __( 'This sign-in has expired. Ask your AI agent for a new code.', 'drmn-ai' ) );
 		}
 		if ( ! $granted ) {
-			$this->page( 200, __( 'Not connected', 'doorman-ai' ), '<p>' . esc_html__( 'You declined, so the AI agent can\'t see your account. You can close this page.', 'doorman-ai' ) . '</p>' );
+			$this->page( 200, __( 'Not connected', 'drmn-ai' ), '<p>' . esc_html__( 'You declined, so the AI agent can\'t see your account. You can close this page.', 'drmn-ai' ) . '</p>' );
 		}
 		$this->notify( $user, (string) $request['name'], (string) $request['host'], $granted );
 		$this->page(
 			200,
-			__( 'Connected', 'doorman-ai' ),
+			__( 'Connected', 'drmn-ai' ),
 			/* translators: %s: the AI agent's name */
-			'<p>' . esc_html( sprintf( __( '%s is connected to your account. Go back to it to carry on. You can close this page.', 'doorman-ai' ), $request['name'] ) ) . '</p>'
-				. '<p><a href="' . esc_url( self::url( self::CONNECTIONS ) ) . '">' . esc_html__( 'See or disconnect your connected AI agents', 'doorman-ai' ) . '</a></p>'
+			'<p>' . esc_html( sprintf( __( '%s is connected to your account. Go back to it to carry on. You can close this page.', 'drmn-ai' ), $request['name'] ) ) . '</p>'
+				. '<p><a href="' . esc_url( self::url( self::CONNECTIONS ) ) . '">' . esc_html__( 'See or disconnect your connected AI agents', 'drmn-ai' ) . '</a></p>'
 		);
 	}
 
@@ -295,18 +298,18 @@ final class SignIn {
 		}
 		$body = '<p class="agent"><strong>' . esc_html( (string) $request['name'] ) . '</strong> <span class="host">' . esc_html( (string) $request['host'] ) . '</span></p>'
 			/* translators: 1: the site's name, 2: the user's display name */
-			. '<p>' . esc_html( sprintf( __( 'This AI agent wants to connect to your account on %1$s, %2$s. It will be able to:', 'doorman-ai' ), $site, $user->display_name ) ) . '</p>'
+			. '<p>' . esc_html( sprintf( __( 'This AI agent wants to connect to your account on %1$s, %2$s. It will be able to:', 'drmn-ai' ), $site, $user->display_name ) ) . '</p>'
 			. '<form method="post" action="' . esc_url( $action ) . '">'
 			. wp_nonce_field( 'doorman_ai_' . ( self::url( self::DEVICE ) === $action ? 'device' : 'auth' ) . $rid, '_wpnonce', false, false )
 			. '<input type="hidden" name="request" value="' . esc_attr( $rid ) . '">'
 			. '<ul class="scopes">' . $items . '</ul>'
-			. '<p class="note">' . esc_html__( 'It can only look things up. It can\'t change your account, place orders, or cancel them. You can disconnect it at any time.', 'doorman-ai' ) . '</p>'
-			. '<p class="warn">' . esc_html__( 'Only allow this if you started the sign-in yourself, from your own AI agent. If someone sent you this link or code, choose Don\'t allow.', 'doorman-ai' ) . '</p>'
-			. '<p class="buttons"><button type="submit" name="decision" value="allow" class="primary">' . esc_html__( 'Allow', 'doorman-ai' ) . '</button> '
-			. '<button type="submit" name="decision" value="deny">' . esc_html__( 'Don\'t allow', 'doorman-ai' ) . '</button></p>'
+			. '<p class="note">' . esc_html__( 'It can only look things up. It can\'t change your account, place orders, or cancel them. You can disconnect it at any time.', 'drmn-ai' ) . '</p>'
+			. '<p class="warn">' . esc_html__( 'Only allow this if you started the sign-in yourself, from your own AI agent. If someone sent you this link or code, choose Don\'t allow.', 'drmn-ai' ) . '</p>'
+			. '<p class="buttons"><button type="submit" name="decision" value="allow" class="primary">' . esc_html__( 'Allow', 'drmn-ai' ) . '</button> '
+			. '<button type="submit" name="decision" value="deny">' . esc_html__( 'Don\'t allow', 'drmn-ai' ) . '</button></p>'
 			. '</form>'
 			. $this->signedInAs( $user, $action . ( self::url( self::AUTHORIZE ) === $action ? '?request=' . $rid : '' ) );
-		$this->page( 200, __( 'Connect an AI agent?', 'doorman-ai' ), $body );
+		$this->page( 200, __( 'Connect an AI agent?', 'drmn-ai' ), $body );
 	}
 
 	/**
@@ -320,15 +323,15 @@ final class SignIn {
 		if ( 'allow' !== ( isset( $_POST['decision'] ) ? sanitize_key( wp_unslash( $_POST['decision'] ) ) : '' ) ) {
 			return array();
 		}
-		$ticked = isset( $_POST['scopes'] ) ? array_map( 'strval', (array) wp_unslash( $_POST['scopes'] ) ) : array();
+		$ticked = isset( $_POST['scopes'] ) ? array_map( 'strval', (array) map_deep( wp_unslash( $_POST['scopes'] ), 'sanitize_text_field' ) ) : array();
 		// phpcs:enable
 		return array_values( array_intersect( $requested, $ticked, array_keys( $this->plugin->authServer()->scopes() ) ) );
 	}
 
 	private function signedInAs( \WP_User $user, string $return ): string {
 		/* translators: %s: the user's email address */
-		return '<p class="who">' . esc_html( sprintf( __( 'Signed in as %s.', 'doorman-ai' ), $user->user_email ) )
-			. ' <a href="' . esc_url( wp_logout_url( $return ) ) . '">' . esc_html__( 'Not you?', 'doorman-ai' ) . '</a></p>';
+		return '<p class="who">' . esc_html( sprintf( __( 'Signed in as %s.', 'drmn-ai' ), $user->user_email ) )
+			. ' <a href="' . esc_url( wp_logout_url( $return ) ) . '">' . esc_html__( 'Not you?', 'drmn-ai' ) . '</a></p>';
 	}
 
 	/**
@@ -341,10 +344,10 @@ final class SignIn {
 		$offer   = $this->plugin->authServer()->scopes();
 		$what    = implode( "\n", array_map( static fn( $s ) => '- ' . ( $offer[ $s ]['description'] ?? $s ), $scopes ) );
 		/* translators: %s: site name */
-		$subject = sprintf( __( 'An AI agent was connected to your %s account', 'doorman-ai' ), $site );
+		$subject = sprintf( __( 'An AI agent was connected to your %s account', 'drmn-ai' ), $site );
 		$message = sprintf(
 			/* translators: 1: user's name, 2: agent's name, 3: agent's domain, 4: site name, 5: list of access, 6: connections page URL */
-			__( "Hi %1\$s,\n\n%2\$s (%3\$s) was just connected to your account on %4\$s. It can:\n%5\$s\n\nIt can't change your account or orders.\n\nIf this wasn't you, disconnect it here: %6\$s", 'doorman-ai' ),
+			__( "Hi %1\$s,\n\n%2\$s (%3\$s) was just connected to your account on %4\$s. It can:\n%5\$s\n\nIt can't change your account or orders.\n\nIf this wasn't you, disconnect it here: %6\$s", 'drmn-ai' ),
 			$user->display_name,
 			$name,
 			$host,
@@ -367,33 +370,33 @@ final class SignIn {
 		$grants = $this->plugin->authServer()->grants( (int) $user->ID );
 		$body   = '' !== $notice ? '<p class="notice" role="status">' . esc_html( $notice ) . '</p>' : '';
 		if ( ! $grants ) {
-			$body .= '<p>' . esc_html__( 'No AI agents are connected to your account.', 'doorman-ai' ) . '</p>';
+			$body .= '<p>' . esc_html__( 'No AI agents are connected to your account.', 'drmn-ai' ) . '</p>';
 		}
 		foreach ( $grants as $grant ) {
 			$what  = implode( '; ', array_map( static fn( $s ) => $offer[ $s ]['description'] ?? $s, $grant['scopes'] ) );
 			$used  = (int) $grant['used_at'] > (int) $grant['created_at'] + 60
 				/* translators: %s: a date */
-				? sprintf( __( 'last used %s', 'doorman-ai' ), wp_date( get_option( 'date_format' ), (int) $grant['used_at'] ) )
-				: __( 'not used since', 'doorman-ai' );
+				? sprintf( __( 'last used %s', 'drmn-ai' ), wp_date( get_option( 'date_format' ), (int) $grant['used_at'] ) )
+				: __( 'not used since', 'drmn-ai' );
 			$body .= '<div class="grant"><p><strong>' . esc_html( (string) $grant['client_name'] ) . '</strong> <span class="host">' . esc_html( (string) AgentDirectory::httpsHost( (string) $grant['client_id'] ) ) . '</span></p>'
 				/* translators: 1: a date, 2: "last used …" */
-				. '<p class="small">' . esc_html( sprintf( __( 'Connected %1$s, %2$s.', 'doorman-ai' ), wp_date( get_option( 'date_format' ), (int) $grant['created_at'] ), $used ) ) . '</p>'
+				. '<p class="small">' . esc_html( sprintf( __( 'Connected %1$s, %2$s.', 'drmn-ai' ), wp_date( get_option( 'date_format' ), (int) $grant['created_at'] ), $used ) ) . '</p>'
 				. '<p class="small">' . esc_html( $what ) . '</p>'
 				. '<form method="post" action="' . esc_url( self::url( self::CONNECTIONS ) ) . '">'
 				. wp_nonce_field( 'doorman_ai_disconnect', '_wpnonce', false, false )
 				. '<input type="hidden" name="grant" value="' . esc_attr( (string) $grant['id'] ) . '">'
-				. '<button type="submit">' . esc_html__( 'Disconnect', 'doorman-ai' ) . '</button></form></div>';
+				. '<button type="submit">' . esc_html__( 'Disconnect', 'drmn-ai' ) . '</button></form></div>';
 		}
 		$body .= $this->signedInAs( $user, self::url( self::CONNECTIONS ) );
-		$this->page( 200, __( 'Connected AI agents', 'doorman-ai' ), $body );
+		$this->page( 200, __( 'Connected AI agents', 'drmn-ai' ), $body );
 	}
 
 	private function disconnect(): void {
 		$this->requireLogin( self::url( self::CONNECTIONS ) );
 		$this->checkNonce( 'disconnect' );
-		$id = isset( $_POST['grant'] ) ? sanitize_key( wp_unslash( $_POST['grant'] ) ) : '';
+		$id = isset( $_POST['grant'] ) ? sanitize_key( wp_unslash( $_POST['grant'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- checkNonce() above.
 		$ok = '' !== $id && $this->plugin->authServer()->revokeGrant( $id, (int) get_current_user_id() );
-		$this->connections( $ok ? __( 'Disconnected. That AI agent can no longer see your account.', 'doorman-ai' ) : '' );
+		$this->connections( $ok ? __( 'Disconnected. That AI agent can no longer see your account.', 'drmn-ai' ) : '' );
 	}
 
 	public function userDeleted( int $user_id ): void {
@@ -408,8 +411,8 @@ final class SignIn {
 		if ( ! $this->plugin->agentsReady() ) {
 			return;
 		}
-		echo '<h2>' . esc_html__( 'AI agents', 'doorman-ai' ) . '</h2><p><a href="' . esc_url( self::url( self::CONNECTIONS ) ) . '">'
-			. esc_html__( 'See or disconnect the AI agents connected to your account', 'doorman-ai' ) . '</a></p>';
+		echo '<h2>' . esc_html__( 'AI agents', 'drmn-ai' ) . '</h2><p><a href="' . esc_url( self::url( self::CONNECTIONS ) ) . '">'
+			. esc_html__( 'See or disconnect the AI agents connected to your account', 'drmn-ai' ) . '</a></p>';
 	}
 
 	/**
@@ -424,7 +427,7 @@ final class SignIn {
 		}
 		$logout = isset( $items['customer-logout'] ) ? array( 'customer-logout' => $items['customer-logout'] ) : array();
 		unset( $items['customer-logout'] );
-		return $items + array( 'doorman-ai-connections' => __( 'AI agents', 'doorman-ai' ) ) + $logout;
+		return $items + array( 'doorman-ai-connections' => __( 'AI agents', 'drmn-ai' ) ) + $logout;
 	}
 
 	/**
@@ -448,7 +451,7 @@ final class SignIn {
 
 	private function checkNonce( string $action ): void {
 		if ( ! wp_verify_nonce( isset( $_POST['_wpnonce'] ) ? sanitize_text_field( wp_unslash( $_POST['_wpnonce'] ) ) : '', 'doorman_ai_' . $action ) ) {
-			$this->page( 403, __( 'This page has expired', 'doorman-ai' ), '<p>' . esc_html__( 'Go back to your AI agent and start again.', 'doorman-ai' ) . '</p>' );
+			$this->page( 403, __( 'This page has expired', 'drmn-ai' ), '<p>' . esc_html__( 'Go back to your AI agent and start again.', 'drmn-ai' ) . '</p>' );
 		}
 	}
 
@@ -478,19 +481,13 @@ final class SignIn {
 		header( 'Content-Type: text/html; charset=utf-8' );
 		$site = $this->plugin->siteName() ?: $this->plugin->domain();
 		$icon = get_site_icon_url( 64 );
-		$css  = 'body{margin:0;background:#f3f4f6;color:#111827;font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}'
-			. 'main{max-width:30rem;margin:3rem auto;padding:2rem;background:#fff;border-radius:12px;box-shadow:0 1px 3px rgba(0,0,0,.1)}'
-			. '.site{display:flex;align-items:center;gap:.5rem;color:#4b5563;font-size:.9rem;margin-bottom:1rem}.site img{width:24px;height:24px;border-radius:4px}'
-			. 'h1{font-size:1.4rem;margin:0 0 1rem}.host{color:#4b5563;font-size:.9rem}.agent{font-size:1.1rem}'
-			. 'ul.scopes{list-style:none;padding:0}ul.scopes li{margin:.5rem 0}.note,.who,.small{color:#4b5563;font-size:.9rem}'
-			. '.warn{background:#fef3c7;padding:.75rem;border-radius:8px;font-size:.9rem}.error{background:#fee2e2;padding:.75rem;border-radius:8px}'
-			. '.notice{background:#d1fae5;padding:.75rem;border-radius:8px}.grant{border-top:1px solid #e5e7eb;padding-top:.75rem;margin-top:.75rem}'
-			. 'label{display:block}input.code{font-size:1.4rem;letter-spacing:.15em;text-transform:uppercase;padding:.5rem;width:100%;box-sizing:border-box;margin:.5rem 0}'
-			. 'button{font:inherit;padding:.6rem 1.2rem;border-radius:8px;border:1px solid #d1d5db;background:#fff;cursor:pointer}'
-			. 'button.primary{background:' . ( sanitize_hex_color( (string) $this->plugin->setting( 'color' ) ) ?: '#1f2937' ) . ';color:#fff;border-color:transparent}'
-			. '@media (max-width:34rem){main{margin:0;border-radius:0;min-height:100vh}}';
+		$color = sanitize_hex_color( (string) $this->plugin->setting( 'color' ) ) ?: '#1f2937';
+		wp_register_style( 'doorman-ai-signin', plugins_url( 'assets/signin.css', DOORMAN_AI_FILE ), array(), DOORMAN_AI_VERSION );
+		wp_add_inline_style( 'doorman-ai-signin', 'button.primary{background:' . $color . ';color:#fff;border-color:transparent}' );
 		echo '<!doctype html><html lang="' . esc_attr( get_bloginfo( 'language' ) ) . '"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">'
-			. '<title>' . esc_html( $title . ' · ' . $site ) . '</title><style>' . $css . '</style></head><body><main>'
+			. '<title>' . esc_html( $title . ' · ' . $site ) . '</title>';
+		wp_print_styles( 'doorman-ai-signin' );
+		echo '</head><body><main>'
 			. '<div class="site">' . ( $icon ? '<img src="' . esc_url( $icon ) . '" alt="">' : '' ) . esc_html( $site ) . '</div>'
 			. '<h1>' . esc_html( $title ) . '</h1>' . $body // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built from escaped parts.
 			. '</main></body></html>';

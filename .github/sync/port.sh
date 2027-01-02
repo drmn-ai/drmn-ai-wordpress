@@ -35,7 +35,7 @@ to-plugin)
 	target_repo=$PLUGIN_REPO target_dir=$plugin_dir target_name="the WordPress plugin (PHP)"
 	branch="port/server-pr-$number"
 	never_port='^(public/assets/(widget|mic-worklet)\.js|\.github/|package-lock\.json$|LICENSE$|vercel\.json$|.*\.(png|jpg|gif|svg)$)'
-	allowed_paths='^(src/|tests/|assets/|uninstall\.php$|doorman-ai\.php$|readme\.txt$|README\.md$|docs/)'
+	allowed_paths='^(src/|tests/|assets/|uninstall\.php$|drmn-ai\.php$|readme\.txt$|README\.md$|docs/)'
 	checks='php tests/run.php, then node --test tests/*.test.mjs'
 	;;
 *)

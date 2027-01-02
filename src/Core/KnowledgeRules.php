@@ -94,7 +94,7 @@ final class KnowledgeRules {
 	public static function path( string $address ): string {
 		$address = trim( $address );
 		if ( preg_match( '#^[a-z][a-z0-9+.-]*://#i', $address ) ) {
-			$address = (string) parse_url( $address, PHP_URL_PATH );
+			$address = (string) wp_parse_url( $address, PHP_URL_PATH );
 		} else {
 			$address = (string) preg_replace( '/[?#].*$/s', '', $address );
 		}

@@ -1,12 +1,18 @@
-#dai-shop{max-width:960px;margin:18px 0 32px;color:#18213a;font-size:14px}
-#dai-shop [hidden]{display:none!important}
-#dai-shop .dai-card{box-sizing:border-box;margin:0 0 14px;background:#fff;border:1px solid #d8deea;border-radius:12px;padding:clamp(15px,3vw,26px);overflow-wrap:anywhere;min-width:0}
-#dai-shop h2,#dai-shop h3{margin:8px 0 12px;color:#18213a}
-#dai-shop h2{font:600 28px/1.25 Georgia,serif}
-#dai-shop p{max-width:84ch;line-height:1.65}
-#dai-shop .dai-tag{color:#835b0b;font-size:11px;letter-spacing:.08em;text-transform:uppercase;font-weight:600}
-#dai-shop .button-primary{background:#19223b;color:#fff5df;border-color:#19223b;border-radius:6px;padding:4px 16px}
-#dai-shop .button-primary:hover{background:#2d3e62}
+:is(#dai-shop,#doorman-connected){max-width:960px;margin:18px 0 32px;color:#18213a;font-size:14px}
+:is(#dai-shop,#doorman-connected) [hidden]{display:none!important}
+:is(#dai-shop,#doorman-connected) .dai-card{box-sizing:border-box;margin:0 0 14px;background:#fff;border:1px solid #d8deea;border-radius:12px;padding:clamp(15px,3vw,26px);overflow-wrap:anywhere;min-width:0}
+:is(#dai-shop,#doorman-connected) h2,:is(#dai-shop,#doorman-connected) h3{margin:8px 0 12px;color:#18213a}
+:is(#dai-shop,#doorman-connected) h2{font:600 28px/1.25 Georgia,serif}
+:is(#dai-shop,#doorman-connected) p{max-width:84ch;line-height:1.65}
+:is(#dai-shop,#doorman-connected) .dai-tag{color:#835b0b;font-size:11px;letter-spacing:.08em;text-transform:uppercase;font-weight:600}
+:is(#dai-shop,#doorman-connected) .button-primary{background:#19223b;color:#fff5df;border-color:#19223b;border-radius:6px;padding:4px 16px}
+:is(#dai-shop,#doorman-connected) .button-primary:hover{background:#2d3e62}
+#doorman-connected{max-width:900px;margin-bottom:20px}
+#doorman-connected details{margin:0 0 16px}
+#doorman-connected summary{cursor:pointer;color:#18588a;width:fit-content}
+#doorman-connected summary:hover{text-decoration:underline}
+#doorman-connected [role=status]:empty{margin:0}
+#doorman-connected .button{max-width:100%;white-space:normal}
 #dai-shop label,#dai-shop legend{font-weight:600}
 #dai-shop fieldset{margin:20px 0 8px}
 #dai-shop textarea{display:block;margin-top:8px;width:100%;padding:10px}
