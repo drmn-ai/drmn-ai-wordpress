@@ -100,7 +100,7 @@ define( 'DOORMAN_AI_DEEPGRAM_API_KEY', 'your-deepgram-key' );
 
 **Meta Muse** uses [Meta Model API](https://dev.meta.ai/docs/models) at `https://api.meta.ai/v1` for chat and personal agents. Choose Spark 1.3 (the preset), Spark 1.2 or 1.1, Ember 1.1 or 1.0, or Wonder 1.0. These choices ship with the plugin. Enter a new key when changing providers. If you use wp-config.php, switch in this order so neither key reaches the other provider: remove the `DOORMAN_AI_API_KEY` line (and the older `OPEN_CONCIERGE_API_KEY` line, if there is one), choose the new provider and save (tick **Remove the saved key** if one is saved), check that the settings page now shows the new provider, then add the new key to wp-config.php. While no chat key is set, chat and the chat check send nothing. You can instead edit wp-config.php first and confirm the change on the next save, but until that save, chat, personal agents and the settings page's provider check still use the old address with the new key. Confirming clears any key saved on the settings screen, so keep a copy if you might switch back. Choose OpenAI, Gemini or Deepgram separately for voice, or leave voice off.
 
-These fields are on the **Models** tab, under **Text Chat**. Turn off **Enable chat** to hide the rest of this section. The values stay saved.
+These fields are on the **Models** tab, under **Chat & personal agents**. Turning off **Enable chat** keeps these fields visible, so you can set up the provider before you turn chat back on. The values stay saved.
 
 | Setting | Default | What it does |
 |---|---|---|
@@ -111,9 +111,9 @@ These fields are on the **Models** tab, under **Text Chat**. Turn off **Enable c
 
 ### Chat widget, House rules and Knowledge
 
-Set the name, greeting, color, position and `#doorman-chat` links under **Chat widget**. Use **House rules** to write instructions.
+Set the greeting, color, position and `#doorman-chat` links under **Chat widget**. Use **House rules** to write instructions.
 
-Under **Knowledge**, choose what the assistant reads.
+Under **Knowledge**, set the **Doorman name** and choose what the assistant reads.
 
 - **About your business:** services, prices, where you work, in person or online, how to book, common questions. The assistant reads it first and prefers it over the pages.
 - **Pages the assistant reads:** every published page, or only the pages in your menus. The home page, the blog page, posts and products are always read.
@@ -127,7 +127,7 @@ Theme demo pages with placeholder text (lorem ipsum) and empty pages are always 
 |---|---|---|
 | Chat | on | Shows the chat assistant to visitors. |
 | Voice | on | Lets visitors talk to the assistant. Shown only over HTTPS, when the selected voice provider is ready. When the visitor says goodbye, the assistant says goodbye too and the call ends by itself 3 seconds after it finishes speaking. If the visitor speaks or types again before then, the call stays open. |
-| Assistant name | empty | Shown in the widget and to personal agents. Without it, the widget is titled "*site name* assistant". |
+| Doorman name | empty | On **Knowledge**. Shown in the widget and to personal agents. Without it, the widget is titled "*site name* assistant". |
 | Greeting | empty | First message in the widget. Without it: "Hi! Ask me anything about *site name*." Deepgram also speaks it at the start of a call, or "Hi! How can I help you with *site name*?" when it is empty. Capped at 500 characters. |
 | Instructions | empty | Tone, hours, what to recommend, what never to say. The assistant already answers from public pages, posts, and products. |
 | Color | `#1f2937` | Widget color, and the main button on the sign-in pages. |

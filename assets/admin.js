@@ -422,6 +422,7 @@
 		if ( !source ) return;
 		const sync = () => { mirror.checked = source.checked; };
 		sync();
+		mirror.disabled = false;
 		source.addEventListener( 'change', sync );
 		mirror.addEventListener( 'change', () => {
 			source.checked = mirror.checked;

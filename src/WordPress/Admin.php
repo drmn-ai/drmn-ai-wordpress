@@ -987,7 +987,8 @@ final class Admin {
 			'agents_enabled' => __( 'Reply to personal agents', 'drmn-ai' ),
 			'requests_enabled' => __( 'Take visitor requests', 'drmn-ai' ),
 		) as $id => $title ) {
-			echo '<label><input type="checkbox" data-sync="' . esc_attr( $id ) . '" ' . checked( $this->plugin->setting( $id ), 1, false ) . '> ' . esc_html( $title ) . '</label>';
+			// Disabled until admin.js links it to the named control, so a no-JS save never ignores a change.
+			echo '<label><input type="checkbox" data-sync="' . esc_attr( $id ) . '" ' . checked( $this->plugin->setting( $id ), 1, false ) . ' disabled> ' . esc_html( $title ) . '</label>';
 		}
 		echo '</div><p><a data-section="playground" href="#playground">' . esc_html__( 'Test a reply in Playground', 'drmn-ai' ) . '</a></p>';
 	}

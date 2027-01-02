@@ -26,7 +26,7 @@ function expect( bool $ok, string $label ): void {
 }
 
 $wpdb = new DoormanTestWpdb();
-$settings = array( 'api_key' => 'private-key', 'requests_email' => 'private@example.org', 'business' => 'Live facts', 'booking_url' => 'https://calendar.example.org/reserve', 'chat_enabled' => 1 );
+$settings = array( 'api_key' => 'private-key', 'requests_email' => 'private@example.org', 'business' => 'Live facts', 'booking_url' => 'https://calendar.example.org/reserve', 'chat_enabled' => 1, 'assistant_name' => str_repeat( 'N', 101 ) );
 $GLOBALS['doorman_test_options'][ Plugin::OPTION ] = $settings;
 set_transient( 'dai_overview', 'Saved site cache', 600 );
 $admin = new ConnectedAdmin( Plugin::instance() );
@@ -81,6 +81,14 @@ $comparison = $admin->play( array( 'op' => 'compare', 'model' => 'other-model' )
 expect( 'Draft answer' === $comparison['answer'] && 'other-model' === end( $GLOBALS['sent'] )['model'], 'Only the test uses the comparison model' );
 $admin->play( array( 'op' => 'conversation', 'history' => array( array( 'role' => 'assistant', 'content' => 'earlier reply' ) ) ) + $input );
 expect( str_contains( json_encode( end( $GLOBALS['sent'] ) ), 'earlier reply' ), 'Conversation includes the previous turn' );
+$saved_name = str_repeat( 'N', 101 );
+expect( array( 'instructions' => 'Shorter' ) === ConnectedAdmin::draftPatch( array( 'assistant_name' => $saved_name, 'instructions' => 'Shorter' ), Plugin::instance() ), 'A saved name over the draft limit is left out of the draft' );
+expect( null === ConnectedAdmin::draftPatch( array( 'assistant_name' => str_repeat( 'M', 101 ) ), Plugin::instance() ), 'A changed name still has the draft limit' );
+$answer = $admin->play( array( 'op' => 'conversation', 'changes' => array( 'assistant_name' => $saved_name, 'instructions' => 'Shorter' ) ) + $input );
+expect( 'Draft answer' === ( $answer['answer'] ?? null ), 'Draft mode works with a saved long name' );
+$comparison = $admin->play( array( 'op' => 'compare', 'model' => '@cf/meta/llama-3.1-8b-instruct' ) + $input );
+expect( '@cf/meta/llama-3.1-8b-instruct' === end( $GLOBALS['sent'] )['model'], 'Compare accepts a Workers AI style model id' );
+expect( 'invalid' === $admin->play( array( 'op' => 'compare', 'model' => '@@bad' ) + $input ), 'Compare still rejects malformed ids' );
 $input['base']['business'] = 'Earlier facts';
 expect( 'stale' === $admin->dispatch( $input ), 'Reject outdated edits' );
 echo "Connected Admin checks passed\n";

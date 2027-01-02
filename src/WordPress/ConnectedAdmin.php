@@ -79,6 +79,19 @@ final class ConnectedAdmin {
 		return $out;
 	}
 
+	/**
+	 * Validate only what a draft changes. A field equal to its saved value is left out,
+	 * so a saved value the draft limits would reject (such as a longer saved name) still works.
+	 */
+	public static function draftPatch( array $input, Plugin $plugin ): ?array {
+		foreach ( $input as $key => $value ) {
+			if ( isset( self::TEXT[ $key ] ) && is_string( $value ) && $value === (string) $plugin->setting( $key ) ) {
+				unset( $input[ $key ] );
+			}
+		}
+		return self::patch( $input );
+	}
+
 	public function ajax(): void {
 		$this->handle( false );
 	}
@@ -184,7 +197,7 @@ final class ConnectedAdmin {
 	/** Only reachable with a local administrator nonce, never via the connected tab. */
 	public function play( array $input ): array|string {
 		$changes = $input['changes'] ?? array();
-		$patch = is_array( $changes ) ? self::patch( $changes ) : null;
+		$patch = is_array( $changes ) ? self::draftPatch( $changes, $this->plugin ) : null;
 		$op = $input['op'] ?? null;
 		if ( 'knowledge' === $op ) {
 			return array( 'context' => $this->plugin->knowledge()->overview() );
@@ -211,7 +224,9 @@ final class ConnectedAdmin {
 		$model = null;
 		if ( 'compare' === $op ) {
 			$model = $input['model'] ?? '';
-			if ( ! is_string( $model ) || strlen( $model ) > 160 || ! preg_match( '~^[A-Za-z0-9][A-Za-z0-9.:_+-]*(?:/[A-Za-z0-9][A-Za-z0-9.:_+-]*)*$~D', $model ) ) {
+			// Allow the saved model as is, and ids such as @cf/meta/llama-3.1-8b-instruct.
+			if ( ! is_string( $model ) || strlen( $model ) > 160 || ( $model !== (string) $this->plugin->setting( 'model' ) &&
+				! preg_match( '~^@?[A-Za-z0-9][A-Za-z0-9.:_+-]*(?:/[A-Za-z0-9][A-Za-z0-9.:_+-]*)*$~D', $model ) ) ) {
 				return 'invalid';
 			}
 		}
