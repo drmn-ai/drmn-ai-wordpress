@@ -84,7 +84,13 @@ wp plugin install "$base/old.zip" --activate
 wp option update doorman_ai_settings '{"business":"Open weekdays","assistant_name":"Cam","api_key":"fixture-only","deepgram_api_key":"fixture-voice"}' --format=json
 wp option update doorman_ai_visitor_requests '[{"name":"Avery","email":"avery@example.test","message":"Is there gift wrapping?"}]' --format=json
 # Reproduce a switch with the inactive 0.3.18 copy still present in Plugins.
-wp plugin deactivate doorman-ai
+wp eval '
+$legacy = "doorman-ai/doorman-ai.php";
+if (!is_plugin_active($legacy)) throw new Exception("Expected the GitHub package to be active");
+deactivate_plugins($legacy);
+if (is_plugin_active($legacy)) throw new Exception("Could not deactivate the GitHub package");
+echo "PASS deactivated the GitHub package before switching\n";
+'
 # Keep installation and activation in separate PHP processes. The two
 # distributions define the same interfaces and must never bootstrap together.
 wp plugin install "$src/drmn-ai.zip"
@@ -98,7 +104,13 @@ php "$src/tests/directory/shared-install.php" "$site"
 wp plugin deactivate drmn-ai
 wp plugin uninstall drmn-ai
 test ! -d "$site/wp-content/plugins/drmn-ai"
-wp eval 'if ("fixture-only" !== get_option("doorman_ai_settings")["api_key"] || "Avery" !== get_option("doorman_ai_visitor_requests")[0]["name"]) throw new Exception("Reverse switch lost data");'
+wp eval '
+global $wpdb;
+if ("fixture-only" !== get_option("doorman_ai_settings")["api_key"] || "Avery" !== get_option("doorman_ai_visitor_requests")[0]["name"]) throw new Exception("Reverse switch lost data");
+$lead = $wpdb->get_row($wpdb->prepare("SELECT name, summary, resolved_at FROM %i WHERE email = %s", $wpdb->prefix . "doormanai_leads", "switch@example.test"));
+if (!$lead || "Cam" !== $lead->name || "Arrange pickup" !== $lead->summary || 0 !== (int) $lead->resolved_at) throw new Exception("Reverse switch lost the Inbox lead");
+echo "PASS reverse switch preserved settings, visitor forms and the Inbox lead\n";
+'
 mv "$site/wp-content/plugins/doorman-ai" "$base/previous-plugin"
 wp plugin install "$src/drmn-ai.zip" --activate
 wp eval 'if ("Open weekdays" !== get_option("doorman_ai_settings")["business"] || "Avery" !== get_option("doorman_ai_visitor_requests")[0]["name"]) throw new Exception("Lost settings or inbox");'

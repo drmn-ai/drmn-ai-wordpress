@@ -22,6 +22,17 @@ foreach ( array( 'plugin_action_links_', 'network_admin_plugin_action_links_' ) 
 		throw new RuntimeException( 'Missing shared data warning on the Plugins screen' );
 	}
 }
+$table = $wpdb->prefix . 'doormanai_leads';
+$row   = array(
+	'name'        => 'Cam',
+	'email'       => 'switch@example.test',
+	'summary'     => 'Arrange pickup',
+	'created_at'  => time(),
+	'resolved_at' => 0,
+);
+if ( ! $wpdb->insert( $table, $row ) ) {
+	throw new RuntimeException( 'Could not seed the Inbox lead' );
+}
 // Fail if core reaches uninstall.php, silently skips the test, or blocks an unrelated plugin.
 do_action( 'pre_uninstall_plugin', 'another/another.php', array() );
 $blocked = new RuntimeException( 'Blocked unsafe uninstall' );
@@ -43,7 +54,6 @@ try {
 	}
 }
 $settings = get_option( 'doorman_ai_settings' );
-$table    = $wpdb->prefix . 'doormanai_leads';
 if ( ! is_file( WP_PLUGIN_DIR . '/' . $old )
 	|| 'fixture-only' !== $settings['api_key'] || 'fixture-voice' !== $settings['deepgram_api_key']
 	|| 'Cam' !== $settings['assistant_name'] || 'Avery' !== get_option( 'doorman_ai_visitor_requests' )[0]['name']
