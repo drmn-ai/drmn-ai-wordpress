@@ -100,6 +100,8 @@ try {
   assert.equal(await nameField.inputValue(),'Local unsaved draft');
   // A local jump must close the mobile drawer so it cannot obscure the new panel.
   await page.setViewportSize({width:390,height:844});
+  // WordPress installs its responsive navigation after the resize event.
+  await page.waitForFunction(()=>window.jQuery('#adminmenu').data('wp-responsive')===1);
   await page.locator('#wp-admin-bar-menu-toggle a').click();
   await sidebar.locator(':scope > a').click();
   await menu.getByRole('link',{name:'Mystery shopper'}).click();
