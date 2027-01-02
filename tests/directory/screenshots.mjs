@@ -50,9 +50,9 @@ try {
   await page.locator('#toplevel_page_drmn-ai.opensub').waitFor();
   const menu = sidebar.locator('.wp-submenu');
   await menu.waitFor({state:'visible'});
-  assert.equal(await menu.locator('a').count(),11);
+  assert.equal(await menu.locator('a').count(),14);
   assert.equal(await sidebar.locator('.wp-menu-image img').evaluate(el=>el.width),20);
-  for (const id of ['assistant','chat','voice','requests','integrations','alerts','playground','shopper','inbox','privacy']) {
+  for (const id of ['overview','inbox','assistant','voice','requests','rules','integrations','knowledge','chat','alerts','playground','shopper','privacy','installation']) {
     const href = await page.locator('#wp-admin-bar-drmn-ai-'+id+' > a').evaluate(el=>el.href);
     assert.ok(await menu.locator('a').evaluateAll((links,href)=>links.some(a=>a.href===href),href),id);
   }
@@ -64,7 +64,7 @@ try {
   await checkBrand();
   const toolbarRect = await root.boundingBox();
   const x = Math.max(0, Math.min(1250-840, toolbarRect.x-310));
-  await page.screenshot({path:'screenshots/toolbar.png',clip:{x,y:0,width:840,height:448}});
+  await page.screenshot({path:'screenshots/toolbar.png',clip:{x,y:0,width:840,height:615}});
   await shortcut('chat');
   await page.locator('html[data-doorman-tab="chat"] #fd-chat_provider').waitFor({state:'visible'});
   await page.waitForFunction(()=>document.getElementById('doorman-ai-tabs').getBoundingClientRect().top < innerHeight);
@@ -77,9 +77,9 @@ try {
   await menu.getByRole('link',{name:'Mystery shopper'}).click();
   await page.locator('#dai-shop').waitFor({state:'visible'});
   assert.equal(await nameField.inputValue(),'Local unsaved draft');
-  for (const id of ['voice','requests','alerts','integrations','shopper','chat','assistant']) {
+  for (const id of ['voice','requests','rules','knowledge','alerts','integrations','shopper','chat','assistant']) {
     await shortcut(id);
-    const tab = id === 'voice' ? 'chat' : id;
+    const tab = id;
     assert.equal(await page.locator('html').getAttribute('data-doorman-tab'),tab);
     assert.equal(await page.locator('#doorman-ai-tab-input').inputValue(),tab);
     assert.equal(await nameField.inputValue(),'Local unsaved draft');
@@ -89,9 +89,7 @@ try {
   await root.locator(':scope > a').focus();
   await page.keyboard.press('Enter');
   await submenu.waitFor({state:'visible'});
-  await page.keyboard.press('Tab');
-  await page.keyboard.press('Tab');
-  await page.keyboard.press('Tab');
+  for (let i=0;i<4;i++) await page.keyboard.press('Tab');
   await page.keyboard.press('Enter');
   await submenu.waitFor({state:'hidden'});
   assert.equal(await page.evaluate(()=>document.activeElement.id),'doorman-voice-calls');
@@ -114,9 +112,11 @@ try {
   await page.goto(origin+'/');
   await checkBrand();
   await shortcut('voice');
-  await page.locator('html[data-doorman-tab="chat"] #doorman-voice-calls').waitFor({state:'visible'});
+  await page.locator('html[data-doorman-tab="voice"] #doorman-voice-calls').waitFor({state:'visible'});
   await page.waitForFunction(()=>document.getElementById('doorman-voice-calls').getBoundingClientRect().top < innerHeight);
   assert.equal(await nameField.inputValue(),original);
+  await page.goto(settings+'&tab=chat#doorman-voice-calls');
+  await page.locator('html[data-doorman-tab="voice"] #fd-voice_enabled').waitFor({state:'visible'});
   await shortcut('inbox');
   assert.equal(new URL(page.url()).searchParams.get('view'),'inbox');
   await shortcut('privacy');
@@ -129,10 +129,19 @@ try {
     assert.equal(new URL(page.url()).searchParams.get('view'),view);
     await page.goto(settings);
   }
+  await page.locator('#doorman-ai-tabs .drmn-installation').click();
+  await page.locator('.plugins tr[data-plugin="drmn-ai/drmn-ai.php"]').first().waitFor({state:'visible'});
   const response = await page.goto(settings);
   assert.equal(response.status(),200);
   await page.locator('#doorman-connected').waitFor();
   const tabs = page.locator('#doorman-ai-tabs');
+  const toggle = tabs.locator('.drmn-nav-toggle');
+  assert.deepEqual(await tabs.locator('h3').allTextContents(),['Daily operations','Your Doorman','Insights & tools','Administration']);
+  assert.deepEqual(await tabs.locator('.drmn-nav-label').allTextContents(),[
+    'Overview','Inbox','Chat widget','Voice','Personal agents','House rules','Integrations','Knowledge',
+    'Models','Usage & limits','Playground','Mystery shopper','Data & privacy','Installation'
+  ]);
+  assert.deepEqual(await menu.locator('a').allTextContents(), await tabs.locator('.drmn-nav-label').allTextContents());
   const capture = async (id, start, end, includeEnd = false) => {
     await page.evaluate(()=> {
       document.activeElement?.blur();
@@ -167,19 +176,21 @@ try {
   for (const width of [1440, 972, 390]) {
     await page.setViewportSize({width,height:844});
     await page.evaluate(()=>window.scrollTo(0,0));
-    for (const button of await page.locator('#doorman-ai-tabs .drmn-actions a').all()) {
-      const centered = await button.evaluate(el => {
-        const icon = el.querySelector('.dashicons');
-        if (getComputedStyle(icon).display === 'none') return true;
-        const label = document.createRange();
-        label.selectNodeContents([...el.childNodes].find(node => node.nodeType === Node.TEXT_NODE && node.textContent.trim()));
-        const mid = rect => rect.y + rect.height / 2;
-        const box = icon.getBoundingClientRect();
-        return Math.abs(mid(box) - mid(label.getBoundingClientRect())) <= 2 &&
-          Math.abs(mid(box) - mid(el.getBoundingClientRect())) <= 1 &&
-          parseFloat(getComputedStyle(icon, '::before').lineHeight) <= box.height;
-      });
-      assert.ok(centered, 'Navigation icon and label should align at ' + width + 'px');
+    assert.ok(await nameField.evaluate(el => el.getBoundingClientRect().bottom < innerHeight));
+    if (await toggle.isVisible()) await toggle.click();
+    for (const link of await tabs.locator('a').all()) {
+      assert.ok(await link.evaluate(el=>{
+        const center = node => {const r=node.getBoundingClientRect();return r.y+r.height/2};
+        return Math.abs(center(el.querySelector('svg'))-center(el.querySelector('.drmn-nav-label')))<=1;
+      }), 'Navigation icon and label should align at ' + width + 'px');
+    }
+    if (await toggle.isVisible()) {
+      await toggle.press('Escape');
+      assert.equal(await toggle.getAttribute('aria-expanded'),'false');
+      await toggle.click();
+      await tabs.locator('[data-tab="assistant"]').click();
+      assert.equal(await toggle.getAttribute('aria-expanded'),'false');
+      await page.evaluate(()=>window.scrollTo(0,0));
     }
     const statusBox = await health.boundingBox(), previewBox = await preview.boundingBox();
     if(width > 390) assert.equal(statusBox.y, previewBox.y);
@@ -193,14 +204,16 @@ try {
   assert.ok(await health.locator('td').first().evaluate(el => el.clientWidth > 160));
   await details.click();
   await page.setViewportSize({width:1190,height:2360});
-  await capture(2,page.locator('.doorman-ai-settings'),page.locator('#fd-instructions + .description'),true);
-  for(const tab of ['integrations','alerts','shopper','assistant','requests','chat']){
+  await capture(2,page.locator('.doorman-ai-settings'),page.locator('#doorman-ai-tabs'),true);
+  for(const tab of ['integrations','alerts','shopper','assistant','requests','rules','knowledge','chat','voice']){
     await tabs.locator('[data-tab="'+tab+'"]').click();
     await page.locator('html[data-doorman-tab="'+tab+'"]').waitFor();
     if(tab==='integrations') await capture(4,editor,page.locator('#doorman-panel-integrations h2').filter({hasText:'Capabilities'}));
     if(tab==='shopper') await capture(5,editor,page.locator('#dai-shop .dai-card').last(),true);
-    if(tab==='chat') {
-      await capture(3,editor,page.locator('#doorman-panel-chat h3').filter({hasText:'Voice Calls'}));
+    if(tab==='rules') assert.ok(await page.locator('#fd-instructions').isVisible());
+    if(tab==='knowledge') assert.ok(await page.locator('#fd-business').isVisible());
+    if(tab==='chat') await capture(3,editor,page.locator('#doorman-panel-chat'),true);
+    if(tab==='voice') {
       const voice = page.locator('#fd-voice_enabled');
       await voice.check();
       await page.selectOption('#fd-voice_provider','vapi');

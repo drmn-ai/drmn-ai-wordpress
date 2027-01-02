@@ -396,10 +396,10 @@ final class AdminSettingsTest extends TestCase {
 		$this->assertStringContainsString( 'view=inbox', $nav );
 		$this->assertStringContainsString( '2 open requests', $nav );
 		$this->assertStringContainsString( 'view=privacy', $nav );
-		foreach ( array( 'Assistant &amp; Widget', 'Chat &amp; Voice', 'Requests &amp; Agents', 'Alerts &amp; Limits' ) as $label ) {
+		foreach ( array( 'Chat widget', 'Voice', 'House rules', 'Knowledge', 'Personal agents', 'Models', 'Usage &amp; limits' ) as $label ) {
 			$this->assertStringContainsString( $label, $html );
 		}
-		foreach ( array( 'assistant', 'chat', 'requests', 'alerts' ) as $id ) {
+		foreach ( array( 'assistant', 'voice', 'requests', 'rules', 'integrations', 'knowledge', 'chat', 'alerts' ) as $id ) {
 			$this->assertStringContainsString( 'id="doorman-panel-' . $id . '"', $html );
 			$this->assertStringContainsString( 'data-tab="' . $id . '"', $html );
 		}

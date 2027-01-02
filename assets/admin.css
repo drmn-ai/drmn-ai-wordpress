@@ -1,6 +1,9 @@
 /* drmn.ai settings page. */
 .doorman-ai-js .doorman-ai-panel{display:none}
 html[data-doorman-tab="assistant"] .doorman-ai-panel-assistant,
+html[data-doorman-tab="voice"] .doorman-ai-panel-voice,
+html[data-doorman-tab="rules"] .doorman-ai-panel-rules,
+html[data-doorman-tab="knowledge"] .doorman-ai-panel-knowledge,
 html[data-doorman-tab="chat"] .doorman-ai-panel-chat,
 html[data-doorman-tab="requests"] .doorman-ai-panel-requests,
 html[data-doorman-tab="integrations"] .doorman-ai-panel-integrations,
@@ -28,7 +31,7 @@ html[data-doorman-tab="shopper"] .drmn-content > form{display:none}
 .doorman-inventory td{text-align:right}
 .doorman-ai-settings details.doorman-advanced{margin:0 0 1em}
 .doorman-ai-settings details.doorman-advanced summary{cursor:pointer}
-.doorman-ai-settings :is(#drmn-settings,#doorman-ai-tabs,#doorman-voice-calls,#doorman-connected){scroll-margin-top:calc(var(--wp-admin--admin-bar--height,32px) + 12px)}
+.doorman-ai-settings :is(#drmn-settings,#doorman-ai-tabs,.drmn-editor,#doorman-voice-calls,#doorman-connected){scroll-margin-top:calc(var(--wp-admin--admin-bar--height,32px) + 12px)}
 
 /* The toolbar, notices and other WordPress screens keep their own styles. */
 .doorman-ai-settings {
@@ -57,16 +60,6 @@ html[data-doorman-tab="shopper"] .drmn-content > form{display:none}
 }
 .drmn-heading img {margin-inline-end:9px}
 .drmn-heading h1 em {color:#95691f;font-style:normal}
-.drmn-actions {
-	display:grid;
-	gap:4px;
-	grid-column:1 / -1;
-	border-top:1px solid var(--drmn-line);
-	margin-top:4px;
-	padding-top:8px;
-}
-.drmn-actions .drmn-issues {grid-column:1 / -1;margin:0 10px;overflow-wrap:anywhere}
-.drmn-count {margin-inline-start:auto;padding-inline:3px;box-sizing:border-box;font-size:12px;font-weight:600;line-height:20px;min-width:20px;border-radius:20px;text-align:center;background:var(--drmn-ink);color:#fff}
 .drmn-overview, .drmn-editor {display:grid;gap:16px}
 .drmn-overview {grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:18px}
 .drmn-overview > *, .drmn-content > form, #doorman-ai-tabs {
@@ -125,42 +118,67 @@ html[data-doorman-tab="shopper"] .drmn-content > form{display:none}
 .drmn-alerts li {margin:0;padding:10px 0;border-top:1px solid var(--drmn-line);line-height:1.55;overflow-wrap:anywhere}
 .drmn-alert-meta {display:flex;justify-content:space-between;gap:2px 10px;flex-wrap:wrap;margin-bottom:4px}
 .drmn-alert-meta span {color:var(--drmn-subtle)}
-.drmn-editor {grid-template-columns:208px minmax(0,1fr);align-items:start}
+.drmn-editor {grid-template-columns:214px minmax(0,1fr);align-items:start}
 .drmn-content {min-width:0}
 #doorman-ai-tabs {
-	display:grid;
-	align-content:start;
-	padding:8px;
-	gap:4px;
+	--drmn-gold:#f5da94;
+	--drmn-offset:calc(var(--wp-admin--admin-bar--height,32px) + 12px);
+	padding:10px;
 	margin:0;
 	position:sticky;
-	top:calc(var(--wp-admin--admin-bar--height,32px) + 12px);
+	top:var(--drmn-offset);
+	max-height:calc(100vh - var(--drmn-offset) - 12px);
+	overflow:auto;
+	background:#101525;
+	border-color:#282f44;
+	color:#d9ddeb;
+	scrollbar-width:thin;
+	scrollbar-color:#505d72 transparent;
 }
-#doorman-ai-tabs:after {display:none}
+#doorman-ai-tabs:after, .drmn-nav-toggle {display:none}
+.drmn-nav-group + .drmn-nav-group {margin-top:20px}
+#doorman-ai-tabs h3 {
+	margin:0;
+	padding:5px 10px 7px;
+	font-family:inherit;
+	font-size:10px;
+	line-height:1.5;
+	font-weight:700;
+	color:#a2adc5;
+	text-transform:uppercase;
+	letter-spacing:.12em;
+	overflow-wrap:anywhere;
+}
 #doorman-ai-tabs a {
 	text-decoration:none;
 	float:none;
-	display:flex;
+	display:grid;
+	grid-template-columns:18px minmax(0,1fr) auto;
 	align-items:center;
-	gap:10px;
-	padding:12px 10px;
+	column-gap:10px;
+	padding:9px 10px;
 	margin:0;
 	border:0;
-	border-radius:7px;
+	border-radius:8px;
 	background:none;
-	color:var(--drmn-subtle);
+	color:inherit;
 	font-size:14px;
 	font-weight:500;
 	line-height:1.45;
 	white-space:normal;
 	overflow-wrap:anywhere;
 }
-#doorman-ai-tabs .dashicons {flex:none}
-#doorman-ai-tabs a:hover {background:#eff2f8;color:var(--drmn-ink)}
-#doorman-ai-tabs .nav-tab-active, #doorman-ai-tabs .nav-tab-active:hover {background:var(--drmn-ink);color:#fff;font-weight:600}
-#doorman-ai-tabs .nav-tab-active .dashicons {color:#e3c480}
-#doorman-ai-tabs a:focus-visible, .drmn-overview summary:focus-visible {outline:2px solid #2271b1;outline-offset:1px;box-shadow:none}
-.drmn-content form {margin:0}
+#doorman-ai-tabs svg {display:block}
+#doorman-ai-tabs a:hover {background:#20273b;color:white}
+#doorman-ai-tabs .nav-tab-active, #doorman-ai-tabs .nav-tab-active:hover {
+	background:#2d2b2a;
+	color:var(--drmn-gold);
+	font-weight:600;
+}
+#doorman-ai-tabs :is(a,button):focus-visible {outline:2px solid var(--drmn-gold);outline-offset:-2px;box-shadow:none}
+.drmn-overview summary:focus-visible {outline:2px solid #2271b1;outline-offset:1px;box-shadow:none}
+.drmn-count {padding-inline:4px;min-width:20px;box-sizing:border-box;border-radius:20px;background:var(--drmn-gold);color:var(--drmn-ink);text-align:center;font-size:12px;font-weight:700;line-height:20px}
+.drmn-nav-warning {grid-column:2 / -1;margin-top:4px;font-size:12px;color:#ffc493}
 .drmn-content .doorman-ai-panel > h2 {margin-bottom:14px}
 .drmn-content .doorman-ai-panel > h2:not(:first-child) {margin-top:1.4em}
 .drmn-content .form-table th {width:170px;color:var(--drmn-ink)}
@@ -173,9 +191,26 @@ html[data-doorman-tab="shopper"] .drmn-content > form{display:none}
 .drmn-content .submit .button-primary {background:var(--drmn-ink);border-color:var(--drmn-ink);border-radius:6px;padding:3px 18px}
 @container (max-width:920px) {
 	.drmn-editor {grid-template-columns:minmax(0,1fr);gap:12px}
-	#doorman-ai-tabs {position:static;grid-template-columns:repeat(3,minmax(0,1fr));padding:5px}
-	#doorman-ai-tabs a {padding:9px}
-	.drmn-actions {grid-template-columns:repeat(2,minmax(0,1fr));margin-top:0;padding-top:4px}
+	#doorman-ai-tabs {position:static;max-height:none;padding:6px}
+	.doorman-ai-js .drmn-nav-toggle {
+		display:flex;
+		align-items:center;
+		gap:12px;
+		width:100%;
+		border:0;
+		background:transparent;
+		padding:10px;
+		font:inherit;
+		color:inherit;
+		cursor:pointer;
+	}
+	.drmn-nav-toggle strong {color:var(--drmn-gold);overflow-wrap:anywhere}
+	.drmn-nav-toggle:after {content:"";width:7px;height:7px;border:solid var(--drmn-gold);border-width:0 2px 2px 0;transform:rotate(45deg);margin-inline-start:auto;margin-bottom:4px}
+	.drmn-nav-toggle[aria-expanded=true]:after {transform:rotate(225deg);margin-bottom:-4px}
+	.doorman-ai-js .drmn-nav-toggle[aria-expanded=false] + #drmn-sections {display:none}
+	.drmn-nav-group {display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+	.drmn-nav-group + .drmn-nav-group {margin-top:10px}
+	#doorman-ai-tabs h3 {grid-column:1 / -1}
 	.drmn-overview {gap:12px;margin-bottom:12px}
 	.drmn-overview > *, .drmn-content > form {padding:15px}
 }
@@ -186,15 +221,14 @@ html[data-doorman-tab="shopper"] .drmn-content > form{display:none}
 	.drmn-preview-actions {gap:5px 10px}
 	.drmn-overview #doorman-connected .button {min-height:36px;padding:6px 10px}
 	.drmn-overview summary {line-height:1.7}
-	#doorman-ai-tabs {grid-template-columns:repeat(2,minmax(0,1fr))}
-	#doorman-ai-tabs a {font-size:13px;gap:6px;padding:9px 6px}
+	#doorman-ai-tabs a {font-size:13px;column-gap:6px;padding:10px 6px}
 	.drmn-content .form-table th {width:auto;padding-bottom:4px}
 	.drmn-content .form-table td {padding-top:0}
 	.drmn-overview .drmn-status :is(th,td) {padding:7px}
 }
 @container (max-width:360px) {
-	#doorman-ai-tabs .dashicons {display:none}
+	.drmn-nav-group {grid-template-columns:minmax(0,1fr)}
 }
 @media (max-height:560px) {
-	#doorman-ai-tabs {position:static}
+	#doorman-ai-tabs {position:static;max-height:none}
 }

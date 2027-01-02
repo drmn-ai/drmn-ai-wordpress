@@ -11,7 +11,7 @@
 	const labels = { clear: __( 'Clear', 'drmn-ai' ), partial: __( 'Partial', 'drmn-ai' ), missing: __( 'Missing', 'drmn-ai' ) };
 	const errors = {
 		account: __( 'Connection revoked. Reconnect to start a visit.', 'drmn-ai' ),
-		key: __( 'Save an AI key in Chat & Voice first.', 'drmn-ai' ),
+		key: __( 'Save an AI key in Models first.', 'drmn-ai' ),
 		expired: __( 'The link or visit expired, or the model changed. Start again.', 'drmn-ai' ),
 		denied: __( 'Reload the settings page and sign in again.', 'drmn-ai' ),
 		busy: __( 'Another step is in progress. Wait a moment and retry.', 'drmn-ai' ),

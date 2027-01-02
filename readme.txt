@@ -32,8 +32,8 @@ Use the optional Playground to try an answer before and after changing a house r
 Already using Doorman.ai? Back up your database first. Deactivate the old copy and leave it installed. Its Delete action can erase shared settings, keys and Inbox records even after you activate drmn.ai. Once you have checked the new copy, ask your host to remove only the inactive plugin files.
 
 1. Install and activate drmn.ai under Plugins.
-2. Open Settings → drmn.ai → Chat & Voice. Choose a provider, enter its API key or configure the key in wp-config.php, and save. Status tests the connection.
-3. Under Assistant & Widget, add your greeting and business facts. Save and try the chat button on a public page.
+2. Open Settings → drmn.ai → Models. Choose a provider, enter its API key or configure the key in wp-config.php, and save. Status tests the connection.
+3. Add a greeting in Chat widget and business facts in Knowledge. Save and try the chat button on a public page.
 4. Enable voice, requests or integrations only if you need them. Review your visitor notice in Data & privacy first.
 
 Use HTTPS for the Playground, voice and personal agents. Agents also need pretty permalinks and PHP OpenSSL. Upgrading from Open Concierge? Back up first. Activate drmn.ai, deactivate Open Concierge, then check the migrated settings and conversations before removing the old plugin.

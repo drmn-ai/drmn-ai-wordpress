@@ -29,7 +29,7 @@ final class Shopper {
 			return;
 		}
 		wp_enqueue_style( 'doorman-shopper', plugins_url( 'assets/shopper.css', DOORMAN_AI_FILE ), array(), DOORMAN_AI_VERSION );
-		wp_enqueue_script( 'doorman-shopper', plugins_url( 'assets/shopper.js', DOORMAN_AI_FILE ), array( 'wp-i18n' ), DOORMAN_AI_VERSION, true );
+		wp_enqueue_script( 'doorman-shopper', plugins_url( 'assets/shopper.js', DOORMAN_AI_FILE ), array( 'wp-i18n' ), DOORMAN_AI_VERSION . '-1', true );
 		wp_set_script_translations( 'doorman-shopper', 'drmn-ai' );
 	}
 

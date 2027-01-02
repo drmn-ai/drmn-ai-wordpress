@@ -360,13 +360,31 @@
 	if ( voiceSelect ) { voiceSelect.addEventListener( 'change', cancelPreview ); }
 	if ( window.addEventListener ) { window.addEventListener( 'pagehide', cancelPreview ); }
 
-	var tabs = [ 'assistant', 'chat', 'requests', 'integrations', 'alerts', 'shopper' ];
+	var nav = document.getElementById( 'doorman-ai-tabs' );
+	var toggle = document.querySelector( '.drmn-nav-toggle' );
+	var links = document.querySelectorAll( '#doorman-ai-tabs [data-tab]' );
+	var tabs = Array.from( links, function ( link ) { return link.getAttribute( 'data-tab' ); } );
 	var tabInput = document.getElementById( 'doorman-ai-tab-input' );
+	function collapseMenu() {
+		if ( toggle ) { toggle.setAttribute( 'aria-expanded', 'false' ); }
+	}
+	if ( toggle ) {
+		toggle.addEventListener( 'click', function () {
+			toggle.setAttribute( 'aria-expanded', toggle.getAttribute( 'aria-expanded' ) !== 'true' ? 'true' : 'false' );
+		} );
+		nav.addEventListener( 'keydown', function ( event ) {
+			if ( event.key === 'Escape' && toggle.offsetWidth ) {
+				collapseMenu();
+				toggle.focus();
+			}
+		} );
+	}
 	function showTab( id, updateUrl ) {
 		if ( tabs.indexOf( id ) === -1 ) { id = 'assistant'; }
 		document.documentElement.setAttribute( 'data-doorman-tab', id );
-		document.querySelectorAll( '#doorman-ai-tabs .nav-tab' ).forEach( function ( link ) {
+		links.forEach( function ( link ) {
 			var on = link.getAttribute( 'data-tab' ) === id;
+			if ( on && toggle ) { toggle.querySelector( 'strong' ).textContent = link.textContent; }
 			link.classList.toggle( 'nav-tab-active', on );
 			if ( on ) { link.setAttribute( 'aria-current', 'page' ); }
 			else { link.removeAttribute( 'aria-current' ); }
@@ -376,10 +394,17 @@
 			history.replaceState( null, '', location.pathname + location.search + '#' + id );
 		}
 	}
-	document.querySelectorAll( '#doorman-ai-tabs .nav-tab' ).forEach( function ( link ) {
+	links.forEach( function ( link ) {
 		link.addEventListener( 'click', function ( event ) {
+			if ( event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey ) { return; }
 			event.preventDefault();
 			showTab( link.getAttribute( 'data-tab' ) || 'assistant', true );
+			collapseMenu();
+			if ( toggle.offsetWidth || nav.getBoundingClientRect().top > window.innerHeight / 2 ||
+				document.querySelector( '.drmn-editor' ).getBoundingClientRect().top < 0 ) {
+				if ( toggle.offsetWidth ) { toggle.focus( { preventScroll: true } ); }
+				document.querySelector( '.drmn-editor' ).scrollIntoView( { block: 'start' } );
+			}
 		} );
 	} );
 	// Switch sections in place when the settings form is already open. Let WordPress
@@ -399,9 +424,12 @@
 		if ( ! target ) { return; }
 		event.preventDefault();
 		if ( drawer ) { drawer.click(); }
+		collapseMenu();
+		if ( target.id === 'doorman-voice-calls' ) { tab = 'voice'; }
 		if ( tab ) { showTab( tab, false ); }
 		if ( target.id === 'doorman-ai-tabs' ) {
-			target.querySelector( '.nav-tab-active' ).focus( { preventScroll: true } );
+			( toggle.offsetWidth ? toggle : target.querySelector( '.nav-tab-active' ) ).focus( { preventScroll: true } );
+			target = document.querySelector( '.drmn-editor' );
 		} else if ( target.id === 'doorman-connected' ) {
 			target.querySelector( '[data-launch]' ).focus( { preventScroll: true } );
 		} else {
@@ -414,6 +442,7 @@
 	}
 	document.getElementById( 'wp-admin-bar-drmn-ai' )?.addEventListener( 'click', jumpToSection );
 	document.getElementById( 'toplevel_page_drmn-ai' )?.addEventListener( 'click', jumpToSection );
+	nav?.addEventListener( 'click', jumpToSection );
 	showTab( document.documentElement.getAttribute( 'data-doorman-tab' ) || 'assistant', false );
 	updateXaiWarning();
 } )();

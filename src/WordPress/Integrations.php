@@ -89,7 +89,7 @@ final class Integrations {
 		);
 		?>
 		<h2><?php esc_html_e( 'Integrations', 'drmn-ai' ); ?></h2>
-		<p><?php esc_html_e( 'These checks use saved settings and active plugins. They never send a test request. Save to recheck changes. Choose capabilities below, or open Chat & Voice to change providers.', 'drmn-ai' ); ?></p>
+		<p><?php esc_html_e( 'These checks use saved settings and active plugins. They never send a test request. Save to recheck changes. Choose capabilities below, or open Models or Voice to change providers.', 'drmn-ai' ); ?></p>
 		<div class="doorman-inventory">
 			<?php foreach ( self::groups( $plugin ) as $group => $rows ) : ?>
 				<table class="widefat striped">
