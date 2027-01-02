@@ -85,7 +85,11 @@ wp option update doorman_ai_settings '{"business":"Open weekdays","assistant_nam
 wp option update doorman_ai_visitor_requests '[{"name":"Avery","email":"avery@example.test","message":"Is there gift wrapping?"}]' --format=json
 # Reproduce a switch with the inactive 0.3.18 copy still present in Plugins.
 wp plugin deactivate doorman-ai
-wp plugin install "$src/drmn-ai.zip" --activate
+# Keep installation and activation in separate PHP processes. The two
+# distributions define the same interfaces and must never bootstrap together.
+wp plugin install "$src/drmn-ai.zip"
+wp eval 'if (is_plugin_active("doorman-ai/doorman-ai.php") || defined("DOORMAN_AI_FILE")) throw new Exception("Expected both copies to be inactive before the switch");'
+wp plugin activate drmn-ai
 wp plugin is-active drmn-ai
 test -f "$site/wp-content/plugins/drmn-ai/drmn-ai.php"
 test ! -e "$site/wp-content/plugins/drmn-ai/src/WordPress/GithubUpdater.php"
@@ -93,6 +97,7 @@ php "$src/tests/directory/shared-install.php" "$site"
 # Deleting the new copy while both are inactive must also leave the older install intact.
 wp plugin deactivate drmn-ai
 wp plugin uninstall drmn-ai
+test ! -d "$site/wp-content/plugins/drmn-ai"
 wp eval 'if ("fixture-only" !== get_option("doorman_ai_settings")["api_key"] || "Avery" !== get_option("doorman_ai_visitor_requests")[0]["name"]) throw new Exception("Reverse switch lost data");'
 mv "$site/wp-content/plugins/doorman-ai" "$base/previous-plugin"
 wp plugin install "$src/drmn-ai.zip" --activate
