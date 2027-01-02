@@ -47,6 +47,8 @@ While signed in with permission to manage settings, open **drmn.ai** in the wp-a
 
 The optional [Playground](https://app.drmn.ai/connect) uses a free drmn.ai account. On an HTTPS site, save your provider key and choose **Settings → drmn.ai → Open preview on drmn.ai**. Sign in with GitHub if prompted. Keep WordPress open. You can still run the plugin without signing in.
 
+The connected dashboard mirrors the site menu. Knowledge lets you draft the Doorman name, instructions, business facts and page scope. Only the number of exclusions is shown. Edit the actual list in WordPress. Links to plugin settings and Playground tools reuse your original tab when available. Selecting a link does not run a test or save changes.
+
 Check your setup, edit House rules or Knowledge, and test one reply at a time as a visitor or a personal agent. WordPress uses your AI provider, which may charge for each test. Use fictional questions. The connection shares selected fields and answers between tabs. Provider keys and visitor records stay out of the preview.
 
 **Send draft to WordPress** returns the changes for review. **Apply draft to form** fills the fields. Only **Save Changes** in WordPress publishes them. See the [step-by-step guide](https://drmn.ai/docs/wordpress#admin) and [data details](https://drmn.ai/docs/data#wordpress-admin).
@@ -100,7 +102,7 @@ define( 'DOORMAN_AI_DEEPGRAM_API_KEY', 'your-deepgram-key' );
 
 **Meta Muse** uses [Meta Model API](https://dev.meta.ai/docs/models) at `https://api.meta.ai/v1` for chat and personal agents. Choose Spark 1.3 (the preset), Spark 1.2 or 1.1, Ember 1.1 or 1.0, or Wonder 1.0. These choices ship with the plugin. Enter a new key when changing providers. If you use wp-config.php, switch in this order so neither key reaches the other provider: remove the `DOORMAN_AI_API_KEY` line (and the older `OPEN_CONCIERGE_API_KEY` line, if there is one), choose the new provider and save (tick **Remove the saved key** if one is saved), check that the settings page now shows the new provider, then add the new key to wp-config.php. While no chat key is set, chat and the chat check send nothing. You can instead edit wp-config.php first and confirm the change on the next save, but until that save, chat, personal agents and the settings page's provider check still use the old address with the new key. Confirming clears any key saved on the settings screen, so keep a copy if you might switch back. Choose OpenAI, Gemini or Deepgram separately for voice, or leave voice off.
 
-These fields are on the **Models** tab, under **Text Chat**. Turn off **Enable chat** to hide the rest of this section. The values stay saved.
+These fields are on the **Models** tab, under **Chat & personal agents**. Provider settings stay visible and retain their values when you turn off chat.
 
 | Setting | Default | What it does |
 |---|---|---|
@@ -111,9 +113,9 @@ These fields are on the **Models** tab, under **Text Chat**. Turn off **Enable c
 
 ### Chat widget, House rules and Knowledge
 
-Set the name, greeting, color, position and `#doorman-chat` links under **Chat widget**. Use **House rules** to write instructions.
+Set the greeting, color, position and `#doorman-chat` links under **Chat widget**. Use **House rules** to write instructions.
 
-Under **Knowledge**, choose what the assistant reads.
+Under **Knowledge**, set **Doorman name** and choose what the assistant reads.
 
 - **About your business:** services, prices, where you work, in person or online, how to book, common questions. The assistant reads it first and prefers it over the pages.
 - **Pages the assistant reads:** every published page, or only the pages in your menus. The home page, the blog page, posts and products are always read.
@@ -210,7 +212,7 @@ A Deepgram call uses one WebSocket. The server mints a JWT at `POST https://api.
 
 ### Capabilities
 
-Each extra behavior is a capability: its own module, with its own on/off switch, under **Settings → drmn.ai → Integrations → Capabilities**. An add-on plugin registers another one on `doorman_ai_register_capabilities` with the same interface. See [Capabilities](docs/capabilities.md).
+Each extra behavior is a capability: its own module, with its own on/off switch, under **Settings → drmn.ai → Integrations**. Expand the feature in its card to change its settings. An add-on plugin registers another one on `doorman_ai_register_capabilities` with the same interface. See [Capabilities](docs/capabilities.md).
 
 | Capability | Default | What it does |
 |---|---|---|

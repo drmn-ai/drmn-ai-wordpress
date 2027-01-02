@@ -325,8 +325,10 @@ function voiceCall(config        , useMic         , events        ) {
           if (signal.aborted) return;
           mic = new AudioWorkletNode(ctx, "doorman-ai-mic");
           ctx.createMediaStreamSource(stream).connect(mic);
-          mic.port.onmessage = ({ data }) => {
-            if (!ready || muted || signal.aborted) return;
+          mic.port.onmessage = ({ data: frame }) => {
+            if (!ready || signal.aborted) return;
+            // A silent frame lets endpoint detection finish the previous utterance.
+            const data = muted ? new ArrayBuffer(frame.byteLength) : frame;
             if (session.provider === "deepgram" || session.provider === "vapi")
               send(data);
             else if (session.provider === "gemini")

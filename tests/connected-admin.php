@@ -26,7 +26,7 @@ function expect( bool $ok, string $label ): void {
 }
 
 $wpdb = new DoormanTestWpdb();
-$settings = array( 'api_key' => 'private-key', 'requests_email' => 'private@example.org', 'business' => 'Live facts', 'booking_url' => 'https://calendar.example.org/reserve', 'chat_enabled' => 1 );
+$settings = array( 'api_key' => 'private-key', 'requests_email' => 'private@example.org', 'business' => 'Live facts', 'pages_scope' => 'all', 'skip_pages' => "/private/path/\n42\n42", 'booking_url' => 'https://calendar.example.org/reserve', 'chat_enabled' => 1 );
 $GLOBALS['doorman_test_options'][ Plugin::OPTION ] = $settings;
 set_transient( 'dai_overview', 'Saved site cache', 600 );
 $admin = new ConnectedAdmin( Plugin::instance() );
@@ -46,6 +46,9 @@ $input = array(
 foreach ( array( 'api_key', 'base_url', 'requests_email', 'model', 'capabilities' ) as $key ) {
 	expect( null === ConnectedAdmin::patch( array( $key => 'unauthorized' ) ), 'Reject unrelated settings' );
 }
+$long_name = str_repeat( 'a', 101 );
+expect( null === ConnectedAdmin::patch( array( 'assistant_name' => $long_name ) ), 'Remote name limit remains in effect' );
+expect( array( 'assistant_name' => $long_name ) === ConnectedAdmin::patch( array( 'assistant_name' => $long_name ), true ), 'Local draft keeps a saved long name' );
 expect( null === ConnectedAdmin::patch( array( 'chat_enabled' => 'true' ) ), 'Strict booleans' );
 expect( null === ConnectedAdmin::patch( array( 'instructions' => str_repeat( 'a', 4001 ) ) ), 'Reject oversized changes' );
 expect( 'disabled' === $admin->dispatch( array_replace( $input, array( 'changes' => array( 'chat_enabled' => false ) ) ) ), 'Respect draft channel switch' );
@@ -62,6 +65,10 @@ foreach ( array(
 ) as $invalid ) {
 	expect( 'invalid' === $admin->play( $invalid + $input ), 'Reject invalid local test' );
 }
+expect( 2 === $data['exclusions'] && 'all' === $data['settings']['pages_scope'], 'Report scope and count without sharing excluded paths' );
+expect( ! isset( $data['settings']['skip_pages'] ), 'Exclusions stay local' );
+expect( null === ConnectedAdmin::patch( array( 'pages_scope' => 'everything' ) ), 'Reject unknown scopes' );
+expect( array( 'fields' => array( 'pages_scope' => 'menus' ) ) === $admin->dispatch( array( 'op' => 'review', 'base' => $data['settings'], 'changes' => array( 'pages_scope' => 'menus' ) ) ), 'Allow draft scope without saving' );
 expect( empty( $GLOBALS['sent'] ), 'No automatic model request' );
 foreach ( array( 'web', 'agent' ) as $channel ) {
 	$input['channel'] = $channel;
@@ -77,8 +84,8 @@ $usage = $admin->dispatch( array( 'op' => 'read' ) )['usage'];
 expect( 2 === $usage['requests'] && 64 === $usage['prompt'] && 10 === $usage['reply'], 'Usage counts both test channels exactly once' );
 expect( 'Saved site cache' === get_transient( 'dai_overview' ), 'Live knowledge cache intact' );
 expect( $settings === get_option( Plugin::OPTION ), 'No settings saved' );
-$comparison = $admin->play( array( 'op' => 'compare', 'model' => 'other-model' ) + $input );
-expect( 'Draft answer' === $comparison['answer'] && 'other-model' === end( $GLOBALS['sent'] )['model'], 'Only the test uses the comparison model' );
+$comparison = $admin->play( array( 'op' => 'compare', 'model' => '@cf/meta/llama-3.1-8b-instruct' ) + $input );
+expect( 'Draft answer' === $comparison['answer'] && '@cf/meta/llama-3.1-8b-instruct' === end( $GLOBALS['sent'] )['model'], 'Only the test uses the comparison model' );
 $admin->play( array( 'op' => 'conversation', 'history' => array( array( 'role' => 'assistant', 'content' => 'earlier reply' ) ) ) + $input );
 expect( str_contains( json_encode( end( $GLOBALS['sent'] ) ), 'earlier reply' ), 'Conversation includes the previous turn' );
 $input['base']['business'] = 'Earlier facts';

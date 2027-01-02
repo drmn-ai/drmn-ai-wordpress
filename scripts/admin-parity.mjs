@@ -18,6 +18,20 @@ function check(root) {
   let tabs, settings, expected;
   if (wp) {
     const php = read('src/WordPress/Admin.php');
+    const preview = read('src/WordPress/ConnectedAdmin.php');
+    const bridge = read('assets/connected-admin.js');
+    const caps = contract.connected.capabilities;
+    const registered = matches(read('src/WordPress/Plugin.php'), /registry->register\( new (\w+)\(/g);
+    assert.deepEqual(unique(registered), Object.keys(caps).sort(), 'Map new plugin capabilities to Integrations and connected Admin');
+    for (const key of Object.values(caps))
+      assert.ok(read('src/WordPress/Integrations.php').includes(", '" + key + "' )"), 'Integration missing: ' + key);
+    assert.match(preview, /'integrations' => Integrations::groups/);
+    const fields = matches(bridge.split('const labels = {')[1].split('};')[0], /^\s*(\w+): __/gm);
+    assert.deepEqual(unique(fields), contract.connected.draftFields, 'WordPress preview fields changed');
+    const allowed = matches(php.split('const TAB_IDS = array(')[1].split(');')[0], /'([\w-]+)'/g);
+    if (bridge.includes("routes.set('skip_pages'")) allowed.push('skip_pages');
+    for (const route of Object.values(contract.connected.localRoutes).flat())
+      assert.ok(allowed.includes(route), 'Missing WordPress destination: ' + route);
     const panel = read('src/WordPress/playground-panel.php');
     const headings = labels(php.split('$headings = array(')[1].split(');')[0]);
     const titles = labels(php.split('function tabLabel(')[1].split('};')[0]);
@@ -38,6 +52,31 @@ function check(root) {
     assert.match(read('assets/admin.css'), /\[data-doorman-tab="chat"\] \.doorman-ai-panel-voice/);
     assert.match(read('src/WordPress/overview-panel.php'), /usageSummary\(\)/);
   } else {
+    const workspace = read('workspace.js').replaceAll('&amp;', '&');
+    const connected = read('public/connected.js');
+    const menu = workspace.split('const menuGroups = [')[1].split('];')[0];
+    const grouped = {};
+    let items;
+    for (const [,label,kind] of menu.matchAll(/^\s*\["([^"]+)", (\[|")/gm)) {
+      if (kind === '[') items = grouped[label] = [];
+      else items.push(menu.split('["'+label+'", "')[1].split('"')[0]);
+    }
+    assert.deepEqual(Object.entries(grouped), Object.entries(contract.sections), 'Connected dashboard sidebar changed');
+    const buttons = workspace.split('aria-label="Playground tests">')[1].split('</nav>')[0];
+    const names = [...buttons.matchAll(/>([^<>\n]+?)\s*(?:↗)?<\/(?:button|a)>|local\("[\w-]+", "([^"]+)"/g)]
+      .map(([,name,local]) => (name || local).trim());
+    assert.deepEqual(names, contract.playground, 'Connected Playground tabs changed');
+    const fields = matches(connected.split('const labels = {')[1].split('};')[0], /^\s*(\w+): "/gm);
+    assert.deepEqual(unique(fields), contract.connected.draftFields, 'Connected draft fields changed');
+    for (const name of fields) assert.ok(workspace.includes('id="'+name+'"'), 'Missing preview field '+name);
+    const routes = {};
+    for (const [,id,body] of workspace.matchAll(/<section data-pane="(\w+)"[^>]*>([\s\S]*?)<\/section>/g)) {
+      const keys = [...body.matchAll(/local\("([\w-]+)"|data-wp-shopper/g)].map(([,key]) => key || 'shopper');
+      if (keys.length) routes[id] = keys;
+    }
+    assert.deepEqual(routes, contract.connected.localRoutes, 'Connected dashboard handoffs changed');
+    assert.match(connected, /Object.entries\(data.integrations\)/);
+    console.log('Connected Admin: 13 menu items, four Playground destinations, '+fields.length+' draft fields and local routes checked');
     const live = read('src/Live.tsx');
     const nav = live.split('const pages = [')[1].split('] as const')[0];
     const headings = Object.fromEntries([...live.split('const groups:')[1].split('};')[0].matchAll(/(\w+): "([^"]+)"/g)].map(m=>[m[1],m[2]]));

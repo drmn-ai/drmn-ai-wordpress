@@ -12,6 +12,7 @@
 		assistant_name: __('Doorman name', 'drmn-ai'),
 		greeting: __('First message', 'drmn-ai'),
 		business: __('Business facts', 'drmn-ai'),
+		pages_scope: __('Pages the assistant reads', 'drmn-ai'),
 		instructions: __('Instructions', 'drmn-ai'),
 		chat_enabled: __('Chat', 'drmn-ai'),
 		voice_enabled: __('Voice', 'drmn-ai'),
@@ -54,18 +55,20 @@
 		)
 			return false;
 		review.replaceChildren();
-		const show = (value) =>
-			typeof value === 'boolean'
-				? value
-					? __('On', 'drmn-ai')
-					: __('Off', 'drmn-ai')
-				: value;
+		const show = (key, value) => {
+			if (key === 'pages_scope')
+				return value === 'menus'
+					? __('Only pages in your menus', 'drmn-ai')
+					: __('All published pages', 'drmn-ai');
+			if (typeof value === 'boolean') return value ? __('On', 'drmn-ai') : __('Off', 'drmn-ai');
+			return value;
+		};
 		for (const key of keys) {
 			const row = document.createElement('p');
 			row.style.whiteSpace = 'pre-wrap';
 			row.style.overflowWrap = 'anywhere';
 			row.textContent =
-				labels[key] + '\n' + show(base[key]) + ' → ' + show(changes[key]);
+				labels[key] + '\n' + show(key, base[key]) + ' → ' + show(key, changes[key]);
 			review.append(row);
 		}
 		const apply = document.createElement('button');
@@ -165,18 +168,26 @@
 		const channel = new MessageChannel();
 		active.port = channel.port1;
 		// Navigation stays in this tab. No URL, provider request or form submission.
-		const shopper = document.querySelector('.drmn-play-tabs [data-tab="shopper"]');
+		const routes = new Map();
+		for (const link of document.querySelectorAll('#doorman-ai-tabs a[data-tab], .drmn-play-tabs a[data-tab]')) {
+			routes.set(link.dataset.tab, link);
+		}
+		if (routes.has('knowledge') && control('skip_pages')) routes.set('skip_pages', routes.get('knowledge'));
 		active.port.onmessage = (event) => {
-			if (session === active && shopper && event.data?.show === 'shopper') {
-				shopper.click();
-				shopper.focus({ preventScroll: true });
-				shopper.closest('nav').scrollIntoView({ block: 'start' });
+			if (session !== active) return;
+			const key = event.data?.show;
+			const link = routes.get(key);
+			if (link) {
+				link.click();
+				const target = key === 'skip_pages' ? control(key) : link;
+				target.focus({ preventScroll: true });
+				(key === 'skip_pages' ? target : link.closest('nav') || link).scrollIntoView({ block: 'center' });
 				return;
 			}
 			handle(active, event.data);
 		};
 		active.tab.postMessage(
-			{ type: 'drmn-admin-v1', ticket: active.ticket, shopperTab: !!shopper },
+			{ type: 'drmn-admin-v1', ticket: active.ticket, shopperTab: routes.has('shopper'), routes: [...routes.keys()] },
 			origin,
 			[channel.port2],
 		);

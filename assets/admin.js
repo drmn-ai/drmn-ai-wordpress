@@ -368,6 +368,15 @@
 	const tabs = Array.from( links, el => el.dataset.tab );
 	const tabInput = document.getElementById( 'doorman-ai-tab-input' );
 	function collapseMenu() { toggle.setAttribute( 'aria-expanded', 'false' ); }
+	function focusSetting( field ) {
+		const input = document.getElementById( 'fd-' + field );
+		if ( !input || !input.getClientRects().length ) return;
+		const row = input.closest( 'tr' ) || input;
+		row.classList.add( 'drmn-target' );
+		input.addEventListener( 'blur', () => row.classList.remove( 'drmn-target' ), { once: true } );
+		input.focus( { preventScroll: true } );
+		row.scrollIntoView( { block: 'center' } );
+	}
 	function showTab( id, updateUrl ) {
 		if ( !tabs.includes( id ) ) id = 'overview';
 		document.documentElement.dataset.doormanTab = id;
@@ -392,16 +401,31 @@
 		link.addEventListener( 'click', event => {
 			if ( event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey ) return;
 			event.preventDefault();
-			showTab( link.dataset.tab || link.dataset.section, true );
+			const field = link.dataset.field;
+			showTab( link.dataset.tab || link.dataset.section, !field );
 			collapseMenu();
+			if ( field ) {
+				history.pushState( null, '', link.href );
+				focusSetting( field );
+				return;
+			}
 			if ( toggle.offsetWidth && nav.contains( link ) ) toggle.focus( { preventScroll: true } );
 			if ( !link.closest( '.drmn-play-tabs' ) ) document.querySelector( '.drmn-editor' ).scrollIntoView( { block: 'start' } );
 		} );
 	}
-	window.addEventListener( 'hashchange', () => {
+	function followAddress() {
 		const hash = location.hash.slice( 1 );
-		if ( tabs.includes( hash ) ) showTab( hash, false );
-	} );
+		const edit = Array.from( document.querySelectorAll( '.drmn-configure[data-field]' ) ).find( link => 'fd-' + link.dataset.field === hash );
+		if ( edit ) {
+			showTab( edit.dataset.section, false );
+			focusSetting( edit.dataset.field );
+			return;
+		}
+		const tab = tabs.includes( hash ) ? hash : new URL( location.href ).searchParams.get( 'tab' );
+		if ( tabs.includes( tab ) ) showTab( tab, false );
+	}
+	window.addEventListener( 'popstate', followAddress );
+	window.addEventListener( 'hashchange', followAddress );
 	document.querySelector( '[data-voice-jump]' )?.addEventListener( 'click', event => {
 		event.preventDefault();
 		document.getElementById( 'doorman-voice-calls' ).scrollIntoView( { block: 'start' } );
@@ -427,6 +451,7 @@
 			source.checked = mirror.checked;
 			source.dispatchEvent( new Event( 'change', { bubbles: true } ) );
 		} );
+		mirror.disabled = false;
 	} );
 	const period = document.getElementById( 'drmn-period' );
 	period?.addEventListener( 'change', () => {
@@ -434,17 +459,38 @@
 			row.hidden = row.dataset.days !== period.value;
 		} );
 	} );
-	document.getElementById( 'drmn-filter' )?.addEventListener( 'change', event => {
-		const filter = event.target.value;
-		document.querySelectorAll( '.doorman-inventory table' ).forEach( table => {
-			for ( const row of table.querySelectorAll( '[data-state]' ) ) {
+	const filterControl = document.getElementById( 'drmn-filter' );
+	function filterIntegrations() {
+		const filter = filterControl.value;
+		document.querySelectorAll( '.drmn-integration-group' ).forEach( card => {
+			for ( const row of card.querySelectorAll( '.drmn-integration' ) ) {
 				const state = row.dataset.state;
 				const group = [ 'enabled', 'configured', 'detected' ].includes( state ) ? 'configured' : state === 'planned' ? 'planned' : 'setup';
 				row.hidden = filter !== 'all' && filter !== group;
 			}
-			table.hidden = !table.querySelector( 'tr:not([hidden])' );
+			card.hidden = !card.querySelector( '.drmn-integration:not([hidden])' );
 		} );
-	} );
+	}
+	if ( filterControl ) {
+		filterControl.addEventListener( 'change', filterIntegrations );
+		filterIntegrations();
+		const calendarNotice = document.querySelector( '#drmn-cap-calendar-booking .notice' );
+		if ( calendarNotice ) {
+			filterControl.value = 'all';
+			filterIntegrations();
+			calendarNotice.closest( 'details' ).open = true;
+			calendarNotice.scrollIntoView( { block: 'center' } );
+		}
+		// Native form validation must be able to reach a filtered or collapsed control.
+		filterControl.form.addEventListener( 'invalid', event => {
+			const details = event.target.closest( '.drmn-integration details' );
+			if ( !details ) return;
+			showTab( 'integrations', true );
+			filterControl.value = 'all';
+			filterIntegrations();
+			details.open = true;
+		}, true );
+	}
 	// Switch sections in place when the settings form is already open. Let WordPress
 	// handle other views and modified clicks (for example, opening a new tab).
 	function jumpToSection( event ) {
@@ -485,5 +531,6 @@
 	// A user may follow a tab link while WordPress is still loading the footer scripts.
 	const hash = location.hash.slice( 1 );
 	showTab( tabs.includes( hash ) ? hash : document.documentElement.dataset.doormanTab, false );
+	if ( hash.startsWith( 'fd-' ) ) followAddress();
 	updateXaiWarning();
 } )();
