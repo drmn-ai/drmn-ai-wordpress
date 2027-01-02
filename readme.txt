@@ -25,7 +25,7 @@ The plugin is free. Chat, voice and local settings work without a drmn.ai accoun
 
 **Try changes before visitors see them**
 
-In Playground, test conversations and voice or compare two chat models using your provider. Only Mystery shopper and the optional connected preview require a free drmn.ai account with GitHub.
+In Playground, test conversations and voice or compare two chat models using your provider. Only Mystery shopper and the optional connected preview require a free drmn.ai account.
 
 == Installation ==
 
@@ -50,13 +50,13 @@ WordPress stores local records in your site database. Use Data & privacy to expo
 
 = Can I test a draft without changing my site? =
 
-Yes. Choose Settings → drmn.ai → Overview → Open preview on drmn.ai. Leave WordPress open, continue with GitHub and check the site address. Edit House rules or Knowledge. In the Playground, try a fictional question as a visitor or a personal agent.
+In Overview, open the preview. Keep WordPress open, sign in and check the site address. Edit House rules or Knowledge. Try fictional questions in Playground.
 
-Choose Review → Send draft to WordPress to bring your changes back. Apply draft to form fills the fields. Only Save Changes in WordPress publishes them. Reload before saving to discard your edits.
+Choose Review → Send draft to WordPress, then Apply draft to form. Only Save Changes in WordPress publishes edits.
 
 = What does Mystery shopper do? =
 
-Mystery shopper connects separately to get visitor profiles. Connect with GitHub, match the code and approve within ten minutes. Pick a profile and a goal. WordPress runs a two-question visit and makes a report with your AI provider. A complete visit uses five AI steps. Retries can cost extra.
+Sign in separately, match the code and approve within ten minutes. Pick a visitor and goal. Your provider runs a two-question visit and report in five AI steps. Retries can cost extra.
 
 = Can a personal agent see my customers' orders? =
 
@@ -94,13 +94,13 @@ Select only the services you want. Review the applicable terms and privacy infor
 * Deepgram (voice) — [terms](https://deepgram.com/terms) and [privacy](https://deepgram.com/privacy).
 * Vapi (voice) — [terms](https://vapi.ai/terms-of-service) and [privacy](https://vapi.ai/privacy).
 
-= Optional drmn.ai services and GitHub =
+= Optional drmn.ai services and sign-in providers =
 
-The [connected preview](https://app.drmn.ai/connect) opens only when requested. GitHub sign-in alone grants no site access. For up to 30 minutes the two tabs share the site name and address, selected settings, instructions, facts, model, integration status, open request count, daily limits, usage totals and draft questions and replies. WordPress sends tests to your AI provider. API keys and visitor records stay out of the preview. End session disconnects the tabs. A saved shortcut keeps the public site address in that browser until you choose Forget.
+The [connected preview](https://app.drmn.ai/connect) opens only when requested. Signing in alone grants no site access. For up to 30 minutes the two tabs share the site name and address, selected settings, instructions, facts, model, integration status, open request count, daily limits, usage totals and draft questions and replies. WordPress sends tests to your AI provider. API keys and visitor records stay out of the preview. End session disconnects the tabs. A saved shortcut keeps the public site address in that browser until you choose Forget.
 
-[Mystery shopper](https://app.drmn.ai/wordpress) retrieves profile instructions when you start a visit. WordPress sends a random credential to check the connection, fetch profiles or disconnect. The service stores a GitHub ID, connection fingerprint, creation time and confirmation status. It receives no AI keys, visitor messages, goals or reports. Visits expire locally after 15 minutes. Save or clear the report in WordPress. Disconnect before uninstalling to revoke access.
+[Mystery shopper](https://app.drmn.ai/wordpress) retrieves profile instructions when you start a visit. WordPress sends a random credential to check the connection, fetch profiles or disconnect. The service stores an account identifier, connection fingerprint, creation time, last profile access and confirmation status. It receives no AI keys, visitor messages, goals or reports. Visits expire locally after 15 minutes. Save or clear the report in WordPress. Disconnect before uninstalling to revoke access.
 
-GitHub handles sign-in when you choose it. drmn.ai processes the account identifier and routine network metadata such as IP addresses. See [drmn.ai service details](https://drmn.ai/docs/wordpress#admin), [fees](https://drmn.ai/pricing), [privacy](https://drmn.ai/docs/data#wordpress-admin), [GitHub terms](https://docs.github.com/en/site-policy/github-terms/github-terms-of-service) and [GitHub privacy](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement).
+Sign in with GitHub or, when available, Google. drmn.ai saves your sign-in identity, profile, verified email when shared, preferences, sessions and recent sign-in, connection and Playground activity dates. It processes routine network metadata such as IP addresses. Manage links, export your profile or delete your account under [My account](https://app.drmn.ai/account). Google terms and privacy are linked below. See [drmn.ai service details](https://drmn.ai/docs/wordpress#admin), [fees](https://drmn.ai/pricing), [privacy](https://drmn.ai/docs/data#wordpress-admin), [GitHub terms](https://docs.github.com/en/site-policy/github-terms/github-terms-of-service) and [GitHub privacy](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement).
 
 = Other connections =
 

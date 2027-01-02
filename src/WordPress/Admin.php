@@ -1009,6 +1009,7 @@ final class Admin {
 		<div class="wrap doorman-ai-settings">
 			<div class="drmn-heading">
 				<h1 id="drmn-settings" tabindex="-1"><img src="<?php echo esc_url( plugins_url( 'assets/drmn.svg', DOORMAN_AI_FILE ) ); ?>" alt="" width="38" height="38"><span>drmn<em>.ai</em></span></h1>
+				<a class="button" href="https://app.drmn.ai/account" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'My account', 'drmn-ai' ); ?> <span aria-hidden="true">↗</span><span class="screen-reader-text"><?php esc_html_e( 'Opens drmn.ai in a new tab', 'drmn-ai' ); ?></span></a>
 			</div>
 			<hr class="wp-header-end">
 			<div class="drmn-editor">
