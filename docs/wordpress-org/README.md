@@ -19,7 +19,9 @@ Review `drmn-ai.zip`. The WordPress.org copy contains the runtime, license, read
 
 The standard installation uses the site's own WordPress storage, settings and AI provider account. The service descriptions and privacy links in `readme.txt` cover the information leaving the site. The settings page can check a configured key and an outage can trigger hourly retries. These requests may incur provider charges.
 
-The two optional connections have different purposes. The Playground opens a temporary preview and passes a draft between tabs. Only the administrator can save it in WordPress. Mystery shopper uses a GitHub-backed account to fetch the hosted visitor profiles. WordPress runs the visit against the site's provider and keeps its report. Explain this division of work if the directory team asks about [serviceware and external services](https://developer.wordpress.org/plugins/wordpress-org/detailed-plugin-guidelines/). The public drmn.ai links explain the service, pricing and privacy. Confirm any separate service terms with the operator before submitting.
+**My account** is a plain link that opens on request without forwarding the WordPress URL. It does not sign anyone in, create a local user, grant an owner role or start network activity when settings load. The hosted service manages identity, preferences, sessions and account removal. Confirm the account disclosure and Google availability on the public sign-in page before submission.
+
+The two optional connections have different purposes. The Playground opens a temporary preview and passes a draft between tabs. Only the administrator can save it in WordPress. Mystery shopper uses a drmn.ai account to fetch the hosted visitor profiles. WordPress runs the visit against the site's provider and keeps its report. Explain this division of work if the directory team asks about [serviceware and external services](https://developer.wordpress.org/plugins/wordpress-org/detailed-plugin-guidelines/). The public drmn.ai links explain the service, pricing and privacy. Confirm any separate service terms with the operator before submitting.
 
 ## Switching packages
 

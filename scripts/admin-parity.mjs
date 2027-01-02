@@ -18,6 +18,8 @@ function check(root) {
   let tabs, settings, expected;
   if (wp) {
     const php = read('src/WordPress/Admin.php');
+    assert.ok(php.includes('href="https://app.drmn.ai'+contract.account+'"'), 'Missing WordPress My account link');
+    assert.ok(!php.includes('app.drmn.ai/users'), 'The WordPress role does not confer Admin owner access');
     const preview = read('src/WordPress/ConnectedAdmin.php');
     const bridge = read('assets/connected-admin.js');
     const caps = contract.connected.capabilities;
@@ -78,6 +80,10 @@ function check(root) {
     assert.match(connected, /Object.entries\(data.integrations\)/);
     console.log('Connected Admin: 13 menu items, four Playground destinations, '+fields.length+' draft fields and local routes checked');
     const live = read('src/Live.tsx');
+    const link = 'href="'+contract.account+'"';
+    assert.ok(read('connect.js').includes(link), 'Missing connected My account link');
+    assert.ok(read('src/AccountLinks.tsx').includes(link), 'Missing hosted My account link');
+    for (const source of [live, read('src/main.tsx')]) assert.ok(source.includes('<AccountLinks'), 'Missing hosted account navigation');
     const nav = live.split('const pages = [')[1].split('] as const')[0];
     const headings = Object.fromEntries([...live.split('const groups:')[1].split('};')[0].matchAll(/(\w+): "([^"]+)"/g)].map(m=>[m[1],m[2]]));
     let section;

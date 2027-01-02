@@ -43,7 +43,7 @@ final class ConnectedAdmin {
 				<button type="button" class="button" data-end hidden><?php esc_html_e( 'End session', 'drmn-ai' ); ?></button>
 				<details>
 					<summary><?php esc_html_e( 'What’s shared?', 'drmn-ai' ); ?></summary>
-					<p><?php esc_html_e( 'Sign in with GitHub in a new tab. For up to 30 minutes, app.drmn.ai can display your site name and address, selected settings, page scope and number of exclusions, instructions, business facts, model, integration status, open request count, usage totals, daily limits and test conversations. WordPress keeps API keys and visitor records out of the preview. Use fictional examples. Only Save Changes in WordPress publishes edits. Chat, voice and local settings work without a drmn.ai account.', 'drmn-ai' ); ?></p>
+					<p><?php esc_html_e( 'Sign in to drmn.ai in a new tab. The service saves your sign-in identity, profile, verified email when shared and recent sign-in, connection and Playground activity dates. For up to 30 minutes, app.drmn.ai can display your site name and address, selected settings, page scope and number of exclusions, instructions, business facts, model, integration status, open request count, usage totals, daily limits and test conversations. WordPress keeps API keys and visitor records out of the preview. Use fictional examples. Only Save Changes in WordPress publishes edits. Chat, voice and local settings work without a drmn.ai account.', 'drmn-ai' ); ?></p>
 				</details>
 			</div>
 			<p role="status"></p>
