@@ -50,7 +50,7 @@ final class Admin {
 			return;
 		}
 		$base = plugins_url( 'assets/', DOORMAN_AI_FILE );
-		wp_enqueue_style( 'doorman-ai-admin', $base . 'admin.css', array(), DOORMAN_AI_VERSION . '-2' );
+		wp_enqueue_style( 'doorman-ai-admin', $base . 'admin.css', array(), DOORMAN_AI_VERSION . '-3' );
 		wp_register_script( 'doorman-ai-admin-tabs', false, array(), DOORMAN_AI_VERSION, false );
 		wp_enqueue_script( 'doorman-ai-admin-tabs' );
 		wp_add_inline_script( 'doorman-ai-admin-tabs', $this->tabBootScript() );
@@ -704,7 +704,7 @@ final class Admin {
 		echo '<h2>' . esc_html__( 'Alerts & Limits', 'drmn-ai' ) . '</h2>';
 		echo '<h3>' . esc_html__( 'Alerts', 'drmn-ai' ) . '</h3>';
 		echo '<table class="form-table" role="presentation">';
-		$this->checkbox( 'alerts_enabled', __( 'Email alerts', 'drmn-ai' ), __( 'Email me when the assistant stops answering because of the AI provider, such as when the account runs out of credit or the key is refused, and again when it answers again. At most one email per problem every 6 hours. A notice also shows on every wp-admin screen while it lasts, and alerts are listed below this form.', 'drmn-ai' ) );
+		$this->checkbox( 'alerts_enabled', __( 'Email alerts', 'drmn-ai' ), __( 'Email me when an AI provider stops responding and when it recovers. Send at most one reminder per problem every 6 hours. A notice appears in wp-admin while the problem lasts. Find past alerts under Status → Provider alerts.', 'drmn-ai' ) );
 		/* translators: %s: the site's admin email address */
 		$this->text( 'alerts_email', __( 'Send alerts to', 'drmn-ai' ), sprintf( __( 'Optional. Leave empty to use the admin email, %s.', 'drmn-ai' ), (string) get_option( 'admin_email' ) ) );
 		$this->checkbox( 'alerts_all_admins', __( 'All administrators', 'drmn-ai' ), __( 'Also email every administrator of this site', 'drmn-ai' ) );
@@ -844,10 +844,6 @@ final class Admin {
 				$capability->adminAfter();
 			}
 			?>
-
-			<?php $this->alerts(); ?>
-
-
 		</div>
 		<?php
 	}
@@ -892,6 +888,7 @@ final class Admin {
 					</tbody>
 				</table>
 			</details>
+			<?php $this->alerts(); ?>
 		</section>
 		<?php
 	}
@@ -1262,34 +1259,55 @@ final class Admin {
 		if ( ! $rows ) {
 			return;
 		}
-		echo '<h2>' . esc_html__( 'Recent AI provider alerts', 'drmn-ai' ) . '</h2>';
-		echo '<table class="widefat striped" style="max-width:900px"><thead><tr>';
-		foreach ( array( __( 'When', 'drmn-ai' ), __( 'What happened', 'drmn-ai' ), __( 'Emailed', 'drmn-ai' ) ) as $head ) {
-			echo '<th>' . esc_html( $head ) . '</th>';
+		// History can outlast a provider change. Only current health can indicate an active outage.
+		$state  = $this->plugin->health()->state();
+		$latest = $rows[0];
+		$date   = strtotime( (string) ( $latest['at'] ?? '' ) );
+		$note   = '';
+		if ( $state['broken'] ) {
+			$note = __( 'Active issue', 'drmn-ai' );
+		} elseif ( $date ) {
+			$day  = wp_date( get_option( 'date_format' ), $date );
+			$note = 'up' === ( $latest['type'] ?? '' )
+				/* translators: %s: date when the provider started responding again */
+				? sprintf( __( 'Recovered %s', 'drmn-ai' ), $day )
+				/* translators: %s: date of the latest provider alert */
+				: sprintf( __( 'Last alert %s', 'drmn-ai' ), $day );
 		}
-		echo '</tr></thead><tbody>';
-		foreach ( $rows as $r ) {
-			$at     = strtotime( (string) ( $r['at'] ?? '' ) );
-			$status = '' !== (string) ( $r['status'] ?? '' ) ? (int) $r['status'] : null;
-			if ( 'up' === ( $r['type'] ?? '' ) ) {
-				$since = (int) ( $r['since'] ?? 0 );
-				/* translators: %s: how long it was down */
-				$what = __( 'Answering again.', 'drmn-ai' ) . ( $since && $at ? ' ' . sprintf( __( 'It was down for %s.', 'drmn-ai' ), human_time_diff( $since, $at ) ) : '' );
-			} else {
-				$what = ProviderHealth::describe( (string) ( $r['kind'] ?? '' ), $status, (string) ( $r['channel'] ?? '' ), (string) ( $r['host'] ?? '' ) );
-				if ( '' !== (string) ( $r['detail'] ?? '' ) ) {
-					$what .= ' ' . __( 'The provider said:', 'drmn-ai' ) . ' ' . $r['detail'];
+		?>
+		<details class="drmn-alerts">
+			<summary><?php esc_html_e( 'Provider alerts', 'drmn-ai' ); ?> <span><?php echo esc_html( $note ); ?></span></summary>
+			<ol tabindex="0" aria-label="<?php esc_attr_e( 'Recent AI provider alerts', 'drmn-ai' ); ?>">
+			<?php
+			foreach ( $rows as $r ) {
+				$at     = strtotime( (string) ( $r['at'] ?? '' ) );
+				$status = '' !== (string) ( $r['status'] ?? '' ) ? (int) $r['status'] : null;
+				if ( 'up' === ( $r['type'] ?? '' ) ) {
+					$since = (int) ( $r['since'] ?? 0 );
+					/* translators: %s: how long it was down */
+					$what = __( 'Answering again.', 'drmn-ai' ) . ( $since && $at ? ' ' . sprintf( __( 'It was down for %s.', 'drmn-ai' ), human_time_diff( $since, $at ) ) : '' );
+				} else {
+					$what = ProviderHealth::describe( (string) ( $r['kind'] ?? '' ), $status, (string) ( $r['channel'] ?? '' ), (string) ( $r['host'] ?? '' ) );
+					if ( '' !== (string) ( $r['detail'] ?? '' ) ) {
+						$what .= ' ' . __( 'The provider said:', 'drmn-ai' ) . ' ' . $r['detail'];
+					}
 				}
+				$mailed = (string) ( $r['mailed'] ?? '' );
+				$email  = '1' === $mailed ? __( 'Email sent', 'drmn-ai' ) : ( '0' === $mailed ? __( 'Email failed. Check your site’s email settings.', 'drmn-ai' ) : __( 'No email sent', 'drmn-ai' ) );
+				?>
+				<li>
+					<div class="drmn-alert-meta">
+						<strong><?php echo esc_html( $at ? wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), $at ) : '' ); ?></strong>
+						<span><?php echo esc_html( $email ); ?></span>
+					</div>
+					<?php echo esc_html( $what ); ?>
+				</li>
+				<?php
 			}
-			$mailed = (string) ( $r['mailed'] ?? '' );
-			printf(
-				'<tr><td style="width:170px">%s</td><td>%s</td><td style="width:200px">%s</td></tr>',
-				esc_html( $at ? wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), $at ) : '' ),
-				esc_html( $what ),
-				esc_html( '1' === $mailed ? __( 'Yes', 'drmn-ai' ) : ( '0' === $mailed ? __( 'No: check your site\'s email sending', 'drmn-ai' ) : __( 'No', 'drmn-ai' ) ) )
-			);
-		}
-		echo '</tbody></table>';
+			?>
+			</ol>
+		</details>
+		<?php
 	}
 
 	private function number( string $key, string $label, string $help = '' ): void {

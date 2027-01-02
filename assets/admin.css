@@ -131,6 +131,17 @@ html[data-doorman-tab="shopper"] .drmn-content > form{display:none}
 .drmn-status .dashicons {font-size:16px;vertical-align:middle;color:#14734a}
 .drmn-status .dashicons-warning {color:#ac430c}
 .drmn-status :is(th,td,code) {font-size:13px;overflow-wrap:anywhere}
+.drmn-alerts summary span {margin-inline-start:6px;color:var(--drmn-subtle)}
+.drmn-alerts ol {
+	list-style:none;
+	margin:6px 0 0;
+	max-height:18rem;
+	overflow:auto;
+	overscroll-behavior:contain;
+}
+.drmn-alerts li {margin:0;padding:10px 0;border-top:1px solid var(--drmn-line);line-height:1.55;overflow-wrap:anywhere}
+.drmn-alert-meta {display:flex;justify-content:space-between;gap:2px 10px;flex-wrap:wrap;margin-bottom:4px}
+.drmn-alert-meta span {color:var(--drmn-subtle)}
 .drmn-editor {grid-template-columns:208px minmax(0,1fr);align-items:start}
 .drmn-content {min-width:0}
 #doorman-ai-tabs {
