@@ -24,3 +24,14 @@ check( ! AgentDirectory::redirectMatches( 'https://AGENT.example/callback', $reg
 check( AgentDirectory::redirectMatches( 'http://127.0.0.1:49152/cb', $registered ), 'loopback matches on any port' );
 check( ! AgentDirectory::redirectMatches( 'http://127.0.0.1:49152/other', $registered ), 'loopback path must match' );
 check( ! AgentDirectory::redirectMatches( 'http://127.0.0.1.evil.example/cb', $registered ), 'loopback look-alike host is refused' );
+
+check( 'agent.test' === AgentDirectory::blockHost( 'AGENT.test.' ), 'a block entry loses case and the DNS root dot' );
+check( 'agent.test' === AgentDirectory::blockHost( 'agent.test:443' ), 'a block entry loses the default port' );
+check( 'other.test:8443' === AgentDirectory::blockHost( 'Other.test.:8443' ), 'a block entry keeps another port' );
+foreach ( array( 'https://agent.test/path', '*.example.com', 'host:bogus', 'a..test', '' ) as $bad ) {
+	check( null === AgentDirectory::blockHost( $bad ), 'not a host: ' . $bad );
+}
+$list = array( 'agent.test', 'other.test.:8443' );
+check( AgentDirectory::isBlocked( 'agent.test', $list ) && AgentDirectory::isBlocked( 'agent.test.', $list ), 'the root dot does not get past the block list' );
+check( AgentDirectory::isBlocked( 'other.test:8443', $list ) && ! AgentDirectory::isBlocked( 'other.test', $list ), 'the port is part of the host' );
+check( ! AgentDirectory::isBlocked( 'agent.example', $list ) && ! AgentDirectory::isBlocked( 'agent.test', array() ), 'other hosts pass' );
