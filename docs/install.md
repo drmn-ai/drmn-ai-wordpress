@@ -59,7 +59,7 @@ On activation the plugin creates its database tables and schedules a daily clean
 
 ## 3. Add your API key
 
-In **Settings → drmn.ai**, open the **Models** tab. Under **Text Chat**:
+In **Settings → drmn.ai**, open the **Models** tab. Under **Chat & personal agents**:
 
 1. Leave **Chat provider** on **xAI (Grok)** and paste your xAI key in **API key**.
 2. Leave **Chat model** (`grok-4.7`) as it is. **API address** (`https://api.x.ai/v1`) is under **Advanced**.
@@ -120,13 +120,13 @@ The top of **Settings → drmn.ai** is a checklist. A green check means that par
 
 ## 5. Set up the chat and voice widgets
 
-**Chat widget** has the greeting, color, position and `#doorman-chat` links. Edit instructions in **House rules**. Open **Knowledge** for **Doorman name**, **About your business**, **Pages the assistant reads** and **Pages to skip**. Write your services, prices and how to book in About your business, since the assistant prefers it over the pages. If your theme installed demo pages, choose *Only pages in your menus* or list them in Pages to skip. Pages of placeholder text (lorem ipsum) and empty pages are skipped either way. **Models** and **Voice** have the provider settings below. Provider settings stay visible and retain their values when you turn off **Enable chat** or **Enable voice**.
+**Chat widget** has the greeting, color, position and `#doorman-chat` links. Edit instructions in **House rules**. Open **Knowledge** for the **Doorman name**, **About your business**, **Pages the assistant reads** and **Pages to skip**. Write your services, prices and how to book in About your business, since the assistant prefers it over the pages. If your theme installed demo pages, choose *Only pages in your menus* or list them in Pages to skip. Pages of placeholder text (lorem ipsum) and empty pages are skipped either way. **Models** and **Voice** have the provider settings below. Turning off **Enable chat** or **Enable voice** keeps the provider fields visible, so you can finish setup first. The saved values stay.
 
 | Setting | What it does |
 |---|---|
 | Chat | Shows the chat assistant to visitors. On by default. |
 | Voice | Lets visitors talk to the assistant. On by default. The button appears only over HTTPS, and only when the selected voice provider is ready. |
-| Assistant name | Optional. Shown in the widget and to personal agents. Without it, the widget is titled "*Your site name* assistant". |
+| Doorman name | Optional. On **Knowledge**. Shown in the widget and to personal agents. Without it, the widget is titled "*Your site name* assistant". |
 | Greeting | Optional first message in the widget. Without it: "Hi! Ask me anything about *your site name*." Deepgram also speaks this text at the start of a call. If it is empty, Deepgram says "Hi! How can I help you with *your site name*?" The spoken greeting is capped at 500 characters. |
 | Instructions | Optional. Tone, opening hours, what to recommend, what never to say. The assistant already answers from your pages, posts, and products. |
 | Color | The widget's color. Also used for the main button on the sign-in pages. |

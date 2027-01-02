@@ -148,11 +148,11 @@ final class Shopper {
 			return 'key';
 		}
 		if ( 'start' === $op ) {
-			// Decode the envelope first. The nonce was checked in ajax() and patch() sanitizes each value.
-			// phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
-			$json = wp_unslash( $_POST['draft'] ?? '{}' );
-			$draft = is_string( $json ) && strlen( $json ) <= 131072 ? json_decode( $json, true, 6 ) : null;
-			$patch = is_array( $draft ) ? ConnectedAdmin::patch( $draft, true ) : null;
+			// Decode the raw JSON first. draftPatch() sanitizes each text field it keeps.
+			// phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- ajax() verifies the nonce; draftPatch() validates and sanitizes.
+			$raw = isset( $_POST['draft'] ) && is_string( $_POST['draft'] ) ? wp_unslash( $_POST['draft'] ) : '';
+			$draft = '' === $raw ? array() : ( strlen( $raw ) <= 131072 ? json_decode( $raw, true, 3 ) : null );
+			$patch = is_array( $draft ) ? ConnectedAdmin::draftPatch( $draft, $this->plugin ) : null;
 			if ( null === $patch ) {
 				return 'input';
 			}
