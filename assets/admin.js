@@ -362,49 +362,87 @@
 
 	var nav = document.getElementById( 'doorman-ai-tabs' );
 	var toggle = document.querySelector( '.drmn-nav-toggle' );
-	var links = document.querySelectorAll( '#doorman-ai-tabs [data-tab]' );
-	var tabs = Array.from( links, function ( link ) { return link.getAttribute( 'data-tab' ); } );
-	var tabInput = document.getElementById( 'doorman-ai-tab-input' );
-	function collapseMenu() {
-		if ( toggle ) { toggle.setAttribute( 'aria-expanded', 'false' ); }
-	}
-	if ( toggle ) {
-		toggle.addEventListener( 'click', function () {
-			toggle.setAttribute( 'aria-expanded', toggle.getAttribute( 'aria-expanded' ) !== 'true' ? 'true' : 'false' );
-		} );
-		nav.addEventListener( 'keydown', function ( event ) {
-			if ( event.key === 'Escape' && toggle.offsetWidth ) {
-				collapseMenu();
-				toggle.focus();
-			}
-		} );
-	}
+	if ( !nav || !toggle ) return;
+	const links = document.querySelectorAll( '#doorman-ai-tabs [data-tab], .drmn-play-tabs [data-tab]' );
+	const play = Array.from( document.querySelectorAll( '.drmn-play-tabs [data-tab]' ), el => el.dataset.tab );
+	const tabs = Array.from( links, el => el.dataset.tab );
+	const tabInput = document.getElementById( 'doorman-ai-tab-input' );
+	function collapseMenu() { toggle.setAttribute( 'aria-expanded', 'false' ); }
 	function showTab( id, updateUrl ) {
-		if ( tabs.indexOf( id ) === -1 ) { id = 'assistant'; }
-		document.documentElement.setAttribute( 'data-doorman-tab', id );
-		links.forEach( function ( link ) {
-			var on = link.getAttribute( 'data-tab' ) === id;
-			if ( on && toggle ) { toggle.querySelector( 'strong' ).textContent = link.textContent; }
-			link.classList.toggle( 'nav-tab-active', on );
-			if ( on ) { link.setAttribute( 'aria-current', 'page' ); }
-			else { link.removeAttribute( 'aria-current' ); }
+		if ( !tabs.includes( id ) ) id = 'overview';
+		document.documentElement.dataset.doormanTab = id;
+		links.forEach( link => {
+			const sidebar = nav.contains( link );
+			const active = link.dataset.tab === ( sidebar && play.includes( id ) ? 'playground' : id );
+			if ( active && sidebar ) toggle.querySelector( 'strong' ).textContent = link.querySelector( '.drmn-nav-label' ).textContent;
+			link.classList.toggle( 'nav-tab-active', active );
+			if ( active ) link.setAttribute( 'aria-current', 'page' );
+			else link.removeAttribute( 'aria-current' );
 		} );
-		if ( tabInput ) { tabInput.value = id; }
-		if ( updateUrl && window.history && history.replaceState ) {
-			history.replaceState( null, '', location.pathname + location.search + '#' + id );
+		tabInput.value = id;
+		if ( updateUrl ) {
+			const url = new URL( location.href );
+			url.searchParams.set( 'tab', id );
+			url.hash = id;
+			history.replaceState( null, '', url );
 		}
+		document.dispatchEvent( new CustomEvent( 'drmn-section', { detail: id } ) );
 	}
-	links.forEach( function ( link ) {
-		link.addEventListener( 'click', function ( event ) {
-			if ( event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey ) { return; }
+	for ( const link of document.querySelectorAll( '.drmn-editor [data-tab], .drmn-editor [data-section]' ) ) {
+		link.addEventListener( 'click', event => {
+			if ( event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey ) return;
 			event.preventDefault();
-			showTab( link.getAttribute( 'data-tab' ) || 'assistant', true );
+			showTab( link.dataset.tab || link.dataset.section, true );
 			collapseMenu();
-			if ( toggle.offsetWidth || nav.getBoundingClientRect().top > window.innerHeight / 2 ||
-				document.querySelector( '.drmn-editor' ).getBoundingClientRect().top < 0 ) {
-				if ( toggle.offsetWidth ) { toggle.focus( { preventScroll: true } ); }
-				document.querySelector( '.drmn-editor' ).scrollIntoView( { block: 'start' } );
+			if ( toggle.offsetWidth && nav.contains( link ) ) toggle.focus( { preventScroll: true } );
+			if ( !link.closest( '.drmn-play-tabs' ) ) document.querySelector( '.drmn-editor' ).scrollIntoView( { block: 'start' } );
+		} );
+	}
+	window.addEventListener( 'hashchange', () => {
+		const hash = location.hash.slice( 1 );
+		if ( tabs.includes( hash ) ) showTab( hash, false );
+	} );
+	document.querySelector( '[data-voice-jump]' )?.addEventListener( 'click', event => {
+		event.preventDefault();
+		document.getElementById( 'doorman-voice-calls' ).scrollIntoView( { block: 'start' } );
+	} );
+	document.querySelectorAll( '[data-text-mirror]' ).forEach( mirror => {
+		const source = document.getElementById( 'fd-' + mirror.dataset.textMirror );
+		if ( !source ) return;
+		mirror.readOnly = false;
+		mirror.value = source.value;
+		source.addEventListener( 'input', () => { mirror.value = source.value; } );
+		mirror.addEventListener( 'input', () => {
+			source.value = mirror.value;
+			source.dispatchEvent( new Event( 'input', { bubbles: true } ) );
+		} );
+	} );
+	document.querySelectorAll( '[data-sync]' ).forEach( mirror => {
+		const source = document.getElementById( 'fd-' + mirror.dataset.sync );
+		if ( !source ) return;
+		const sync = () => { mirror.checked = source.checked; };
+		sync();
+		source.addEventListener( 'change', sync );
+		mirror.addEventListener( 'change', () => {
+			source.checked = mirror.checked;
+			source.dispatchEvent( new Event( 'change', { bubbles: true } ) );
+		} );
+	} );
+	const period = document.getElementById( 'drmn-period' );
+	period?.addEventListener( 'change', () => {
+		document.querySelectorAll( '.drmn-choices[data-days]' ).forEach( row => {
+			row.hidden = row.dataset.days !== period.value;
+		} );
+	} );
+	document.getElementById( 'drmn-filter' )?.addEventListener( 'change', event => {
+		const filter = event.target.value;
+		document.querySelectorAll( '.doorman-inventory table' ).forEach( table => {
+			for ( const row of table.querySelectorAll( '[data-state]' ) ) {
+				const state = row.dataset.state;
+				const group = [ 'enabled', 'configured', 'detected' ].includes( state ) ? 'configured' : state === 'planned' ? 'planned' : 'setup';
+				row.hidden = filter !== 'all' && filter !== group;
 			}
+			table.hidden = !table.querySelector( 'tr:not([hidden])' );
 		} );
 	} );
 	// Switch sections in place when the settings form is already open. Let WordPress
@@ -425,6 +463,7 @@
 		event.preventDefault();
 		if ( drawer ) { drawer.click(); }
 		collapseMenu();
+		if ( target.id === 'doorman-connected' || target.id === 'drmn-settings' ) { tab = 'overview'; }
 		if ( target.id === 'doorman-voice-calls' ) { tab = 'voice'; }
 		if ( tab ) { showTab( tab, false ); }
 		if ( target.id === 'doorman-ai-tabs' ) {
@@ -443,6 +482,8 @@
 	document.getElementById( 'wp-admin-bar-drmn-ai' )?.addEventListener( 'click', jumpToSection );
 	document.getElementById( 'toplevel_page_drmn-ai' )?.addEventListener( 'click', jumpToSection );
 	nav?.addEventListener( 'click', jumpToSection );
-	showTab( document.documentElement.getAttribute( 'data-doorman-tab' ) || 'assistant', false );
+	// A user may follow a tab link while WordPress is still loading the footer scripts.
+	const hash = location.hash.slice( 1 );
+	showTab( tabs.includes( hash ) ? hash : document.documentElement.dataset.doormanTab, false );
 	updateXaiWarning();
 } )();

@@ -4,9 +4,8 @@ namespace DoormanAi\WordPress;
 
 defined( 'ABSPATH' ) || exit;
 ?>
-<div class="wrap" style="max-width:900px">
-	<h1><?php esc_html_e( 'drmn.ai inbox', 'drmn-ai' ); ?></h1>
-	<p><a href="<?php echo esc_url( admin_url( 'options-general.php?page=' . Admin::PAGE ) ); ?>"><?php esc_html_e( 'Back to drmn.ai settings', 'drmn-ai' ); ?></a> · <a href="<?php echo esc_url( Privacy::url() ); ?>"><?php esc_html_e( 'Data & privacy', 'drmn-ai' ); ?></a></p>
+<div class="doorman-inbox">
+	<h2><?php esc_html_e( 'Inbox', 'drmn-ai' ); ?></h2>
 	<?php if ( in_array( $updated, array( 'resolve', 'reopen' ), true ) ) : ?>
 		<div class="notice notice-success is-dismissible"><p><?php echo esc_html( 'resolve' === $updated ? __( 'Request marked resolved.', 'drmn-ai' ) : __( 'Request reopened.', 'drmn-ai' ) ); ?></p></div>
 	<?php endif; ?>

@@ -9,8 +9,8 @@
 	const status = panel.querySelector('[role=status]');
 	const review = panel.querySelector('[data-review]');
 	const labels = {
-		assistant_name: __('Assistant name', 'drmn-ai'),
-		greeting: __('Greeting', 'drmn-ai'),
+		assistant_name: __('Doorman name', 'drmn-ai'),
+		greeting: __('First message', 'drmn-ai'),
 		business: __('Business facts', 'drmn-ai'),
 		instructions: __('Instructions', 'drmn-ai'),
 		chat_enabled: __('Chat', 'drmn-ai'),
@@ -84,10 +84,17 @@
 			for (const key of keys) {
 				const el = control(key);
 				if (el.type === 'checkbox') el.checked = changes[key];
-				else el.value = changes[key];
+				else {
+					el.value = changes[key];
+					el.dispatchEvent(new Event('input', { bubbles: true }));
+				}
 				el.dispatchEvent(new Event('change', { bubbles: true }));
 			}
 			close();
+			const changed = control(keys[0]);
+			const panelId = changed.closest('.doorman-ai-panel')?.id.replace('doorman-panel-', '');
+			if (panelId) document.querySelector('#doorman-ai-tabs [data-tab="' + panelId + '"]')?.click();
+			changed.focus();
 			status.textContent = __(
 				'Draft applied. Check your settings and choose Save Changes to publish, or reload to discard.',
 				'drmn-ai',
@@ -98,6 +105,7 @@
 			'Review proposed changes. Nothing has been saved.',
 			'drmn-ai',
 		);
+		document.querySelector('#doorman-ai-tabs [data-tab="overview"]')?.click();
 		panel.scrollIntoView({ block: 'start' });
 		return true;
 	}
@@ -157,7 +165,7 @@
 		const channel = new MessageChannel();
 		active.port = channel.port1;
 		// Navigation stays in this tab. No URL, provider request or form submission.
-		const shopper = document.querySelector('#doorman-ai-tabs [data-tab="shopper"]');
+		const shopper = document.querySelector('.drmn-play-tabs [data-tab="shopper"]');
 		active.port.onmessage = (event) => {
 			if (session === active && shopper && event.data?.show === 'shopper') {
 				shopper.click();

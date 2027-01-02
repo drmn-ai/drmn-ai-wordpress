@@ -25,7 +25,7 @@ The plugin is free. Chat, voice and local settings work without a drmn.ai accoun
 
 **Try changes before visitors see them**
 
-Use the optional Playground to try an answer before and after changing a house rule. Or choose a Mystery shopper profile to test your site and suggest improvements. Both use a free drmn.ai sign-in with GitHub. Your site runs tests through your provider.
+In Playground, test conversations and voice or compare two chat models using your provider. Only Mystery shopper and the optional connected preview require a free drmn.ai account with GitHub.
 
 == Installation ==
 
@@ -38,7 +38,7 @@ Already using Doorman.ai? Back up your database first. Deactivate the old copy a
 
 Use HTTPS for the Playground, voice and personal agents. Agents also need pretty permalinks and PHP OpenSSL. Upgrading from Open Concierge? Back up first. Activate drmn.ai, deactivate Open Concierge, then check the migrated settings and conversations before removing the old plugin.
 
-If you manage site settings, use drmn.ai in the sidebar or toolbar for Mystery shopper, Inbox and Data & privacy.
+If you manage site settings, use drmn.ai in the sidebar or toolbar for Playground, Inbox and Data & privacy.
 
 [Setup guide](https://drmn.ai/docs/wordpress)
 
@@ -50,7 +50,7 @@ WordPress stores local records in your site database. Use Data & privacy to expo
 
 = Can I test a draft without changing my site? =
 
-Yes. Choose Settings → drmn.ai → Open preview on drmn.ai. Leave WordPress open, continue with GitHub and check the site address. Edit House rules or Knowledge. In the Playground, try a fictional question as a visitor or a personal agent.
+Yes. Choose Settings → drmn.ai → Overview → Open preview on drmn.ai. Leave WordPress open, continue with GitHub and check the site address. Edit House rules or Knowledge. In the Playground, try a fictional question as a visitor or a personal agent.
 
 Choose Review → Send draft to WordPress to bring your changes back. Apply draft to form fills the fields. Only Save Changes in WordPress publishes them. Reload before saving to discard your edits.
 
@@ -69,7 +69,7 @@ Back up your site first. Deactivate the GitHub copy and move its folder outside 
 == Screenshots ==
 
 1. See how a visitor asks about gift wrapping in the chat widget.
-2. Check your setup and open the optional Playground from WordPress.
+2. See open requests, usage and provider status in Overview.
 3. Choose the provider and model for text chat.
 4. Check available integrations and see what needs setup.
 5. See how to connect Mystery shopper and where your data goes.
@@ -96,7 +96,7 @@ Select only the services you want. Review the applicable terms and privacy infor
 
 = Optional drmn.ai services and GitHub =
 
-The [Playground preview](https://app.drmn.ai/connect) opens only when requested. GitHub sign-in alone grants no site access. For up to 30 minutes the two tabs share the site name and address, selected settings, instructions, facts, model, integration status, open request count, daily limits, usage totals and draft questions and replies. WordPress sends tests to your AI provider. API keys and visitor records stay out of the preview. End session disconnects the tabs. A saved shortcut keeps the public site address in that browser until you choose Forget.
+The [connected preview](https://app.drmn.ai/connect) opens only when requested. GitHub sign-in alone grants no site access. For up to 30 minutes the two tabs share the site name and address, selected settings, instructions, facts, model, integration status, open request count, daily limits, usage totals and draft questions and replies. WordPress sends tests to your AI provider. API keys and visitor records stay out of the preview. End session disconnects the tabs. A saved shortcut keeps the public site address in that browser until you choose Forget.
 
 [Mystery shopper](https://app.drmn.ai/wordpress) retrieves profile instructions when you start a visit. WordPress sends a random credential to check the connection, fetch profiles or disconnect. The service stores a GitHub ID, connection fingerprint, creation time and confirmation status. It receives no AI keys, visitor messages, goals or reports. Visits expire locally after 15 minutes. Save or clear the report in WordPress. Disconnect before uninstalling to revoke access.
 

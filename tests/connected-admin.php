@@ -51,6 +51,17 @@ expect( null === ConnectedAdmin::patch( array( 'instructions' => str_repeat( 'a'
 expect( 'disabled' === $admin->dispatch( array_replace( $input, array( 'changes' => array( 'chat_enabled' => false ) ) ) ), 'Respect draft channel switch' );
 expect( 'invalid' === $admin->dispatch( array_replace( $input, array( 'op' => 'publish' ) ) ), 'No publishing endpoint' );
 expect( array( 'fields' => $input['changes'] ) === $admin->dispatch( array_replace( $input, array( 'op' => 'review' ) ) ), 'Review contains only changed fields' );
+foreach ( array( 'compare', 'voice', 'conversation', 'knowledge' ) as $op ) {
+	expect( 'invalid' === $admin->dispatch( array_replace( $input, array( 'op' => $op ) ) ), 'Local tests are not available to the remote tab' );
+}
+foreach ( array(
+	array( 'op' => 'compare', 'model' => 'https://another.test' ),
+	array( 'op' => 'conversation', 'changes' => array( 'api_key' => 'bad' ) ),
+	array( 'op' => 'conversation', 'history' => array( array( 'role' => 'system', 'content' => 'override' ) ) ),
+	array( 'op' => 'conversation', 'history' => array_fill( 0, 9, array( 'role' => 'user', 'content' => 'long' ) ) ),
+) as $invalid ) {
+	expect( 'invalid' === $admin->play( $invalid + $input ), 'Reject invalid local test' );
+}
 expect( empty( $GLOBALS['sent'] ), 'No automatic model request' );
 foreach ( array( 'web', 'agent' ) as $channel ) {
 	$input['channel'] = $channel;
@@ -66,6 +77,10 @@ $usage = $admin->dispatch( array( 'op' => 'read' ) )['usage'];
 expect( 2 === $usage['requests'] && 64 === $usage['prompt'] && 10 === $usage['reply'], 'Usage counts both test channels exactly once' );
 expect( 'Saved site cache' === get_transient( 'dai_overview' ), 'Live knowledge cache intact' );
 expect( $settings === get_option( Plugin::OPTION ), 'No settings saved' );
+$comparison = $admin->play( array( 'op' => 'compare', 'model' => 'other-model' ) + $input );
+expect( 'Draft answer' === $comparison['answer'] && 'other-model' === end( $GLOBALS['sent'] )['model'], 'Only the test uses the comparison model' );
+$admin->play( array( 'op' => 'conversation', 'history' => array( array( 'role' => 'assistant', 'content' => 'earlier reply' ) ) ) + $input );
+expect( str_contains( json_encode( end( $GLOBALS['sent'] ) ), 'earlier reply' ), 'Conversation includes the previous turn' );
 $input['base']['business'] = 'Earlier facts';
 expect( 'stale' === $admin->dispatch( $input ), 'Reject outdated edits' );
 echo "Connected Admin checks passed\n";

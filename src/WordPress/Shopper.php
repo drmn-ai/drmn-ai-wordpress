@@ -29,7 +29,7 @@ final class Shopper {
 			return;
 		}
 		wp_enqueue_style( 'doorman-shopper', plugins_url( 'assets/shopper.css', DOORMAN_AI_FILE ), array(), DOORMAN_AI_VERSION );
-		wp_enqueue_script( 'doorman-shopper', plugins_url( 'assets/shopper.js', DOORMAN_AI_FILE ), array( 'wp-i18n' ), DOORMAN_AI_VERSION . '-1', true );
+		wp_enqueue_script( 'doorman-shopper', plugins_url( 'assets/shopper.js', DOORMAN_AI_FILE ), array( 'wp-i18n' ), DOORMAN_AI_VERSION . '-8', true );
 		wp_set_script_translations( 'doorman-shopper', 'drmn-ai' );
 	}
 
@@ -148,6 +148,11 @@ final class Shopper {
 			return 'key';
 		}
 		if ( 'start' === $op ) {
+			$draft = json_decode( self::field( 'draft' ) ?: '{}', true );
+			$patch = is_array( $draft ) ? ConnectedAdmin::patch( $draft ) : null;
+			if ( null === $patch ) {
+				return 'input';
+			}
 			$profile = self::field( 'profile' );
 			$goal = trim( self::field( 'goal' ) );
 			if ( ! in_array( $profile, MysteryVisit::PROFILES, true ) || '' === $goal || mb_strlen( $goal ) > 600 ) {
@@ -163,6 +168,7 @@ final class Shopper {
 			}
 			$run = MysteryVisit::begin( $profile, $goal, $library['profiles'] ?? array(), $config['model'] );
 			$run['connection'] = $fingerprint;
+			$run['draft'] = array_intersect_key( $patch, array_flip( array( 'instructions', 'business', 'assistant_name' ) ) );
 		} elseif ( 'next' === $op ) {
 			if ( ! $current || ! hash_equals( $run['id'], self::field( 'id' ) ) || $run['model'] !== $config['model'] ) {
 				return 'expired';
@@ -173,7 +179,16 @@ final class Shopper {
 			if ( ! ShopperGuard::reserveStep() ) {
 				return 'limit';
 			}
-			$visit = new MysteryVisit( $this->plugin->http(), $this->plugin->knowledge(), $config );
+			$draft = $run['draft'] ?? array();
+			$knowledge = new WpKnowledge(
+				array(
+					'business' => $draft['business'] ?? $this->plugin->setting( 'business' ),
+					'pages_scope' => $this->plugin->setting( 'pages_scope' ),
+					'skip_pages' => $this->plugin->setting( 'skip_pages' ),
+				),
+				true
+			);
+			$visit = new MysteryVisit( $this->plugin->http(), $knowledge, array_replace( $config, $draft ) );
 			$run = $visit->advance( $run );
 		} else {
 			return 'input';
@@ -186,7 +201,7 @@ final class Shopper {
 	}
 
 	private static function view( array $run ): array {
-		unset( $run['guide'], $run['connection'] );
+		unset( $run['draft'], $run['guide'], $run['connection'] );
 		return $run;
 	}
 

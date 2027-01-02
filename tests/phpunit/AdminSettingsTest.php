@@ -475,6 +475,8 @@ final class AdminSettingsTest extends TestCase {
 		$catalog = new ReflectionMethod( Admin::class, 'scriptCatalog' );
 		ob_start();
 		try {
+			// The shared navigation now precedes the settings form on every view.
+			( new ReflectionMethod( Admin::class, 'settingsNav' ) )->invoke( $admin );
 			$form->invoke( $admin );
 			// The settings script gets this catalog through wp_add_inline_script(); see Admin::enqueue().
 			echo wp_json_encode( $catalog->invoke( $admin ) );

@@ -90,17 +90,35 @@ final class Integrations {
 		?>
 		<h2><?php esc_html_e( 'Integrations', 'drmn-ai' ); ?></h2>
 		<p><?php esc_html_e( 'These checks use saved settings and active plugins. They never send a test request. Save to recheck changes. Choose capabilities below, or open Models or Voice to change providers.', 'drmn-ai' ); ?></p>
+		<label for="drmn-filter"><?php esc_html_e( 'Show integrations', 'drmn-ai' ); ?></label>
+		<select id="drmn-filter">
+			<option value="all"><?php esc_html_e( 'All', 'drmn-ai' ); ?></option>
+			<option value="configured"><?php esc_html_e( 'Configured', 'drmn-ai' ); ?></option>
+			<option value="setup"><?php esc_html_e( 'Needs setup', 'drmn-ai' ); ?></option>
+			<option value="planned"><?php esc_html_e( 'Planned', 'drmn-ai' ); ?></option>
+		</select>
 		<div class="doorman-inventory">
 			<?php foreach ( self::groups( $plugin ) as $group => $rows ) : ?>
 				<table class="widefat striped">
 					<caption><strong><?php echo esc_html( $group ); ?></strong></caption>
 					<tbody>
 					<?php foreach ( $rows as $name => $state ) : ?>
-						<tr><th scope="row"><?php echo esc_html( $name ); ?></th><td>
+						<tr data-state="<?php echo esc_attr( $state ); ?>"><th scope="row"><?php echo esc_html( $name ); ?></th><td>
 							<?php if ( 'separate' === $state ) : ?>
 								<a href="https://drmn.ai/docs/shopify" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Separate install', 'drmn-ai' ); ?></a>
 							<?php else : ?>
 								<?php echo esc_html( $states[ $state ] ); ?>
+							<?php endif; ?>
+							<?php
+							$target = match ( $group ) {
+								__( 'AI providers', 'drmn-ai' ) => 'chat',
+								__( 'Voice providers', 'drmn-ai' ) => 'voice',
+								__( 'Personal agents', 'drmn-ai' ) => 'requests',
+								default => in_array( $name, array( __( 'Booking link', 'drmn-ai' ), __( 'Take requests', 'drmn-ai' ) ), true ) ? 'requests' : '',
+							};
+							if ( $target && 'planned' !== $state ) :
+								?>
+								<a class="drmn-configure" data-section="<?php echo esc_attr( $target ); ?>" href="#<?php echo esc_attr( $target ); ?>"><?php esc_html_e( 'Settings', 'drmn-ai' ); ?> →</a>
 							<?php endif; ?>
 						</td></tr>
 					<?php endforeach; ?>

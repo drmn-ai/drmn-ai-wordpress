@@ -1,0 +1,90 @@
+{
+  "sections": {
+    "Daily operations": [
+      "Overview",
+      "Inbox"
+    ],
+    "Your doorman": [
+      "Chat widget",
+      "Voice",
+      "Personal agents",
+      "House rules",
+      "Integrations",
+      "Knowledge",
+      "Models"
+    ],
+    "Insights & tools": [
+      "Usage & limits",
+      "Playground"
+    ],
+    "Administration": [
+      "Data & privacy",
+      "Installation"
+    ]
+  },
+  "playground": [
+    "Conversations",
+    "Voice",
+    "Mystery shopper",
+    "Compare models"
+  ],
+  "settings": {
+    "chat": "chat_enabled",
+    "agents": "agents_enabled",
+    "voice": "voice_enabled",
+    "leads": "requests_enabled",
+    "assistant_name": "assistant_name",
+    "description": "description",
+    "blocked_agents": "blocked_agents",
+    "instructions": "instructions",
+    "about": "business",
+    "excluded_pages": "skip_pages",
+    "greeting": "greeting",
+    "position": "widget_position",
+    "invite_enabled": "invite_enabled",
+    "invite_text": "invite_text",
+    "invite_delay": "invite_delay",
+    "no_person": "no_person",
+    "unavailable": "unavailable",
+    "model": "model",
+    "voice_provider": "voice_provider",
+    "voice_model": "voice_model",
+    "voice_name": "voice_name",
+    "daily_replies": "daily_replies",
+    "daily_voice": "daily_voice",
+    "voice_minutes": "voice_minutes",
+    "max_reply_tokens": "max_reply_tokens"
+  },
+  "hostedFieldsOutsideWpForm": [
+    "resolved_days",
+    "privacy_notice",
+    "require_ack",
+    "chat_key",
+    "voice_key",
+    "chat_provider",
+    "title",
+    "subtitle",
+    "color"
+  ],
+  "wpFieldsOutsideHostedLabels": [
+    "alerts_all_admins",
+    "alerts_email",
+    "alerts_enabled",
+    "ask_link_text",
+    "base_url",
+    "booking_label",
+    "booking_url",
+    "deepgram_listen_model",
+    "deepgram_region",
+    "deepgram_speak_model",
+    "deepgram_think_endpoint",
+    "deepgram_think_model",
+    "deepgram_think_provider",
+    "pages_scope",
+    "requests_ask",
+    "requests_email",
+    "signin_enabled",
+    "vapi_voice_model",
+    "vapi_voice_name"
+  ]
+}
